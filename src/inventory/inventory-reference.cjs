@@ -2,12 +2,11 @@ const assert = require('node:assert/strict');
 const { withGuideMapURLs } = require('../guide/guide-map-urls.js');
 const contextData = require('../../data/inventory/inventory-context.json');
 const { formatNativeText, plainNativeText } = require('../guide/native-text.cjs');
+const { link, renderSources, sourceGroups } = require('./item-sources.cjs');
 const { guideMapLabel } = require('../map/guide-artwork-names.cjs');
 const escape = value => String(value ?? '').replace(/[&<>"']/g, char =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 const fold = value => String(value ?? '').normalize('NFKD').replace(/\p{M}/gu, '').replace(/[‘’]/g, "'").toLowerCase();
-const sourceGroups = [['shop', 'Shops & exchanges'], ['fixed', 'Fixed finds & rewards'], ['random', 'Random finds']];
-const mapFields = ['mapQuest', 'mapStep', 'mapRevelation', 'mapPlace', 'mapCollectible', 'mapLockerKey', 'mapArea', 'mapStreet'];
 
 function stripControlPrompts(text) {
   const original = String(text ?? '');
@@ -17,43 +16,10 @@ function stripControlPrompts(text) {
   return cleaned === original ? original : cleaned.trim();
 }
 
-function link(target, label = target.label) {
-  const displayLabel = guideMapLabel(target, label);
-  const alias = displayLabel !== label ? ` data-guide-search-alias="${escape(label)}"` : '';
-  const fields = mapFields.filter(key => target.mapData?.[key] !== undefined);
-  const href = target.href || (fields.length ? '#quest-map' : '');
-  if (!href) return `<strong${alias}>${escape(displayLabel)}</strong>`;
-  assert(href.startsWith('#') || /^\?(?:weapon|weapon-tool)=/.test(href) || /^https:\/\//.test(href), 'Unsafe inventory destination: ' + href);
-  const mapAttributes = href === '#quest-map' ? fields.map(key =>
-    `data-${key.replace(/[A-Z]/g, letter => '-' + letter.toLowerCase())}="${escape(target.mapData[key])}"`).join(' ') : '';
-  return `<a${href.startsWith('#quest-map') ? ' class="guide-map-link"' : ''} href="${escape(href)}"${mapAttributes ? ' ' + mapAttributes : ''}${alias}>${escape(displayLabel)}</a>`;
-}
-
 function renderUse(use, index, itemId) {
   const targets = use.targets ?? [];
   const countLabel = use.kind === 'Gifts' ? (targets.length === 1 ? 'reaction' : 'reactions') : (targets.length === 1 ? 'recipe' : 'recipes');
   return `<li class="inventory-use">${link(use)}${use.detail ? `<p>${escape(use.detail)}</p>` : ''}${targets.length ? `<details data-inventory-panel="${itemId}-use-${index}"><summary>${targets.length} ${countLabel}</summary><ul class="inventory-use-targets">${targets.map(target => `<li>${link(target)}${target.detail ? `<span>${escape(target.detail)}</span>` : ''}</li>`).join('')}</ul></details>` : ''}</li>`;
-}
-
-function sourceRow(source) {
-  const money = source.priceMon !== undefined ? `${Number(source.priceMon).toLocaleString('en')} mon`
-    : source.price !== undefined && source.currency ? `${Number(source.price).toLocaleString('en')} ${source.currency}` : '';
-  const facts = [money, source.quantity !== undefined && source.quantity !== 1 ? `× ${source.quantity}` : '',
-    source.chancePercent !== undefined ? `${source.chancePercent}% chance` : ''].filter(Boolean);
-  const links = (source.links ?? []).filter(target => !/^\s*find key\b/i.test(target.label));
-  return `<li>${link(source)}${facts.length ? `<span class="inventory-price">${facts.map(escape).join(' · ')}</span>` : ''}${source.detail ? `<p>${escape(source.detail)}</p>` : ''}${links.length ? `<div class="inventory-source-links">${links.map(target => link(target)).join(' · ')}</div>` : ''}</li>`;
-}
-
-function renderSources(item) {
-  if (!item.displaySources.length) {
-    const context = item.relatedContext;
-    return `${context ? `<div class="inventory-related-context"><h4>${escape(context.heading)}</h4><p>${link(context.lead)}</p>${context.detail ? `<p>${escape(context.detail)}</p>` : ''}${context.links?.length ? `<p class="inventory-source-links">${context.links.map(target => link(target)).join(' · ')}</p>` : ''}</div>` : ''}<p class="inventory-unverified">${escape(context?.qualification || item.availabilityNote || 'No normal carried source has been verified. This does not establish that this entry is unused.')}</p>${item.knownVariants?.length ? `<p class="inventory-identity-note">Separate ${item.knownVariants.length === 1 ? 'entry' : 'entries'} with the same name and a verified source: ${item.knownVariants.map(target => link(target)).join(' · ')}.</p>` : ''}`;
-  }
-  return sourceGroups.map(([kind, title]) => {
-    const rows = item.displaySources.filter(source => (source.type === 'reward' ? 'fixed' : source.type) === kind);
-    if (!rows.length) return '';
-    return `<div class="inventory-source-group"><h4>${title}</h4><ul class="inventory-sources">${rows.slice(0, 2).map(sourceRow).join('')}</ul>${rows.length > 2 ? `<details data-inventory-panel="${item.itemId}-sources-${kind}"><summary>${rows.length - 2} more ${rows.length === 3 ? 'source' : 'sources'}</summary><ul class="inventory-sources">${rows.slice(2).map(sourceRow).join('')}</ul></details>` : ''}</div>`;
-  }).join('');
 }
 
 function publicRows(items) {
@@ -129,8 +95,9 @@ function renderItem(item) {
     <div class="inventory-identity-and-uses"><div class="inventory-item-title">${item.image?.src ? `<img src="${escape(item.image.src)}" width="64" height="64" alt="" loading="lazy" decoding="async">` : ''}<div><h3>${escape(item.name)}</h3><p class="inventory-tab-note">${escape(item.tabCandidate)}</p></div></div>
       ${item.description.length > 550 ? `<details class="inventory-long-description" data-inventory-panel="${item.itemId}-description"><summary>In-game description</summary>${nativeDescription}</details>` : nativeDescription}
       ${item.identityNote ? `<p class="inventory-identity-note">${escape(item.identityNote)}</p>` : ''}
+      <details class="inventory-item-where" data-inventory-panel="${item.itemId}-where"><summary>Where to find</summary><div class="inventory-item-sources">${renderSources(item)}</div></details>
       <details class="inventory-item-uses" data-inventory-panel="${item.itemId}-uses"><summary>Uses</summary>${uses.length ? `<ul class="inventory-uses">${uses.map((use, index) => renderUse(use, index, item.itemId)).join('')}</ul>` : '<p class="inventory-unverified">A direct use has not been verified for this exact entry.</p>'}</details>
-    </div><div class="inventory-item-sources">${renderSources(item)}</div>
+    </div>
   </li>`;
 }
 

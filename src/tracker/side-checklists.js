@@ -103,7 +103,8 @@ loadColiseumProgress();
   const groups = [...document.querySelectorAll('[data-side-checklist]')].map(section => {
     const useStory = section.querySelector('[data-side-use-story]');
     const progress = section.querySelector('[data-side-progress]');
-    const checks = [...section.querySelectorAll('[data-side-done]')];
+    const roots = section.id === 'minigame-completion' ? [...document.querySelectorAll('[data-minigame-topic]')] : [section];
+    const checks = roots.flatMap(root => [...root.querySelectorAll('[data-side-done]')]);
     const rows = new Map();
     for (const check of checks) {
       const key = check.dataset.sideDone;
@@ -115,7 +116,7 @@ loadColiseumProgress();
       rows.get(row).push(check);
     }
     for (const check of section.querySelectorAll('[data-collectible-collected]')) rows.get(check.closest('tr'))?.push(check);
-    return { section, useStory, progress, checks, rows, storyKey: storyPrefix + section.id };
+    return { section, roots, useStory, progress, checks, rows, storyKey: storyPrefix + section.id };
   });
   const lockers = groups.find(({ section }) => section.id === 'locker-keys');
   const openedLockers = new Map(lockers.checks.map(check => [check.dataset.sideDone, false]));
@@ -229,9 +230,7 @@ loadColiseumProgress();
       saveChecked(group.storyKey, !group.useStory.checked);
       updateSection(group);
     });
-    group.section.addEventListener('change', event => {
-      applySideCheckChange(event.target);
-    });
+    for (const root of group.roots) root.addEventListener('change', event => applySideCheckChange(event.target));
   }
   document.addEventListener('kenzan:quest-filter', () => groups.forEach(updateSection), { signal: viewSignal });
   document.addEventListener('kenzan:completion-visibility', () => groups.forEach(updateSection), { signal: viewSignal });

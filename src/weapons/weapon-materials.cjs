@@ -48,8 +48,9 @@ function renderMaterial(item) {
     <div class="forging-material-identity"><div class="forging-material-title">${item.image?.src ? `<img src="${escape(item.image.src)}" width="${item.image.width ?? 64}" height="${item.image.height ?? 64}" alt="" loading="lazy" decoding="async">` : ''}<h4>${escape(item.name)}</h4></div>
       <p class="forging-ownership" data-forging-ownership hidden></p>
       ${item.kind === 'material' ? `<p class="forging-native-description" data-native-material-description>${formatNativeText(item.description)}</p>` : ''}
+      <details class="forging-where"><summary>Where to find</summary><dl class="forging-material-sources" aria-label="Where to find ${escape(item.name)}">${renderSources(item)}</dl></details>
       <details class="forging-uses"><summary>Used in ${item.uses.length} weapon recipe${item.uses.length === 1 ? '' : 's'}</summary><ul>${item.uses.map(use => `<li><a href="?weapon=${encodeURIComponent(use.weaponId)}#weapon-upgrade-trees" data-weapon-tree-select="${escape(use.weaponId)}">${escape(use.name)}</a>${item.kind === 'material' ? `<span>× ${use.count}</span>` : ''}</li>`).join('')}</ul></details>
-    </div><dl class="forging-material-sources" aria-label="Where to find ${escape(item.name)}">${renderSources(item)}</dl>
+    </div>
   </li>`;
 }
 

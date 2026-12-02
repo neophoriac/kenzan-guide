@@ -50,12 +50,17 @@ function parseGuide(html) {
     const name = tag[2].toLowerCase();
     if (tag[1]) {
       const index = stack.findLastIndex(node => node.tag === name);
-      if (index > 0) stack.length = index;
+      if (index > 0) {
+        stack[index].close = token.index;
+        stack[index].end = token.index + value.length;
+        stack.length = index;
+      }
       continue;
     }
     const attrs = {};
     for (const [, key, , text] of value.matchAll(/\b([\w-]+)\s*=\s*(["'])(.*?)\2/g)) attrs[key.toLowerCase()] = decode(text);
-    const node = { tag: name, attrs, parts: [], parent: stack.at(-1) };
+    const node = { tag: name, attrs, parts: [], parent: stack.at(-1),
+      start: token.index, end: token.index + value.length };
     stack.at(-1).parts.push(node);
     if (!voidTags.has(name) && !value.endsWith('/>')) stack.push(node);
   }
@@ -89,6 +94,7 @@ function kindOf(id) {
   if (id.startsWith('forging-')) return 'Forging material';
   if (id.startsWith('turtle-food-')) return 'Turtle food';
   if (id.startsWith('inventory-item-')) return 'Item';
+  if (id.startsWith('equipment-item-')) return 'Equipment';
   if (id.startsWith('weapon-')) return 'Weapon checklist';
   if (/^(?:scarecrow|jiraiya|training|minigame)-/.test(id)) return 'Training & minigames';
   return 'Guide';

@@ -10,6 +10,8 @@
     'wind-chamber', 'heavenly-chamber', 'ultimate-chamber',
   ]);
   const trainingRankNames = Object.freeze([null, 'Novice Ninja', 'Average Ninja', 'Elite Ninja', 'Master Ninja']);
+  const melonCourses = ['foundational', 'applied', 'advanced', 'boar-scroll', 'snake-scroll', 'asura-scroll'];
+  const melonRankNames = [null, 'Cowardly', 'Plum', 'Bamboo', 'Pine', 'Tough Guy', 'Alpha Male'];
 
   function readTrainingRecords(data) {
     // The caller admits the full USERDATA header. This helper also works with
@@ -70,7 +72,18 @@
           scoreStatus: valid ? best ? 'recorded' : 'not-on-board' : 'unavailable',
         }];
       }));
-      return { scarecrow, jiraiya };
+      // Suika's result writer (0x22684–0x226d8 in the minigame module) updates
+      // the score and rank independently. The English completion menu's rank
+      // strings are in the main executable's pointer table at 0x10238408.
+      const melonRanks = data.getUint32(0x9334, false);
+      const melon = Object.fromEntries(melonCourses.map((course, index) => {
+        const rank = (melonRanks >>> (3 * index)) & 7;
+        const score = data.getUint32(0x9338 + 4 * index, false);
+        const status = rank === 0 && score === 0 ? 'none'
+          : melonRankNames[rank] ? 'recorded' : 'unavailable';
+        return [course, { score: status === 'recorded' ? score : null, rankName: melonRankNames[rank] ?? null, status }];
+      }));
+      return { scarecrow, jiraiya, melon };
     } catch {
       return undefined;
     }

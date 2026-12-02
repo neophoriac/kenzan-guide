@@ -395,7 +395,7 @@
   line-height: 1.25;
 }
 
-#completion-tracker[data-completion-theme="original"] :is(#save-folder-choose, #save-folder-now, #save-folder-reconnect, #save-sync-apply, [data-review-action="confirm"]) {
+#completion-tracker[data-completion-theme="original"] :is(#save-folder-choose, #save-folder-now, #save-folder-reconnect, #save-sync-apply, #save-sync-rpcs3-now, [data-review-action="confirm"]) {
   border-color: var(--gp-apricot);
   background: var(--gp-apricot);
   color: #302219;
@@ -409,7 +409,7 @@
   box-shadow: none;
 }
 
-#completion-tracker[data-completion-theme="original"] :is(#save-folder-choose, #save-folder-now, #save-folder-reconnect, #save-sync-apply, [data-review-action="confirm"]):hover:not(:disabled) {
+#completion-tracker[data-completion-theme="original"] :is(#save-folder-choose, #save-folder-now, #save-folder-reconnect, #save-sync-apply, #save-sync-rpcs3-now, [data-review-action="confirm"]):hover:not(:disabled) {
   border-color: #f6cba6;
   background: #f6cba6;
   color: #302219;

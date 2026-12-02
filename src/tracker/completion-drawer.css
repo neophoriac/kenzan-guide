@@ -1,7 +1,7 @@
 /* Keep both tracker identities; change how their compact view meets the screen. */
 html { scroll-padding-bottom: calc(var(--completion-dock-reserve, 0px) + 1rem); scrollbar-gutter: stable; }
 #guide { padding-block-end: calc(5rem + var(--completion-dock-reserve, 0px)); }
-#completion-compact[data-focus-overlap] { visibility: hidden; }
+#completion-compact:is([data-focus-overlap], [data-guide-lesson-overlap]) { visibility: hidden; }
 #completion-compact[open] { display: flex; flex-direction: column; overflow: hidden; }
 #completion-compact[open]::details-content { display: contents; }
 #completion-compact[open] > summary, #completion-compact[open] .completion-compact-footer { flex: none; position: relative; }

@@ -6,6 +6,7 @@ const { normalizeText, fold } = require('../map/guide-map-links.cjs');
 const { publicRows } = require('../inventory/inventory-reference.cjs');
 const inventory = publicRows(require('../../data/inventory/inventory-reference.json').items);
 const weapons = require('../../data/weapons/weapon-upgrades.json').weapons;
+const equipment = require('../../data/equipment/equipment-reference.json').items;
 const escape = value => String(value).replace(/[&<>"']/g, char =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 const foodNameAnchor = name => 'turtle-food-name-' + fold(name).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -47,6 +48,10 @@ for (const item of materials.items) add(item.name,
 for (const weapon of weapons) add(weapon.name, {
   href: '?weapon=' + encodeURIComponent(weapon.id) + '#weapon-upgrade-trees',
   title: `View ${weapon.name} in Weapon upgrade trees`, name: weapon.name, weaponId: weapon.id,
+});
+for (const item of equipment) add(item.name, {
+  href: '#equipment-item-' + item.itemId,
+  title: `View ${item.name} in ${item.kind === 'armor' ? 'Armor' : 'Accessories'}`, name: item.name,
 });
 // Do not link a shorter obtainable food inside a rejected large/test item's name.
 for (const item of foods.items.filter(item => excluded.has(item.itemId))) {

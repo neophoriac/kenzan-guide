@@ -1,15 +1,15 @@
 const sidebar = document.querySelector('.sidebar');
 const guideLayout = document.querySelector('#guide-layout');
 const guideHost = guideLayout.closest('#guide-view');
-const guideSidebar = setupSidebar(guideLayout, false, document.querySelector('#guide'), viewSignal, viewState.sidebar);
-const toggle = document.querySelector('.index-toggle');
+const guideTopics = mountGuideTopics(guideLayout);
+const guideSidebar = mountGuideSidebar(guideLayout, guideTopics, viewSignal, viewState.sidebar, kenzanViews.navigate);
+mountTopicFilters(guideLayout, viewSignal);
 const hideCompleted = document.querySelector('#hide-completed');
 const missableOnly = document.querySelector('#missable-only');
 const storyObjective = document.querySelector('#story-objective');
 const storyHelp = document.querySelector('#story-filter-help');
 const storyData = JSON.parse(document.querySelector('#story-data').textContent);
 const status = document.querySelector('#search-status');
-const overview = document.querySelector('#overview');
 const progress = document.querySelector('#quest-progress');
 const trainingProgressKey = 'kenzan-guide:training-done:';
 const trainingObjective = document.querySelector('#training-story-objective');
@@ -44,18 +44,20 @@ const trainingGroups = [...document.querySelectorAll('[data-training-group]')].m
 }));
 const chapters = [...document.querySelectorAll('.chapter')].map(chapter => ({
   chapter,
-  index: document.querySelector(`[data-index="${chapter.id}"]`),
   overview: chapter.querySelector('.chapter-overview'),
+  index: chapter.querySelector('[data-chapter-quest-index]'),
+  indexWindows: [...chapter.querySelectorAll('[data-chapter-index-window]')],
   groups: [...chapter.querySelectorAll('.quest-group')],
+  windows: [...chapter.querySelectorAll('.story-window')],
 }));
-const supplements = [...document.querySelectorAll('.supplement, #in-game-checklist-index, #kenzan-checklist-entries, #supplement-index')];
-const indexLinks = new Map([...sidebar.querySelectorAll('nav a')].map(link => [link.hash.slice(1), link]));
+const questIndex = new Map([...document.querySelectorAll('[data-chapter-index-quest]')].map(row =>
+  [row.dataset.chapterIndexQuest, { row, status: row.querySelector('[data-chapter-index-status]') }]));
 const entries = [...document.querySelectorAll('.quest')].map(quest => ({
   quest,
   id: Number(quest.dataset.number),
-  link: document.querySelector(`#index-${quest.id}`),
   windowNote: quest.querySelector('.quest-window-note'),
   checkbox: quest.querySelector('.quest-check input'),
+  index: questIndex.get(quest.dataset.number),
   missable: quest.hasAttribute('data-missable'),
   progressKey: `${questProgressPrefix}${quest.dataset.number}`,
 }));
@@ -197,7 +199,8 @@ function filterTraining() {
     table.hidden = shown === 0;
     empty.hidden = shown !== 0;
     if (group.contains(document.activeElement) && document.activeElement.closest('[data-training-entry]')?.hidden) {
-      group.querySelector('summary').focus({ preventScroll: true });
+      const fallback = group.querySelector(':scope > summary') ?? group.closest('[data-guide-topic]')?.querySelector('h1');
+      fallback?.focus({ preventScroll: true });
     }
     if (!minigame) total += shown;
   }
@@ -252,27 +255,29 @@ function filterQuests({ linkedEntry } = {}) {
   const retainChapterOverviews = Boolean(checkpoint);
   let count = 0;
   for (const entry of entries) {
-    const { quest, link, windowNote } = entry;
+    const { quest, windowNote, index, checkbox } = entry;
     const { text: questNote, prerequisiteWarning } = mapState.notes[entry.id] ?? {};
     const matches = mapState.eligible.has(entry.id);
     const linked = entry === linkedEntry && !matches;
     quest.hidden = !matches && !linked;
-    link.parentElement.hidden = quest.hidden;
+    index.row.hidden = quest.hidden;
+    index.row.toggleAttribute('data-chapter-index-complete', checkbox.checked);
+    index.status.textContent = checkbox.checked ? 'Complete' : 'Incomplete';
     const note = [linked && 'Opened from a link. This quest is outside your current results.', questNote].filter(Boolean).join(' ');
     windowNote.hidden = !note;
     windowNote.classList.toggle('quest-prerequisite-warning', Boolean(prerequisiteWarning));
     if (note) windowNote.textContent = note;
     if (matches) count += 1;
   }
-  for (const { chapter, index, overview: chapterOverview, groups } of chapters) {
+  for (const { chapter, overview: chapterOverview, groups, windows, index, indexWindows } of chapters) {
     for (const group of groups) group.hidden = !group.querySelector('.quest:not([hidden])');
+    for (const window of windows) window.hidden = !window.querySelector('.quest-group:not([hidden])');
+    for (const window of indexWindows) window.hidden = !window.querySelector('[data-chapter-index-quest]:not([hidden])');
     const empty = groups.every(group => group.hidden);
+    index.hidden = empty;
     chapter.hidden = empty && !retainChapterOverviews;
     chapterOverview.hidden = filtering && !retainChapterOverviews;
-    index.hidden = chapter.hidden;
   }
-  for (const section of supplements) section.hidden = false;
-  overview.hidden = Boolean(checkpoint);
   status.hidden = !filtering || substoriesExcluded;
   storyHelp.hidden = !checkpoint;
   const results = count === 0 ? 'No matching quests' : `${count} matching ${count === 1 ? 'quest' : 'quests'}`;
@@ -283,14 +288,12 @@ function filterQuests({ linkedEntry } = {}) {
   document.dispatchEvent(new CustomEvent('kenzan:quest-filter', { detail: mapState }));
 }
 
-function followHash(reveal = true) {
+function followHash(reveal = true, id = guideHashId()) {
   guideView.pendingNavigation = undefined;
-  guideView.revealInventoryLink?.();
-  const id = guideHashId();
-  if (id === 'quest-map') return;
-  const target = findGuideTarget(id);
+  const inventoryTarget = guideView.revealInventoryLink?.();
+  guideView.revealEquipmentLink?.();
+  const target = inventoryTarget ?? findGuideTarget(id);
   if (target?.id === 'save-sync') target.open = true;
-  const supplement = checklistClosest(target, '.supplement');
   const previousEntry = linkedChecklistEntry;
   const excluded = checklistClosest(target, '[data-completion-excluded]');
   const entry = entries.find(({ quest }) => quest.id === id);
@@ -305,6 +308,7 @@ function followHash(reveal = true) {
     // article and index row must return to those filters when the route changes.
     filterQuests({ linkedEntry: linkedQuest });
   }
+  guideView.showHiddenSectionNotice?.(excluded, guideTopics.page);
   if (excluded) return;
   const group = checklistClosest(target, 'details');
   const groups = [];
@@ -315,22 +319,7 @@ function followHash(reveal = true) {
     }
   }
   guideView.pendingNavigation = Promise.all(groups.flatMap(panel => [updateChecklistPanel(panel), updateWalkthrough(panel)]));
-  let link = entry?.link ?? indexLinks.get(id);
-  for (let element = target?.parentElement; !link && element && supplement?.contains(element); element = element.parentElement) {
-    link = indexLinks.get(element.id);
-  }
-  sidebar.querySelector('[aria-current]')?.removeAttribute('aria-current');
-  if (!link) return;
-  link.setAttribute('aria-current', 'location');
-  for (let parent = link.closest('.checklist-index-group'); parent; parent = parent.parentElement.closest('.checklist-index-group')) {
-    parent.open = true;
-  }
-  if (entry) {
-    if (entry.quest.hidden && reveal) {
-      filterQuests({ linkedEntry: entry });
-    }
-    if (!entry.quest.hidden) link.closest('details').open = true;
-  }
+  return target;
 }
 
 hideCompleted.addEventListener('change', () => {
@@ -353,25 +342,9 @@ storyObjective.addEventListener('change', () => {
   }
   filterQuests();
 });
-sidebar.addEventListener('keydown', event => {
-  if (event.key !== 'Escape') return;
-  if (guideSidebar.closeOnMobile()) {
-    toggle.focus();
-  }
-});
-sidebar.querySelector('nav').addEventListener('click', event => {
-  const anchor = event.target.closest('a');
-  if (!anchor) return;
-  if (anchor.classList.contains('chapter-link') && missableOnly.checked) {
-    missableOnly.checked = false;
-    filterQuests();
-    flushGuideFilterURL();
-  }
-  guideSidebar.closeOnMobile();
-});
 function guideDetailsPanels() {
   return [...guideHost.querySelectorAll('details')].filter(panel =>
-    !panel.closest('tbody, .quest-full-content, #save-sync-manual-list, #story-pickup-review, [data-inventory-reference]'));
+    !panel.closest('tbody, .quest-full-content, #save-sync-manual-list, #story-pickup-review, [data-inventory-reference], [data-equipment-reference]'));
 }
 
 viewSignal.addEventListener('abort', () => {
@@ -384,69 +357,45 @@ const guideView = {
   navigation: 0,
   focusLinkDestination(hash) { linkedFocusHash = guideHashId(hash); },
   flushFiltersURL: flushGuideFilterURL,
-  rememberScroll() {
-    const main = guideLayout.querySelector('#guide');
-    const { left, width } = main.getBoundingClientRect();
-    const x = Math.min(innerWidth - 1, left + width / 2);
-    const node = document.elementFromPoint(x, Math.min(innerHeight - 1, 180));
-    const landmark = main.contains(node) ? node.closest('article[id], tr[id], details[id], section[id], #overview') : undefined;
-    viewState.scroll = {
-      top: window.scrollY,
-      id: landmark?.id,
-      offset: landmark?.getBoundingClientRect().top,
-    };
-  },
-  async open({ reveal, restoreScroll, focus = false }) {
-    const id = guideHashId();
+  async open({ restoreScroll, initial = false, preservePosition = false, focus = false } = {}) {
+    const hashId = guideHashId();
+    const id = hashId.replace(/^index-(?=quest-\d+$)/, '');
     const navigation = ++guideView.navigation;
-    focus ||= linkedFocusHash === id;
-    const filtersChanged = readGuideFilterURL();
-    const queryOnly = guideView.openedHash === location.hash && guideView.openedSearch !== location.search;
-    guideView.openedHash = location.hash;
-    guideView.openedSearch = location.search;
-    if (filtersChanged) filterQuests();
-    const previousFocus = document.activeElement;
-    function focusDestination() {
-      if (!focus || (document.activeElement !== previousFocus && document.activeElement !== document.body)) return;
-      const usable = element => element?.isConnected && element.getClientRects().length
-        && getComputedStyle(element).visibility !== 'hidden' && !element.closest('[hidden], [inert]');
-      const destination = findGuideTarget(id) ?? (restoreScroll?.id && findGuideTarget(restoreScroll.id));
-      const target = destination?.matches('summary, button, a, input, select, textarea') ? destination
-        : destination?.querySelector(':scope > summary, :scope > h1, :scope > h2, :scope > h3, :scope > h4, .quest-heading > h4') ?? destination;
-      const fallback = document.querySelector('#overview') ?? document.querySelector('#guide h1');
-      const node = usable(target) ? target : usable(fallback) ? fallback : document.querySelector('#guide h1');
-      if (!usable(node)) return;
-      if (!node.matches('summary, button, a, input, select, textarea') && !node.hasAttribute('tabindex')) node.tabIndex = -1;
-      node.focus({ preventScroll: true });
-      if (linkedFocusHash === id) linkedFocusHash = undefined;
-    }
-    if (restoreScroll?.top > 0) guideHost.setAttribute('data-restoring-scroll', 'saved');
-    else guideHost.removeAttribute('data-restoring-scroll');
+    const topic = guideTopics.resolve(id);
+    const changed = guideTopics.show(topic, { announce: !initial });
     const restoring = restoreScroll !== undefined;
-    if (!queryOnly) {
-      await materializeGuideTarget(id, () => navigation === guideView.navigation && guideHashId() === id);
-      if (viewSignal.aborted || navigation !== guideView.navigation || guideHashId() !== id) return;
-      followHash(reveal);
-      showLinkedTournament();
+    guideSidebar.beginSectionNavigation(id, { trackPosition: restoring || preservePosition });
+    shogiPage.sync(topic === 'shogi-game', location.search, id);
+    focus ||= linkedFocusHash === id;
+    linkedFocusHash = undefined;
+    if (readGuideFilterURL()) filterQuests();
+    const heading = guideTopics.page.querySelector('.guide-topic-header h1');
+    if ((changed && !initial) || (focus && !id)) heading.focus({ preventScroll: true });
+    const atTop = !id || id === 'guide' || id === topic || topic === 'shogi-game';
+    guideHost.setAttribute('data-restoring-scroll', 'saved');
+    const isCurrent = () => !viewSignal.aborted && navigation === guideView.navigation && guideHashId() === hashId;
+    if (atTop && !restoring && !preservePosition) window.scrollTo(0, 0);
+    await materializeGuideTarget(id, isCurrent);
+    if (!isCurrent()) return;
+    const target = followHash(true, id);
+    showLinkedTournament();
+    await guideView.pendingNavigation;
+    await settleGuideContent(guideTopics.page);
+    if (!isCurrent()) return;
+    if (restoring) {
+      sidebar.scrollTop = viewState.sidebarScroll ?? sidebar.scrollTop;
+      window.scrollTo(0, restoreScroll);
+    } else if (!preservePosition) {
+      if (atTop) window.scrollTo(0, 0);
+      else (target ?? findGuideTarget(id))?.scrollIntoView();
     }
-    guideView.openedSearch = location.search;
-    if (restoring || (!queryOnly && id && id !== 'guide') || focus) {
-      requestAnimationFrame(async () => {
-        await guideView.pendingNavigation;
-        if (restoring || focus || id) await settleGuideContent();
-        if (viewSignal.aborted || navigation !== guideView.navigation || guideHashId() !== id) return;
-        if (restoring) {
-          sidebar.scrollTop = viewState.sidebarScroll ?? 0;
-          const landmark = restoreScroll.id && document.getElementById(restoreScroll.id);
-          const top = landmark?.getClientRects().length
-            ? window.scrollY + landmark.getBoundingClientRect().top - restoreScroll.offset : restoreScroll.top;
-          window.scrollTo(0, restoreScroll.top === 0 ? 0 : top);
-        } else if (!queryOnly && id && id !== 'guide') {
-          const target = findGuideTarget(id);
-          target?.scrollIntoView();
-        }
-        focusDestination();
-      });
+    guideHost.removeAttribute('data-restoring-scroll');
+    guideSidebar.finishSectionNavigation();
+    if (!changed && focus) {
+      const destination = target?.querySelector(':scope > summary, :scope > h2, :scope > h3, :scope > .quest-heading > h4') ?? target;
+      const element = destination?.getClientRects().length ? destination : heading;
+      if (element.tabIndex < 0 && !element.hasAttribute('tabindex')) element.tabIndex = -1;
+      element.focus({ preventScroll: true });
     }
   },
 };
@@ -461,7 +410,7 @@ document.addEventListener('click', event => {
   const anchor = event.target.closest('a[href^="#"]');
   if (!anchor || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   if (anchor.hasAttribute('data-prerequisite')) revealPrerequisite(anchor.hash);
-  if (anchor.hash === location.hash && anchor.hash !== '#quest-map') guideView.open({ reveal: true });
+  if (event.button === 0 && anchor.hasAttribute('data-chapter-quest-link')) guideView.focusLinkDestination(anchor.hash);
 }, { signal: viewSignal });
 for (const [index, { quest, checkbox, progressKey }] of entries.entries()) {
   checkbox.addEventListener('change', () => {
@@ -469,9 +418,9 @@ for (const [index, { quest, checkbox, progressKey }] of entries.entries()) {
     saveProgress(checkbox, progressKey);
     filterQuests();
     if (wasFocused && quest.hidden) {
-      const next = entries.slice(index + 1).find(entry => !entry.quest.hidden)
-        ?? entries.slice(0, index).findLast(entry => !entry.quest.hidden);
-      (next?.checkbox ?? status).focus();
+      const next = entries.slice(index + 1).find(entry => !entry.quest.hidden && guideTopics.page.contains(entry.quest))
+        ?? entries.slice(0, index).findLast(entry => !entry.quest.hidden && guideTopics.page.contains(entry.quest));
+      (next?.checkbox ?? guideTopics.page.querySelector('.guide-topic-header h1')).focus();
     }
   });
 }

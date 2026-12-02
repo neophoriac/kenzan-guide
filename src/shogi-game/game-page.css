@@ -1,0 +1,692 @@
+.shogi-page-game {
+  --shogi-panel-width: 19rem;
+  --shogi-page-gap: 14px;
+  --shogi-page-panel: #f4efe6;
+  --shogi-page-field: #fffdf9;
+  --shogi-page-raised: #ece5d8;
+  --shogi-page-washi: #fffdf8;
+  --shogi-page-mat: #3f4a3a;
+  --shogi-page-accent: #a14f1c;
+  --shogi-page-accent-hover: #8b4316;
+  --shogi-page-accent-ink: #fffaf4;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: .6rem;
+  /* The open details panel has an intrinsic content wrapper in Chromium. */
+  block-size: calc(100dvh - var(--storage-notice-height, 0px));
+  min-block-size: 0;
+  min-inline-size: 0;
+  padding: .6rem 1.25rem 1rem;
+}
+
+:root[data-guide-theme='dark'] .shogi-page-game {
+  --shogi-page-panel: #211f20;
+  --shogi-page-field: #312c2a;
+  --shogi-page-raised: #292526;
+  --shogi-page-washi: #2d2826;
+  --shogi-page-mat: #2f3a2c;
+  --shogi-page-accent: #efb582;
+  --shogi-page-accent-hover: #f6c89f;
+  --shogi-page-accent-ink: #302219;
+}
+
+.shogi-page-game[data-shogi-lesson-active] { grid-template-rows: minmax(0, 1fr); }
+.shogi-page-game[data-shogi-lesson-active] .shogi-page-top { display: none; }
+.shogi-page-top { display: flex; align-items: center; gap: .6rem; min-block-size: 52px; }
+.shogi-page-game .shogi-modes {
+  flex: none;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  width: auto;
+  margin: 0;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--shogi-page-panel);
+}
+.shogi-page-game .shogi-modes button {
+  flex: none;
+  min-block-size: 40px;
+  padding: .5rem .95rem;
+  border: 0;
+  border-radius: 9px;
+  color: var(--muted);
+}
+.shogi-page-game .shogi-modes button[aria-pressed='true'],
+:root[data-guide-theme='dark'] .shogi-page-game .shogi-modes button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--shogi-page-panel);
+}
+.shogi-page-game .shogi-tools {
+  position: relative;
+  z-index: 7;
+  display: flex;
+  gap: .35rem;
+}
+.shogi-page-game .shogi-tools .shogi-tool {
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: var(--shogi-page-field);
+  color: var(--muted);
+}
+.shogi-page-game .shogi-tools .shogi-tool:hover,
+.shogi-page-game .shogi-tools details[open] > .shogi-tool {
+  background: var(--shogi-page-raised);
+  color: var(--ink);
+}
+.shogi-page-game .shogi-preference-panel {
+  inline-size: min(20rem, 85vw);
+  max-block-size: max(0px, calc(var(--shogi-preferences-room, 100dvh - 4rem) - max(.75rem, env(safe-area-inset-bottom))));
+  padding: .35rem .35rem .55rem;
+  border: 0;
+  border-radius: 12px;
+  box-shadow: 0 8px 22px rgb(0 0 0 / .25);
+}
+:root[data-guide-theme='dark'] .shogi-page-game .shogi-preference-panel { box-shadow: 0 8px 22px rgb(0 0 0 / .42); }
+/* Section titles lead; field labels below them stay muted. */
+.shogi-page-game .shogi-preference-panel legend {
+  padding: .55rem .65rem .2rem;
+  color: var(--ink);
+  font-size: .9375rem;
+  font-weight: 700;
+}
+.shogi-page-game .shogi-preference-panel fieldset + fieldset { margin-block-start: .45rem; padding-block-start: 0; }
+/* Toggles are full-width 44px rows, like the panel's buttons. */
+.shogi-page-game .shogi-preference-panel label:has(input[type='checkbox']) {
+  gap: .75rem;
+  min-block-size: 44px;
+  padding-inline: .65rem;
+  border-radius: 10px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.shogi-page-game .shogi-preference-panel label:has(input[type='checkbox']):hover {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+.shogi-page-game .shogi-preference-panel label:has(input[type='checkbox']:focus-visible) {
+  outline: 2px solid var(--shogi-page-accent);
+  outline-offset: -2px;
+}
+.shogi-page-game .shogi-preference-panel input[type='checkbox'] {
+  --switch-off: color-mix(in srgb, var(--ink) 22%, transparent);
+  position: relative;
+  flex: none;
+  inline-size: 2.5rem;
+  block-size: 1.5rem;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--switch-off);
+  appearance: none;
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+/* Thumb */
+.shogi-page-game .shogi-preference-panel input[type='checkbox']::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline-start: 3px;
+  inline-size: calc(1.5rem - 6px);
+  block-size: calc(1.5rem - 6px);
+  border-radius: 50%;
+  background: #fffdf9;
+  box-shadow: 0 1px 3px rgb(0 0 0 / .3);
+  transition: translate 160ms cubic-bezier(.32, .72, 0, 1);
+}
+.shogi-page-game .shogi-preference-panel input[type='checkbox']:checked { background: var(--shogi-page-accent); }
+.shogi-page-game .shogi-preference-panel input[type='checkbox']:checked::before { translate: 1rem 0; }
+:root[data-guide-theme='dark'] .shogi-page-game .shogi-preference-panel input[type='checkbox']:checked::before { background: var(--shogi-page-accent-ink); }
+.shogi-page-game .shogi-preference-panel input[type='checkbox']:focus-visible { outline: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .shogi-page-game .shogi-preference-panel input[type='checkbox'],
+  .shogi-page-game .shogi-preference-panel input[type='checkbox']::before { transition: none; }
+}
+/* Choices stack their label over a full-width field, matching the panel's pickers. */
+.shogi-page-game .shogi-preference-panel label:has(select) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: stretch;
+  gap: .3rem;
+  margin: 0;
+  padding: .2rem .65rem .35rem;
+  color: var(--muted);
+  font-size: .875rem;
+  font-weight: 650;
+}
+.shogi-page-game .shogi-preference-panel select {
+  inline-size: 100%;
+  min-block-size: 44px;
+  padding-inline: .6rem;
+  border-radius: 10px;
+  background: var(--shogi-page-field);
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 400;
+}
+.shogi-page-game .shogi-preference-panel select:focus-visible { outline: 2px solid var(--shogi-page-accent); outline-offset: 1px; }
+/* Three-way choices are a segmented control: a muted field label over equal segments. */
+.shogi-page-game .shogi-preference-panel .shogi-segmented { margin: 0; padding: .2rem .65rem .35rem; }
+.shogi-page-game .shogi-preference-panel .shogi-segmented legend {
+  float: left;
+  inline-size: 100%;
+  padding: 0 0 .3rem;
+  color: var(--muted);
+  font-size: .875rem;
+  font-weight: 650;
+}
+.shogi-page-game .shogi-segmented > div {
+  clear: both;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--shogi-page-field);
+}
+.shogi-page-game .shogi-preference-panel .shogi-segmented label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  /* The base panel rule spreads label contents; one centred column here. */
+  justify-content: center;
+  min-block-size: 40px;
+  padding: .2rem .35rem;
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: .875rem;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  cursor: pointer;
+}
+.shogi-page-game .shogi-preference-panel .shogi-segmented input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.shogi-page-game .shogi-segmented label:not(:has(:checked)):hover { background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink); }
+.shogi-page-game .shogi-segmented label:has(:checked) {
+  background: var(--shogi-page-accent);
+  color: var(--shogi-page-accent-ink);
+  box-shadow: 0 1px 3px rgb(0 0 0 / .25);
+}
+.shogi-page-game .shogi-segmented label:has(:focus-visible) { outline: 2px solid var(--shogi-page-accent); outline-offset: 1px; }
+@media (forced-colors: active) {
+  .shogi-page-game .shogi-segmented > div { border: 1px solid CanvasText; }
+  .shogi-page-game .shogi-segmented label:has(:checked) { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .shogi-page-game .shogi-segmented label:has(:focus-visible) { outline-color: Highlight; }
+}
+/* The CPU moves you choose between in a route use the Dojo answer style: a tinted answer block
+   with stacked, accent-outlined buttons and letter chips that are also keyboard shortcuts. */
+.shogi-page-game [data-shogi-choices]:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .5rem;
+  margin: .55rem 0;
+  padding: .75rem;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--shogi-page-accent) 10%, var(--shogi-page-panel));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--shogi-page-accent) 40%, transparent);
+}
+#shogi-game .shogi-page-game [data-shogi-choices] > button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: .55rem;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 52px;
+  padding: .25rem 1rem .25rem .55rem;
+  border: 2px solid var(--shogi-page-accent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--shogi-page-accent) 12%, var(--shogi-page-field));
+  color: var(--ink);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: start;
+  white-space: normal;
+  box-shadow: 0 4px 12px rgb(0 0 0 / .18);
+}
+#shogi-game .shogi-page-game [data-shogi-choices] > button:focus-visible { outline: 2px solid var(--shogi-page-accent); outline-offset: 2px; }
+@media (hover: hover) {
+  #shogi-game .shogi-page-game [data-shogi-choices] > button:hover { background: color-mix(in srgb, var(--shogi-page-accent) 20%, var(--shogi-page-field)); }
+}
+#shogi-game .shogi-page-game [data-shogi-choices] > button:active { background: color-mix(in srgb, var(--shogi-page-accent) 28%, var(--shogi-page-field)); }
+.shogi-page-game [data-shogi-choice-letter] {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 26px;
+  block-size: 26px;
+  border-radius: 7px;
+  background: var(--shogi-page-accent);
+  color: var(--shogi-page-accent-ink);
+  font-size: .8125rem;
+  font-weight: 800;
+}
+@media (forced-colors: active) {
+  .shogi-page-game [data-shogi-choices]:not([hidden]) { outline: 1px solid ButtonText; outline-offset: -1px; }
+  #shogi-game .shogi-page-game [data-shogi-choices] > button { border-color: ButtonText; }
+  #shogi-game .shogi-page-game [data-shogi-choices] > button:focus-visible { outline-color: Highlight; }
+  .shogi-page-game [data-shogi-choice-letter] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+}
+/* In a window too short for the minimum board, the stage scrolls instead of collapsing the board. */
+.shogi-page-game[data-shogi-board-floor] > :is(.shogi-workspace, [data-shogi-dojo]) {
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* With Instructions beside the board, the board is the first row, so leave room above it for the
+   Promote choice on the far rank, which would otherwise start above the scrollable area. */
+.shogi-page-game[data-shogi-board-floor] > :is(.shogi-workspace, [data-shogi-dojo]):has([data-shogi-instructions-beside]) {
+  padding-block-start: 2.75rem;
+}
+/* On a phone the task always lives in the card, so the placement choice does nothing. */
+@media (max-width: 700px) {
+  .shogi-page-game .shogi-preference-panel label:has([data-shogi-preference='instructions']) { display: none; }
+}
+@media (forced-colors: active) {
+  .shogi-page-game .shogi-preference-panel { border: 1px solid CanvasText; }
+  .shogi-page-game .shogi-preference-panel label:has(input[type='checkbox']:focus-visible) { outline-color: Highlight; }
+  .shogi-page-game .shogi-preference-panel input[type='checkbox'] { forced-color-adjust: none; border: 1px solid CanvasText; background: Canvas; }
+  .shogi-page-game .shogi-preference-panel input[type='checkbox']::before { background: CanvasText; box-shadow: none; }
+  .shogi-page-game .shogi-preference-panel input[type='checkbox']:checked { background: Highlight; border-color: Highlight; }
+  .shogi-page-game .shogi-preference-panel input[type='checkbox']:checked::before { background: HighlightText; }
+}
+
+.shogi-page-game .shogi-workspace {
+  display: grid;
+  justify-content: center;
+  grid-template-columns: minmax(0, var(--shogi-table-fit, 1fr)) var(--shogi-panel-width);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: 'instruction moves' 'board moves';
+  gap: .6rem var(--shogi-page-gap);
+  min-block-size: 0;
+  margin: 0;
+  padding: 0;
+}
+.shogi-page-game .shogi-workspace[data-shogi-instructions-beside] {
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: 'board moves';
+}
+.shogi-page-game [data-dojo-lesson][data-shogi-instructions-beside]:not([hidden]) {
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: 'bar bar' 'board response';
+}
+.shogi-page-game [data-shogi-task-card] {
+  grid-area: instruction;
+  /* The card keeps its reserved height; shorter text sits in the vertical middle. */
+  display: grid;
+  align-content: safe center;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  block-size: var(--shogi-task-height, auto);
+  margin: 0;
+  padding: .8rem 1.1rem;
+  border: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 12px;
+  background: var(--shogi-page-washi);
+  box-shadow: 0 8px 22px rgb(0 0 0 / .25);
+}
+.shogi-page-game [data-shogi-task-text] {
+  display: block;
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: pre-line;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.shogi-page-game [data-shogi-task-card][data-shogi-task-measure] {
+  position: absolute;
+  inset: 0 auto auto 0;
+  display: grid;
+  block-size: auto;
+  min-block-size: 0;
+  max-block-size: none;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+  box-shadow: none;
+}
+[data-shogi-task-measure] > [data-shogi-task-text] { grid-area: 1 / 1; }
+.shogi-page-instruction-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem .7rem;
+  align-items: center;
+}
+[data-shogi-responses] {
+  min-block-size: 0;
+  padding: .55rem .75rem;
+  border-radius: 10px;
+  background: var(--shogi-page-panel);
+  overflow-wrap: anywhere;
+}
+[data-shogi-responses] p { margin: .25rem 0; }
+[data-shogi-responses] .shogi-engine:not(:empty) {
+  padding: .14rem .55rem;
+  border-radius: 999px;
+  background: var(--shogi-page-field);
+  font-weight: 650;
+}
+[data-shogi-responses] .shogi-move-title { font-size: 1rem; }
+[data-shogi-responses] .shogi-move-title:empty { display: none; }
+[data-shogi-instructions-beside] :is(.shogi-move-panel, [data-dojo-rail]) > [data-shogi-task-card] {
+  grid-area: auto;
+  box-shadow: none;
+}
+
+.shogi-page-game .shogi-table {
+  --shogi-coordinate-size: .8rem;
+  --shogi-hand-piece-size: var(--shogi-fit-cell-height, 2rem);
+  display: grid;
+  grid-template-columns: var(--shogi-fit-hand, 2.5rem) minmax(0, var(--shogi-fit-width, 28rem)) var(--shogi-fit-hand, 2.5rem);
+  grid-template-rows: 18px var(--shogi-fit-height, minmax(0, 1fr));
+  column-gap: var(--shogi-page-gap);
+  justify-content: center;
+  align-self: stretch;
+  min-block-size: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.shogi-page-game [data-dojo-table-head] { display: contents; }
+.shogi-page-game .shogi-coordinate-files {
+  grid-area: 1 / 2;
+  margin-inline: 0;
+  padding-inline: calc(8px + 1.826%);
+  line-height: 18px;
+}
+.shogi-page-game .shogi-board-frame {
+  display: block;
+  grid-area: 2 / 2;
+  align-self: start;
+  min-inline-size: 0;
+  padding: 8px;
+  border-radius: 6px;
+  background: var(--shogi-page-mat);
+  box-shadow: 0 14px 30px rgb(0 0 0 / .35);
+}
+.shogi-page-game .shogi-coordinate-ranks {
+  inset-inline-start: -1.02rem;
+  inset-block: calc(8px + var(--shogi-bezel-inset-y));
+}
+.shogi-page-game .shogi-hand {
+  position: relative;
+  display: grid;
+  grid-row: 2;
+  gap: 4px;
+  min-inline-size: 0;
+  min-block-size: 0;
+  margin: 0;
+  padding: 6px;
+  border-radius: 6px;
+  /* The playable wood, not the frame: the frame's bevel edges showed as lines when a tall hand repeated it. */
+  background: linear-gradient(rgb(0 0 0 / .08), rgb(0 0 0 / .08)),
+    url("assets/shogi/board.webp") center / cover no-repeat;
+  box-shadow: 0 8px 18px rgb(0 0 0 / .3);
+  color: #38281a;
+}
+.shogi-page-game .shogi-hand:has(:is([data-shogi-cpu-hand], [data-dojo-cpu-hand])) { grid-column: 1; align-self: start; }
+.shogi-page-game .shogi-hand:has(:is([data-shogi-your-hand], [data-dojo-your-hand])) { grid-column: 3; align-self: end; }
+.shogi-page-game .shogi-hand > span {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.shogi-page-game .shogi-hand > div { display: grid; align-items: center; justify-items: center; gap: 4px; }
+.shogi-page-game .shogi-hand .shogi-hand-piece {
+  box-sizing: border-box;
+  inline-size: var(--shogi-fit-cell-width, 2rem);
+  block-size: var(--shogi-hand-piece-size);
+  min-inline-size: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+}
+.shogi-page-game .shogi-hand .shogi-hand-piece[aria-pressed='true'] {
+  forced-color-adjust: none;
+  box-shadow: inset 0 0 0 3px var(--shogi-mark-selected-edge);
+  background: var(--shogi-mark-selected);
+}
+.shogi-page-game .shogi-hand-count {
+  inset-inline: auto 0;
+  display: grid;
+  place-items: center;
+  /* Scales with the hand cell so a minimum-size board keeps most of the piece visible. */
+  --shogi-count-size: clamp(16px, calc(var(--shogi-fit-cell-width, 2rem) * .45), 1.35rem);
+  min-inline-size: var(--shogi-count-size);
+  block-size: var(--shogi-count-size);
+  padding: 0 calc(var(--shogi-count-size) * .22);
+  border: 1.5px solid #fff3ea;
+  border-radius: 999px;
+  background: #2a1a10;
+  color: #fff3ea;
+  font-size: calc(var(--shogi-count-size) * .65);
+  font-weight: 700;
+  line-height: 1;
+}
+.shogi-page-game .shogi-hand-count[hidden] { display: none; }
+.shogi-page-game .shogi-hand-empty {
+  display: grid;
+  place-items: center;
+  min-block-size: var(--shogi-hand-piece-size);
+  text-align: center;
+  font-size: .7rem;
+  line-height: 1.1;
+  font-weight: 700;
+}
+
+.shogi-page-game .shogi-move-panel {
+  display: grid;
+  grid-auto-rows: max-content;
+  align-content: start;
+  align-self: stretch;
+  gap: .6rem;
+  min-block-size: 0;
+  margin: 0;
+  padding: 0 2px 0 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.shogi-page-game .shogi-setup { display: grid; align-items: stretch; padding: 0; border: 0; }
+/* Side panel pickers share the Board settings field: 44px, 10px corners, native border. */
+.shogi-page-game :is(.shogi-move-panel, [data-dojo-rail]) select {
+  min-block-size: 44px;
+  padding-inline: .6rem;
+  border-radius: 10px;
+  background: var(--shogi-page-field);
+  color: var(--ink);
+  font-size: 1rem;
+}
+.shogi-page-game :is(.shogi-move-panel, [data-dojo-rail]) select:focus-visible { outline: 2px solid var(--shogi-page-accent); outline-offset: 1px; }
+.shogi-page-game .shogi-setup .shogi-kenzan-setup { grid-template-columns: 1fr; }
+.shogi-page-game .shogi-setup .shogi-kenzan-settings { grid-template-columns: 1fr; }
+.shogi-page-game .shogi-move-panel > .shogi-actions { display: grid; gap: .5rem; }
+.shogi-page-game .shogi-move-panel > .shogi-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 44px;
+  gap: .5rem;
+  padding: .5rem .95rem;
+  border: 0;
+  border-radius: 10px;
+  background: var(--shogi-page-field);
+  font-weight: 600;
+}
+.shogi-page-game .shogi-move-panel > .shogi-actions button:not(:disabled):hover { background: var(--shogi-page-raised); }
+.shogi-page-game .shogi-move-panel > .shogi-actions .shogi-primary,
+.shogi-page-game[data-shogi-mode-current='practice'] .shogi-move-panel > .shogi-actions [data-shogi-restart] {
+  min-block-size: 52px;
+  background: var(--shogi-page-accent);
+  color: var(--shogi-page-accent-ink);
+  font-size: 1.125rem;
+  box-shadow: 0 6px 16px rgb(0 0 0 / .25);
+}
+.shogi-page-game .shogi-move-panel > .shogi-actions .shogi-primary:not(:disabled):hover,
+.shogi-page-game[data-shogi-mode-current='practice'] .shogi-move-panel > .shogi-actions [data-shogi-restart]:not(:disabled):hover {
+  background: var(--shogi-page-accent-hover);
+}
+.shogi-page-game[data-shogi-mode-current='practice'] [data-shogi-restart] { order: -1; }
+.shogi-page-game[data-shogi-mode-current='practice'] .shogi-move-panel > .shogi-actions [data-shogi-advance] {
+  min-block-size: 44px;
+  background: var(--shogi-page-field);
+  color: var(--ink);
+  box-shadow: none;
+  font-size: inherit;
+}
+.shogi-page-game [data-shogi-saves] > summary {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  min-block-size: 44px;
+  padding-inline: .7rem;
+  border-radius: 10px;
+  background: var(--shogi-page-field);
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.shogi-page-game [data-shogi-saves] > summary::-webkit-details-marker { display: none; }
+.shogi-page-game [data-shogi-saves] > .shogi-tool-panel {
+  position: static;
+  inline-size: 100%;
+  margin-block-start: .35rem;
+  box-shadow: none;
+}
+.shogi-page-finished { display: flex; align-items: center; gap: .55rem; min-block-size: 32px; }
+.shogi-page-finished input { accent-color: var(--shogi-page-accent); margin: 0; inline-size: 1rem; block-size: 1rem; }
+.shogi-page-board-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
+.shogi-page-board-tools > details[open] { grid-column: 1 / -1; }
+.shogi-page-board-tools > button,
+.shogi-page-board-tools > details > summary {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  min-block-size: 42px;
+  padding: .45rem .7rem;
+  border: 0;
+  border-radius: 10px;
+  background: var(--shogi-page-field);
+  color: var(--ink);
+  cursor: pointer;
+  font-size: .9rem;
+  line-height: 1.15;
+  font-weight: 600;
+  text-align: start;
+  list-style: none;
+}
+.shogi-page-board-tools > details > summary::-webkit-details-marker { display: none; }
+.shogi-page-board-tools > button svg,
+.shogi-page-board-tools > details > summary svg { flex: none; }
+.shogi-page-board-tools > button:hover,
+.shogi-page-board-tools > details > summary:hover { background: var(--shogi-page-raised); }
+.shogi-page-board-tools > button[aria-pressed='true'] {
+  outline: 2px solid var(--shogi-page-accent);
+  outline-offset: -2px;
+}
+.shogi-page-board-tools ol { padding-inline-start: 1.6rem; }
+.shogi-page-game > [data-shogi-dojo] { min-block-size: 0; }
+
+.shogi-phone-mode { display: none; }
+
+@media (max-width: 700px) {
+  .shogi-page-game {
+    position: relative;
+    gap: 0;
+    padding: env(safe-area-inset-top) 0 0;
+    overflow: clip;
+    background: #fbf8f2;
+  }
+  :root[data-guide-theme='dark'] .shogi-page-game { background: #1a1819; }
+  .shogi-page-top {
+    box-sizing: border-box;
+    gap: 4px;
+    min-inline-size: 0;
+    block-size: 52px;
+    padding: 4px max(6px, env(safe-area-inset-right)) 4px calc(max(6px, env(safe-area-inset-left)) + 48px);
+  }
+  .shogi-page-game .shogi-modes { display: none; }
+  .shogi-phone-mode {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    max-inline-size: 15rem;
+    block-size: 44px;
+    border-radius: 12px;
+    background: var(--shogi-page-panel);
+  }
+  .shogi-phone-mode select {
+    appearance: none;
+    inline-size: 100%;
+    block-size: 100%;
+    min-inline-size: 0;
+    padding: 0 2.3rem 0 .9rem;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: 1.0625rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+  .shogi-phone-mode select option { background: var(--shogi-page-field); color: var(--ink); }
+  .shogi-phone-mode svg {
+    position: absolute;
+    inset-inline-end: .7rem;
+    align-self: center;
+    color: var(--muted);
+    pointer-events: none;
+  }
+  .shogi-page-game .shogi-tools { gap: 4px; }
+  .shogi-page-game .shogi-tools .shogi-tool { background: transparent; border-radius: 12px; }
+  .shogi-page-game .shogi-tools :is([data-shogi-about-open], [data-shogi-glossary-open]) { display: none; }
+  .shogi-page-game[data-shogi-lesson-active] .shogi-tools
+    :is([data-shogi-guide-search], [data-guide-appearance]) { display: none; }
+
+  .shogi-page-game :is(.shogi-workspace, .shogi-workspace[data-shogi-instructions-beside]) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: max-content minmax(var(--shogi-phone-card-min, 0px), 1fr);
+    grid-template-areas: 'board' 'phone-card';
+    align-items: stretch;
+    gap: 0;
+  }
+  .shogi-page-game .shogi-workspace > :is([data-shogi-instruction], .shogi-move-panel) { display: none; }
+  .shogi-page-game:not([data-shogi-lesson-active]) > [data-shogi-dojo] {
+    margin-inline: max(.75rem, env(safe-area-inset-left)) max(.75rem, env(safe-area-inset-right));
+    padding-block-end: max(.5rem, env(safe-area-inset-bottom));
+  }
+  .shogi-page-game :is(.shogi-tools button, .shogi-phone-mode select) { touch-action: manipulation; }
+}
+
+/* Preserve the bezel when the screen is shorter than the board and controls. */
+@media (max-width: 700px) and (height < calc(132vw + 144px)) {
+  .shogi-page-game {
+    --shogi-phone-card-min: 88px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+}

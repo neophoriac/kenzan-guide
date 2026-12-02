@@ -9,9 +9,16 @@ const kenzanViews = (() => {
   let current;
   let sequence = 0;
   let mapLink;
-  let explicitGuideLink = false;
   const runtimeLoads = new Map();
   let navigationFrame;
+  const title = document.title;
+  const sessionId = Date.now().toString(36);
+  const positions = new Map();
+  let nextEntry = 0;
+  let activeEntry;
+  let openingEntry;
+  let lastGuide;
+  let traversing = false;
 
   const mapSharePrefix = '#quest-map?';
   const viewForHash = hash => hash === '#quest-map' || hash.startsWith(mapSharePrefix) ? 'map' : 'guide';
@@ -80,13 +87,26 @@ const kenzanViews = (() => {
     host.hidden = false;
   }
 
-  async function open(initial = false) {
+  function newEntry() {
+    return sessionId + '-' + ++nextEntry;
+  }
+
+  function rememberPosition() {
+    if (!activeEntry || current?.view !== 'guide' || history.state?.kenzanGuideEntry !== activeEntry.id) return;
+    positions.set(activeEntry.id, window.scrollY);
+    lastGuide = { hash: activeEntry.hash, top: window.scrollY };
+  }
+
+  async function open({ initial = false, restore = false, preservePosition = false, focus = false } = {}) {
     const route = ++sequence;
     const address = location.href;
     const hash = location.hash;
     const view = viewForHash(hash);
-    const guideDestination = explicitGuideLink;
-    explicitGuideLink = false;
+    const entry = history.state?.kenzanGuideEntry ?? newEntry();
+    if (!history.state?.kenzanGuideEntry) history.replaceState({ ...history.state, kenzanGuideEntry: entry }, '');
+    openingEntry = { id: entry, hash };
+    const restoreScroll = restore ? positions.get(entry) : undefined;
+    activeEntry = undefined;
     const link = mapLink ?? (hash.startsWith(mapSharePrefix) ? { share: hash.slice(mapSharePrefix.length) } : undefined);
     mapLink = undefined;
     if (current?.view !== view && (loads.has(view) || !definitions.has(view))) {
@@ -113,48 +133,75 @@ const kenzanViews = (() => {
     status.hidden = true;
     const changed = current?.view !== view;
     if (changed) {
-      if (current?.view === 'guide') current.ui.rememberScroll();
       unmount();
       mount(view);
     }
     if (view === 'map') {
+      document.title = title;
       if (changed) window.scrollTo(0, 0);
       if (changed || link) current.ui.open(link);
       if (changed && !initial) current.ui.focusSelection?.();
     } else {
-      // An explicit reference link is a destination even if its hash matches
-      // the guide's old reading position. History/back navigation may restore.
-      const returning = !guideDestination && (!hash || hash === '#guide' || hash === states.guide.hash);
-      current.ui.open({ reveal: !initial || Boolean(hash && hash !== '#guide'), restoreScroll: changed && returning ? states.guide.scroll : undefined,
-        focus: changed && !initial });
-      states.guide.hash = hash;
+      await current.ui.open({ restoreScroll, initial, preservePosition, focus: focus || (changed && !initial) });
     }
+    if (route !== sequence) return;
+    activeEntry = { id: entry, hash };
+    rememberPosition();
+  }
+
+  function navigate(url, { intent, preservePosition = false, focus = false } = {}) {
+    rememberPosition();
+    mapLink = intent;
+    const returnToGuide = current?.view === 'map' && url.hash === '#guide' && lastGuide;
+    if (returnToGuide) url.hash = returnToGuide.hash;
+    if (url.href !== location.href) {
+      const id = newEntry();
+      history.pushState({ ...history.state, kenzanGuideEntry: id }, '', url);
+      if (returnToGuide) positions.set(id, returnToGuide.top);
+    }
+    if (navigationFrame) cancelAnimationFrame(navigationFrame);
+    navigationFrame = undefined;
+    traversing = false;
+    const opening = open({ preservePosition, focus, restore: Boolean(returnToGuide) });
+    window.dispatchEvent(new CustomEvent('kenzan:route-change', { detail: { routed: true } }));
+    return opening;
   }
 
   function start() {
-    document.addEventListener('click', event => {
+    window.addEventListener('click', event => {
       const anchor = event.target.closest('a[href]');
-      if (!anchor || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      if (!anchor || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey
+        || event.altKey || anchor.hasAttribute('target') || anchor.hasAttribute('download')) return;
       const destination = new URL(anchor.href, location.href);
-      if (destination.origin !== location.origin || destination.pathname !== location.pathname) return;
-      if (viewForHash(destination.hash) !== 'map') { explicitGuideLink = true; return; }
-      if (current?.view === 'guide') current.ui.rememberScroll();
-      // Retain old data links; current links already carry a complete URL.
-      mapLink = destination.hash === '#quest-map' ? { ...anchor.dataset } : undefined;
-      if (destination.href === location.href) { event.preventDefault(); open(); }
+      if (destination.origin !== location.origin || destination.pathname !== location.pathname || !destination.hash) return;
+      event.preventDefault();
+      const intent = destination.hash === '#quest-map' ? { ...anchor.dataset } : undefined;
+      navigate(destination, { intent, focus: anchor.matches('.skip') });
     });
     history.scrollRestoration = 'manual';
+    window.addEventListener('scroll', rememberPosition, { passive: true });
     // One traversal can emit popstate and hashchange. Coalesce the pair, but do
     // not deduplicate against an old URL: in-panel history writes also exist.
-    const navigate = () => {
+    const schedule = event => {
+      if (event.detail?.routed) return;
+      // Some engines deliver hashchange in the frame after popstate. Once the
+      // history entry has begun opening, its fragment cannot start it again.
+      if (event.type === 'hashchange' && openingEntry?.hash === location.hash
+        && openingEntry.id === history.state?.kenzanGuideEntry) return;
+      if (event.type === 'popstate') traversing = true;
       if (navigationFrame) cancelAnimationFrame(navigationFrame);
-      navigationFrame = requestAnimationFrame(() => { navigationFrame = undefined; open(); });
+      navigationFrame = requestAnimationFrame(() => {
+        navigationFrame = undefined;
+        const restore = traversing;
+        traversing = false;
+        open({ restore });
+      });
     };
-    window.addEventListener('hashchange', navigate);
-    window.addEventListener('popstate', navigate);
-    window.addEventListener('kenzan:route-change', navigate);
-    open(true);
+    window.addEventListener('hashchange', schedule);
+    window.addEventListener('popstate', schedule);
+    window.addEventListener('kenzan:route-change', schedule);
+    open({ initial: true });
   }
 
-  return { register, start };
+  return { register, start, navigate, title };
 })();

@@ -15,6 +15,7 @@ alongside the published website. Source files are copied byte for byte;
 | `src/inventory/` | Items, valuables and restaurant presentation |
 | `src/turtles/` | Turtle cards, food and race-planner UI/worker integration |
 | `src/activities/` | Training, Revelations, yūjo and other activities |
+| `src/shogi-game/` | Playable Shogi board, guided routes, browser practice and the original ranked CPU adapter |
 | `simulation/turtle-racing/` | The seeded race model and its scene inputs |
 | `data/` | Reviewed reference tables consumed by the guide and simulator |
 | `maps/data/`, `maps/reference/` | Reviewed map, pin and step catalogues consumed by the host adapter |
@@ -26,6 +27,13 @@ worked example. File selection and ZIP validation belong to
 [`save-ps3-crypto.js`](src/tracker/save-ps3-crypto.js), and
 [`save-sync.js`](src/tracker/save-sync.js) owns the shared preview, cancellation
 and Apply flow.
+
+Shogi route and artwork data live in [`data/shogi/`](data/shogi/). The board
+loads the original evaluator for named ranked opponents and challenges in Free
+play, or when you select Kenzan CPU for general practice or hints.
+See the [native Shogi notes](docs/research/shogi-native.md) for source identity,
+replay verification and timing limits, and the [ranked tactics comparison](docs/research/shogi-ranked-learn.md)
+for move sequences and Learn examples.
 
 ## Build scope
 

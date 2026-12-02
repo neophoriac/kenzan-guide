@@ -1124,14 +1124,18 @@ const patches = [
     "expected": [
       [
         "steps.2.text",
-        "Check the place where the gate chain was cut on your first visit. Beat the thieves and take Shishido’s Eyepatch to open Bounty #140."
+        "Check the place where the gate chain was cut on your first visit. Defeat the thieves to finish the request and receive Shishido’s Eyepatch."
       ]
     ],
     "facts": [
       {
-        "label": "Item and unlock",
-        "value": "Shishido’s Eyepatch → Bounty #140",
-        "note": "Check the first-visit chain-cut location in the cave and defeat the thieves."
+        "label": "Reward",
+        "value": "Shishido’s Eyepatch"
+      },
+      {
+        "label": "Unlocks",
+        "value": "Bounty #140",
+        "note": "Complete this request and the other 19 bounties, then read Kuroshima Raiden’s poster."
       }
     ]
   },

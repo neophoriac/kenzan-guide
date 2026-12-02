@@ -12,8 +12,12 @@
 
   function trainingRecordText(record, kind) {
     if (!record) return { value: 'Sync a gameplay save', note: '' };
+    if (kind === 'melon') {
+      if (record.status === 'recorded') return { value: `${record.score.toLocaleString()} points`, note: `Best rank: ${record.rankName}` };
+      return { value: record.status === 'unavailable' ? 'Score unavailable' : 'No saved score', note: '' };
+    }
     const rank = record.status === 'recorded' && record.rankName ? record.rankName
-      : record.status === 'unavailable' ? 'Rank unavailable' : 'No rank recorded';
+      : record.status === 'unavailable' ? 'Rank unavailable' : 'Unranked';
     if (kind === 'scarecrow') {
       if (record.timeStatus === 'recorded' && Number.isSafeInteger(record.bestTimeTicks) && record.bestTimeTicks > 0) {
         return { value: formatTrainingTime(record.bestTimeTicks),

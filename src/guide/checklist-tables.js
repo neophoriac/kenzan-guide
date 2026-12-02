@@ -65,8 +65,8 @@ function checklistClosest(element, selector) {
   return checklistTables.get(element.closest('tbody'))?.table.closest(selector);
 }
 
-function checklistIsOpen({ table, panels }) {
-  return panels.every(panel => panel.open) && !table.closest('[data-completion-excluded]');
+function checklistIsOpen({ table, panels, activated }) {
+  return activated && panels.every(panel => panel.open) && !table.closest('[data-completion-excluded]');
 }
 
 async function updateChecklistTable(state) {
@@ -88,7 +88,25 @@ async function updateChecklistTable(state) {
       state.loading = undefined;
       const message = document.createElement('p');
       message.className = 'collectible-intro';
-      message.textContent = 'This checklist could not load. Check the assets folder, then close and reopen this section.';
+      if (state.panels.length) {
+        message.textContent = 'This checklist could not load. Check the assets folder, then close and reopen this section.';
+      } else {
+        message.textContent = 'This checklist could not load. Check the assets folder.';
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.textContent = 'Retry';
+        retry.addEventListener('click', async () => {
+          const restoreFocus = document.activeElement === retry;
+          state.open = false;
+          await updateChecklistTable(state);
+          if (!viewSignal.aborted && restoreFocus && document.activeElement === document.body) {
+            const target = state.error?.querySelector('button') ?? table;
+            if (target === table) table.tabIndex = -1;
+            target.focus({ preventScroll: true });
+          }
+        }, { signal: viewSignal });
+        message.append(' ', retry);
+      }
       table.parentElement.before(message);
       state.error = message;
       return;
@@ -134,11 +152,17 @@ function updateChecklistPanel(panel) {
 
 function startChecklistLoading() {
   const initialLoads = [];
+  const topicTables = new Map();
   for (const body of document.querySelectorAll('#guide tbody[data-checklist-content]')) {
     const table = body.parentElement;
     const panels = [];
     for (let panel = table.closest('details'); panel; panel = panel.parentElement.closest('details')) panels.push(panel);
-    const state = { body, table, panels, open: false, inserted: [], expanded: new Set() };
+    const state = { body, table, panels, activated: panels.length > 0, open: false, inserted: [], expanded: new Set() };
+    if (!panels.length) {
+      const page = table.closest('[data-guide-topic]');
+      if (!topicTables.has(page)) topicTables.set(page, []);
+      topicTables.get(page).push(state);
+    }
     checklistTables.set(body, state);
     for (const panel of panels) {
       if (!checklistPanels.has(panel)) checklistPanels.set(panel, []);
@@ -148,6 +172,12 @@ function startChecklistLoading() {
     body.remove();
     if (checklistIsOpen(state)) initialLoads.push(updateChecklistTable(state));
   }
+  guideLayout.addEventListener('kenzan:topic-shown', ({ target }) => {
+    for (const state of topicTables.get(target) ?? []) {
+      state.activated = true;
+      updateChecklistTable(state);
+    }
+  }, { signal: viewSignal });
   document.addEventListener('toggle', event => updateChecklistPanel(event.target), { capture: true, signal: viewSignal });
   document.addEventListener('kenzan:completion-visibility', () => {
     for (const state of checklistTables.values()) updateChecklistTable(state);
@@ -155,8 +185,10 @@ function startChecklistLoading() {
   return initialLoads;
 }
 
-async function settleGuideContent() {
-  await Promise.all([...checklistLoads, ...[...guideHost.querySelectorAll('details[data-lazy-details][open]')].map(updateWalkthrough)]);
+async function settleGuideContent(page) {
+  const pendingTables = [...checklistTables.values()].filter(({ table, loading }) => loading && page.contains(table));
+  await Promise.all([...checklistLoads, ...pendingTables.map(updateChecklistTable),
+    ...[...page.querySelectorAll('details[data-lazy-details][open]')].map(updateWalkthrough)]);
   if (!viewSignal.aborted) await document.fonts.ready;
   // Content observers enrich responsive tables after insertion. Wait for that
   // layout before finding the fragment, rather than scrolling to an old slot.

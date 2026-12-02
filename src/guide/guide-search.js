@@ -158,11 +158,6 @@ function mountGuideSearch(root, signal, state) {
     if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     guideView.focusLinkDestination(link.hash);
     close();
-    // The native hash/weapon handlers own navigation. A repeated destination
-    // still needs to reveal a previously collapsed or filtered-out target.
-    if (link.hash === location.hash && !link.dataset.weaponTreeSelect) {
-      requestAnimationFrame(() => { if (!signal.aborted) guideView.open({ reveal: true, focus: true }); });
-    }
   }, { signal });
   document.addEventListener('pointerdown', event => { if (!root.contains(event.target)) close(); }, { signal });
   // Safari can blur the input with relatedTarget=null before delivering a tap

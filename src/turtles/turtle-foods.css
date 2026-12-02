@@ -24,7 +24,7 @@
 .turtle-food-effects tbody th { font-weight: 500; }
 .turtle-food-effects tbody td { font-weight: 650; }
 .turtle-food-value-label { display: none; }
-.turtle-food-gain { color: #28523d; }
+.turtle-food-gain { color: var(--guide-success, #28523d); }
 .turtle-food-loss { color: var(--accent); }
 .turtle-food-row .turtle-food-note { margin-block: .5rem 0; color: var(--muted); font-size: .8125rem; }
 .turtle-food-no-gain { margin-block: .35rem; color: var(--muted); font-size: .9375rem; }

@@ -3,7 +3,8 @@
 function startGuideTables() {
   const root = document.querySelector('#guide');
   const states = new Map();
-  const pending = new Set();
+  const pendingTables = new Set();
+  const pendingMeasurements = new Set();
   let sequence = 0;
   let frame = 0;
   const clean = text => text.replace(/\s+/g, ' ').trim();
@@ -31,9 +32,7 @@ function startGuideTables() {
     return [context, localName].filter((part, index, parts) => part && parts.indexOf(part) === index).join(' · ') || 'Reference table';
   }
 
-  function register(table) {
-    if (states.has(table)) return states.get(table);
-    const wrap = table.parentElement?.matches('.table-wrap') ? table.parentElement : null;
+  function register(table, wrap) {
     // Food, planner and weapon comparisons have their own responsive semantics.
     const specialized = table.matches('.weapon-compare-table')
       || Boolean(table.closest('.turtle-food-effects, .turtle-planner-results'));
@@ -50,10 +49,12 @@ function startGuideTables() {
       cue.className = 'guide-table-hint';
       cue.id = `${state.id}-hint`;
       cue.hidden = true;
+      cue.textContent = 'Scroll sideways for more columns. Use Left and Right Arrow keys when this table is focused.';
       wrap.before(cue);
       state.cue = cue;
       resize.observe(wrap);
-      // The view is initially hidden. Re-measure when its containing disclosure opens.
+      // Column widths can change as deferred cells and images load.
+      resize.observe(table);
     }
     return state;
   }
@@ -75,7 +76,6 @@ function startGuideTables() {
       if (!cell.id) cell.id = `${id}-col-${index + 1}`;
       cell.classList.toggle('guide-table-number', numericColumns.test(labels[index]));
     });
-    let rowCount = 0;
     const completeRows = [];
     for (const body of table.tBodies) {
       body.setAttribute('role', 'rowgroup');
@@ -84,7 +84,6 @@ function startGuideTables() {
         // Closed checklists retain only their identity and live/control cells.
         // Include excluded columns in this raw slot mapping; do not renumber them.
         if (row.cells.length !== headings.length) continue;
-        rowCount++;
         completeRows.push(row);
         const identity = row.cells[0];
         if (!identity.id) identity.id = `${id}-row-${row.rowIndex}`;
@@ -119,10 +118,25 @@ function startGuideTables() {
       } else if (!noRequirements) note?.remove();
     }
     if (wrap) {
-      wrap.toggleAttribute('data-table-long', rowCount > 12);
       // A small matrix needs enough space for words, rather than minimum word widths.
       wrap.toggleAttribute('data-table-matrix', !records && (labels.length >= 5 || labels.some(label => /^First window/.test(label))));
     }
+  }
+
+  function clearScrollRegion(wrap) {
+    wrap.removeAttribute('tabindex');
+    wrap.removeAttribute('data-table-overflow-x');
+    wrap.removeAttribute('data-table-pin-identity');
+  }
+
+  function describeScrollRegion(wrap, cue, overflow) {
+    const previous = wrap.getAttribute('aria-describedby') ?? '';
+    const descriptions = previous.split(/\s+/).filter(value => value && value !== cue.id);
+    if (overflow) descriptions.push(cue.id);
+    const next = descriptions.join(' ');
+    if (next === previous) return;
+    if (next) wrap.setAttribute('aria-describedby', next);
+    else wrap.removeAttribute('aria-describedby');
   }
 
   function measure(state) {
@@ -130,86 +144,123 @@ function startGuideTables() {
     if (!wrap) return;
     if (!wrap.getClientRects().length || wrap.clientWidth === 0) {
       if (!cue.hidden) cue.hidden = true;
-      wrap.removeAttribute('tabindex');
-      wrap.removeAttribute('data-table-overflow-x');
-      wrap.removeAttribute('data-table-overflow-y');
-      wrap.removeAttribute('data-table-pin-identity');
-      const descriptions = (wrap.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(value => value && value !== cue.id);
-      if (descriptions.length) wrap.setAttribute('aria-describedby', descriptions.join(' '));
-      else wrap.removeAttribute('aria-describedby');
+      clearScrollRegion(wrap);
+      describeScrollRegion(wrap, cue, false);
       return;
     }
     const records = getComputedStyle(table).getPropertyValue('--guide-record-layout').trim() === '1';
     const mode = records ? 'records' : 'matrix';
     if (wrap.dataset.tableLayout !== mode) wrap.dataset.tableLayout = mode;
     const horizontal = wrap.scrollWidth > wrap.clientWidth + 2;
-    const vertical = wrap.scrollHeight > wrap.clientHeight + 2;
-    const firstRow = [...table.tBodies].flatMap(body => [...body.rows]).find(row => row.getClientRects().length);
-    const identityWidth = firstRow?.cells[0]?.getBoundingClientRect().width ?? 0;
+    let identityWidth = 0;
+    if (horizontal && !records) {
+      const firstRow = [...table.tBodies].flatMap(body => [...body.rows]).find(row => row.getClientRects().length);
+      identityWidth = firstRow?.cells[0]?.getBoundingClientRect().width ?? 0;
+    }
     // An oversized pinned cell would cover the data the player is trying to read.
     wrap.toggleAttribute('data-table-pin-identity', horizontal && !records && identityWidth > 0 && identityWidth <= wrap.clientWidth * .55);
-    const overflow = horizontal || vertical;
-    // Keep tab stops for real scroll regions, not every small reference table.
-    if (overflow) wrap.tabIndex = 0;
+    // Only keep a tab stop when a table has columns to pan.
+    if (horizontal) wrap.tabIndex = 0;
     else wrap.removeAttribute('tabindex');
     wrap.toggleAttribute('data-table-overflow-x', horizontal);
-    wrap.toggleAttribute('data-table-overflow-y', vertical);
-    const message = horizontal && vertical ? 'Scroll for more columns and rows. Arrow keys work when this table is focused.'
-      : horizontal ? 'Scroll sideways for more columns. Use Left and Right Arrow keys when this table is focused.'
-        : 'Scroll within this table for more rows. Use Up and Down Arrow keys when it is focused.';
-    if (cue.textContent !== message) cue.textContent = message;
-    if (cue.hidden === overflow) cue.hidden = !overflow;
-    const descriptions = (wrap.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(value => value && value !== cue.id);
-    if (overflow) descriptions.push(cue.id);
-    if (descriptions.length) wrap.setAttribute('aria-describedby', descriptions.join(' '));
-    else wrap.removeAttribute('aria-describedby');
+    if (cue.hidden === horizontal) cue.hidden = !horizontal;
+    describeScrollRegion(wrap, cue, horizontal);
+  }
+
+  function unregister({ table, wrap, cue }) {
+    states.delete(table);
+    if (!wrap) return;
+    resize.unobserve(table);
+    describeScrollRegion(wrap, cue, false);
+    cue.remove();
+    if ([...wrap.children].some(child => states.get(child)?.wrap === wrap)) return;
+    resize.unobserve(wrap);
+    clearScrollRegion(wrap);
+    wrap.removeAttribute('data-guide-table');
+    wrap.removeAttribute('data-table-layout');
+    wrap.removeAttribute('data-table-matrix');
   }
 
   function flush() {
     frame = 0;
-    for (const table of pending) {
-      if (table.isConnected && root.contains(table)) enrich(register(table));
+    for (const table of pendingTables) {
+      const present = root.contains(table);
+      const wrap = present && table.parentElement?.matches('.table-wrap') ? table.parentElement : null;
+      let state = states.get(table);
+      if (state && (!present || state.wrap !== wrap)) {
+        unregister(state);
+        state = undefined;
+      }
+      if (!present) continue;
+      state ??= register(table, wrap);
+      if (state.cue && state.cue.nextElementSibling !== wrap) wrap.before(state.cue);
+      enrich(state);
+      if (wrap) pendingMeasurements.add(table);
     }
-    pending.clear();
-    for (const [table, state] of states) {
-      if (!root.contains(table)) {
-        if (state.wrap) resize.unobserve(state.wrap);
-        state.cue?.remove();
-        states.delete(table);
-      } else measure(state);
+    pendingTables.clear();
+    for (const table of pendingMeasurements) {
+      const state = states.get(table);
+      if (state) measure(state);
     }
+    pendingMeasurements.clear();
   }
 
   function schedule() {
-    if (!frame && !viewSignal.aborted) frame = requestAnimationFrame(flush);
+    if (!frame && !viewSignal.aborted && (pendingTables.size || pendingMeasurements.size)) {
+      frame = requestAnimationFrame(flush);
+    }
   }
 
-  const resize = new ResizeObserver(schedule);
+  function queueMeasurement(table) {
+    if (states.get(table)?.wrap) pendingMeasurements.add(table);
+  }
+
+  function measureAll() {
+    for (const table of states.keys()) queueMeasurement(table);
+    schedule();
+  }
+
+  function visitTables(node, visit) {
+    if (node.nodeType !== Node.ELEMENT_NODE) return;
+    if (node.matches('table')) visit(node);
+    node.querySelectorAll('table').forEach(visit);
+  }
+
+  const resize = new ResizeObserver(entries => {
+    for (const { target } of entries) {
+      if (target.matches('table')) queueMeasurement(target);
+      else target.querySelectorAll(':scope > table').forEach(queueMeasurement);
+    }
+    schedule();
+  });
   const mutations = new MutationObserver(records => {
     for (const mutation of records) {
       const element = mutation.target.nodeType === Node.ELEMENT_NODE ? mutation.target : mutation.target.parentElement;
       const table = element?.closest('table');
-      if (table) pending.add(table);
-      for (const node of mutation.addedNodes) {
-        if (node.nodeType !== Node.ELEMENT_NODE) continue;
-        if (node.matches('table')) pending.add(node);
-        node.querySelectorAll('table').forEach(table => pending.add(table));
+      if (mutation.type === 'attributes') {
+        // A disclosure, hidden row or progress exclusion affects only its own tables.
+        if (table) queueMeasurement(table);
+        visitTables(element, queueMeasurement);
+        continue;
       }
+      if (table) pendingTables.add(table);
+      for (const node of mutation.removedNodes) visitTables(node, table => pendingTables.add(table));
+      for (const node of mutation.addedNodes) visitTables(node, table => pendingTables.add(table));
     }
     schedule();
   });
-  root.querySelectorAll('table').forEach(table => pending.add(table));
+  root.querySelectorAll('table').forEach(table => pendingTables.add(table));
   mutations.observe(root, { subtree: true, childList: true, characterData: true, attributes: true,
     attributeFilter: ['open', 'hidden', 'data-completion-excluded'] });
-  document.addEventListener('toggle', schedule, { capture: true, signal: viewSignal });
-  window.addEventListener('resize', schedule, { signal: viewSignal });
-  document.fonts.ready.then(schedule);
+  window.addEventListener('resize', measureAll, { signal: viewSignal });
+  document.fonts.ready.then(measureAll);
   viewSignal.addEventListener('abort', () => {
     mutations.disconnect();
     resize.disconnect();
     cancelAnimationFrame(frame);
     states.clear();
-    pending.clear();
+    pendingTables.clear();
+    pendingMeasurements.clear();
   }, { once: true });
   schedule();
 }

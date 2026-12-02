@@ -1,14 +1,13 @@
 /* Reference matrices keep their context; instructional records reflow by reading space. */
-.table-wrap[data-guide-table] { container: guide-table / inline-size; position: relative; isolation: isolate; scroll-padding-block: 3.5rem 1rem; }
+.table-wrap[data-guide-table] { container: guide-table / inline-size; position: relative; isolation: isolate; }
 .table-wrap[data-guide-table]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .guide-table-hint { margin: .45rem .55rem; color: var(--muted); font-size: .8125rem; line-height: 1.45; }
-.table-wrap[data-table-long]:not([data-table-layout='records']) { max-block-size: min(38rem, 72svh); overflow-y: auto; overscroll-behavior: contain; }
 .table-wrap[data-table-matrix] > .guide-reference-table { min-inline-size: 36rem; }
 .guide-reference-table { --guide-record-layout: 0; border-collapse: separate; border-spacing: 0; }
-.guide-reference-table thead th { position: sticky; inset-block-start: 0; z-index: 2; background: var(--tint); box-shadow: 0 1px 0 var(--line); }
+.guide-reference-table thead th { background: var(--tint); box-shadow: 0 1px 0 var(--line); }
 .guide-reference-table tbody > tr > :first-child { background: var(--tint); }
 .table-wrap[data-table-pin-identity] > .guide-reference-table tbody > tr > :first-child { position: sticky; inset-inline-start: 0; z-index: 1; }
-.table-wrap[data-table-pin-identity] > .guide-reference-table thead th:first-child { inset-inline-start: 0; z-index: 3; }
+.table-wrap[data-table-pin-identity] > .guide-reference-table thead th:first-child { position: sticky; inset-inline-start: 0; z-index: 2; }
 .guide-reference-table td { background: var(--paper); }
 .guide-reference-table .guide-table-number { font-variant-numeric: tabular-nums; text-align: end; }
 .guide-reference-table td.guide-table-number { white-space: nowrap; }
@@ -18,8 +17,9 @@
 .guide-reference-table .guide-table-instructions { min-inline-size: 17rem; }
 .guide-reference-table tbody > tr { scroll-margin-block: 3.5rem 1rem; }
 .guide-table-note { caption-side: bottom; padding: .5rem .55rem; text-align: start; font-size: .8125rem; color: var(--muted); }
-.restaurant-order-identity { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); align-items: center; gap: .65rem; min-inline-size: 0; }
-.restaurant-order-identity img { display: block; inline-size: 3.5rem; block-size: 3.5rem; object-fit: contain; }
+:is(.restaurant-order-identity, .coliseum-fighter-identity) { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); align-items: center; gap: .65rem; min-inline-size: 0; }
+:is(.restaurant-order-identity, .coliseum-fighter-identity) img { display: block; inline-size: 3.5rem; block-size: 3.5rem; object-fit: contain; }
+.coliseum-fighter-identity > span { overflow-wrap: break-word; }
 .restaurant-order-name { min-inline-size: 0; overflow-wrap: break-word; }
 .restaurant-order-description { max-inline-size: 65ch; margin: 0; color: var(--muted); font-size: .9375rem; font-weight: 400; line-height: 1.5; white-space: pre-line; }
 [data-table-no-requirements] :is(th, td).guide-table-empty-column { display: none; }
@@ -69,7 +69,7 @@
 }
 @media print {
   .guide-table-hint { display: none; }
-  .table-wrap[data-guide-table] { max-block-size: none !important; overflow: visible; container-type: normal; }
+  .table-wrap[data-guide-table] { overflow: visible; container-type: normal; }
   .guide-reference-table thead th, .guide-reference-table tbody > tr > :first-child { position: static; box-shadow: none; }
   .table-wrap[data-table-matrix] > .guide-reference-table { min-inline-size: 0; }
   .weapon-tools-panel[data-weapon-pane='compare'] { container-type: normal; }

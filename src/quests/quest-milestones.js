@@ -49,7 +49,14 @@ function mountQuestMilestones(signal, viewState = {}) {
       return counterText(counter, questId, definition.counterId);
     }
     if (row?.complete !== true && row?.complete !== false) return 'Save: unknown';
-    if (row.complete === false) return 'Save: not recorded';
+    if (row.complete === false) {
+      if (definition.kind === 'acquisition') return 'Save: not acquired';
+      if (definition.kind === 'invention') return 'Save: not made';
+      if (definition.kind === 'ingredient') return 'Save: ingredient missing';
+      if (definition.kind === 'delivery') return 'Save: not handed over';
+      if (definition.kind === 'prerequisite') return 'Save: unmet';
+      return 'Save: incomplete';
+    }
     if (row.used === true) return 'Save: used for remedy';
     if (definition.kind === 'ingredient') return 'Save: ingredient available';
     if (definition.kind === 'acquisition') return 'Save: acquired';
@@ -57,7 +64,7 @@ function mountQuestMilestones(signal, viewState = {}) {
     if (definition.kind === 'prerequisite') return 'Save: met';
     if (Number(questId) === 58) return 'Save: returned';
     if (Number(questId) === 86 && definition.id === 'return-all') return 'Save: handed over together';
-    return definition.kind === 'delivery' ? 'Save: handed over' : 'Save: recorded';
+    return definition.kind === 'delivery' ? 'Save: handed over' : 'Save: complete';
   }
   function ownershipText(owned, used) {
     if (!owned) return '';

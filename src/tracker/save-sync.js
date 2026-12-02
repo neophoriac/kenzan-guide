@@ -887,6 +887,8 @@
     const storyLastSync = storyBadge.querySelector('#save-story-last-sync');
     const lastSyncTime = storyLastSync.querySelector('time');
     const levelInfo = storyBadge.querySelector('#save-player-level');
+    const moneyInfo = storyBadge.querySelector('#save-player-money');
+    const moneyValue = moneyInfo.querySelector('#save-player-mon');
     const levelNumber = levelInfo.querySelector('strong');
     const xpBar = levelInfo.querySelector('progress');
     const xpStatus = levelInfo.querySelector('#save-player-xp');
@@ -908,6 +910,9 @@
     const picker = section.querySelector('#save-sync-file');
     const choose = section.querySelector('#save-sync-choose');
     const apply = section.querySelector('#save-sync-apply');
+    const syncRpcs3 = section.querySelector('#save-sync-rpcs3-now');
+    const rpcs3Group = section.querySelector('#save-sync-rpcs3');
+    const ps3Group = section.querySelector('#save-sync-ps3');
     const review = section.querySelector('#save-sync-review');
     const ps3Folder = section.querySelector('#save-ps3-folder');
     const ps3Zip = section.querySelector('#save-ps3-zip');
@@ -925,7 +930,7 @@
     const turtleSection = document.querySelector('#minigame-turtle-racing');
     const updateTurtleProgress = turtleProgressView(turtleSection);
     const updateTurtleRaces = window.kenzanTurtleRaceView(turtleSection);
-    const updateTurtleRacePlanner = mountTurtleRacePlanner(turtleSection, signal);
+    const updateTurtleRacePlanner = mountTurtleRacePlanner(document.querySelector('#turtle-race-planner'), signal);
     let reviewed = session.reviewed;
     let readId = 0;
     let manualRead;
@@ -991,6 +996,10 @@
       const notConnected = folderConnection === 'unconnected';
       const latest = disconnected && sourceStory?.kind !== 'manual' ? undefined : sourceStory;
       updateLevel(latest?.playerLevel);
+      const mon = latest?.crafting?.mon;
+      moneyInfo.hidden = !Number.isInteger(mon);
+      const moneyLabel = moneyInfo.hidden ? '' : `${xpFormat.format(mon)} mon`;
+      if (moneyValue.textContent !== moneyLabel) moneyValue.textContent = moneyLabel;
       const option = latest?.story.window && [...objective.options].find(({ value }) => value === latest.story.window);
       savedWindow = option?.value;
       refreshStoryAction();
@@ -1055,9 +1064,9 @@
         pending.push(row);
         const evidence = row.querySelector('[data-review-evidence]');
         const text = reviewAcquiredKey ? latest.acquired.has(reviewAcquiredKey)
-          ? 'The save records this item as acquired, but not where you got it.'
-          : 'This save has no acquisition record for this item.'
-          : 'The save has no location-specific collection record for this pickup.';
+          ? 'Acquired · location unknown.'
+          : 'Not acquired.'
+          : 'Pickup at this location is unconfirmed.';
         if (evidence.textContent !== text) evidence.textContent = text;
       }
       const shown = session.showAllPickupReviews ? pending.length : Math.min(5, pending.length);
@@ -1154,6 +1163,17 @@
       if (event.target.dataset.collectibleCollected) refreshPickupReviews();
     }, options);
 
+    function placeImportReview(kind) {
+      if (!kind) return;
+      (kind === 'rpcs3' ? rpcs3Group : ps3Group).append(review);
+      apply.hidden = kind === 'rpcs3';
+    }
+
+    function setImportReady(ready) {
+      syncRpcs3.disabled = session.importKind !== 'rpcs3' || !session.needsSync;
+      apply.disabled = session.importKind === 'rpcs3' || !ready;
+    }
+
     function renderPreview() {
       const pending = new Set(pendingKeys(reviewed));
       const shown = new Set();
@@ -1168,22 +1188,25 @@
       }
       preview.replaceChildren(...rows);
       preview.hidden = !rows.length;
-      apply.disabled = !pending.size;
+      setImportReady(pending.size > 0);
       setStatus(pending.size ? `${pending.size} new checkmarks ready to apply.`
         : shown.size ? 'All recognized progress in this save is already checked.' : 'No supported goals are marked complete in this save.', false);
     }
 
     // One transaction owner for both import paths: starting another selection
     // cancels the old decode; stale work cannot publish a snapshot or preview.
-    async function importManually(load, message) {
+    async function importManually(kind, load, message) {
       const currentRead = ++readId;
       manualRead?.abort();
       manualRead = new AbortController();
       const readSignal = manualRead.signal;
       const live = () => !signal.aborted && !readSignal.aborted && currentRead === readId;
+      session.importKind = kind;
+      session.needsSync = false;
+      placeImportReview(kind);
       session.reviewed = reviewed = [];
       preview.hidden = true;
-      apply.disabled = true;
+      setImportReady(false);
       review.setAttribute('aria-busy', 'true');
       setStatus(message, false);
       try {
@@ -1191,6 +1214,7 @@
         if (!live()) return;
         const parsed = parse(buffer);
         session.reviewed = reviewed = parsed.progress;
+        session.needsSync = kind === 'rpcs3';
         if (parsed.story || parsed.weapons || parsed.crafting) showStory('manual', 'Imported save', parsed);
         renderPreview();
       } catch (error) {
@@ -1206,7 +1230,7 @@
       const [file] = picker.files;
       picker.value = '';
       if (!file) return;
-      importManually(async readSignal => {
+      importManually('rpcs3', async readSignal => {
         if (!await hasSaveHeader(file)) {
           throw new Error('This file could not be read as an RPCS3 save. Choose its USERDATA file. For a save copied from a PS3, use Import a PS3 save instead.');
         }
@@ -1246,23 +1270,31 @@
     for (const input of [ps3Folder, ps3Zip]) input.addEventListener('change', () => {
       const files = [...input.files];
       input.value = '';
-      if (files.length) importManually((readSignal, announce) => loadPS3(files, readSignal, announce), 'Reading PS3 save…');
+      if (files.length) importManually('ps3', (readSignal, announce) => loadPS3(files, readSignal, announce), 'Reading PS3 save…');
     }, options);
 
-    apply.addEventListener('click', () => {
-      apply.disabled = true;
+    function applyImportedProgress(event) {
+      const button = event.currentTarget;
+      const wasFocused = document.activeElement === button;
+      button.disabled = true;
       try {
         const added = addCheckmarks(reviewed);
         recordSync();
+        session.needsSync = false;
         renderPreview();
         if (added) setStatus(window.kenzanStorage.pendingCount
           ? `Added ${added} checkmarks in this tab. Use Retry saving before closing or reloading this page.`
           : `Added ${added} checkmarks. Existing progress was kept.`);
+        else if (button === syncRpcs3) setStatus('Save synced. No new checkmarks.');
+        if (wasFocused) status.focus({ preventScroll: true });
       } catch {
         setStatus('Could not finish applying checkmarks. You can retry without losing existing progress.');
-        apply.disabled = false;
+        button.disabled = false;
+        if (wasFocused) button.focus({ preventScroll: true });
       }
-    }, options);
+    }
+    apply.addEventListener('click', applyImportedProgress, options);
+    syncRpcs3.addEventListener('click', applyImportedProgress, options);
 
     function listUnsupported() {
       const supported = supportedKeys(groups);
@@ -1339,6 +1371,7 @@
     signal.addEventListener('abort', unfollow, { once: true });
     window.mountKenzanSaveFolderView(service.folder, reconnectStory, signal);
     const previousStatus = session.status;
+    placeImportReview(session.importKind);
     if (reviewed.length) {
       try { renderPreview(); } catch { /* Keep the preview available for retry. */ }
     }

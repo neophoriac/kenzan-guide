@@ -5,6 +5,7 @@
   const percentLabel = tracker.querySelector('#completion-percent');
   const bar = tracker.querySelector('#completion-bar');
   const indexLink = document.querySelector('#completion-index-link');
+  const railMeter = indexLink.querySelector('.guide-tool-meter');
   const compactTracker = document.querySelector('#completion-compact');
   const compactPercent = compactTracker.querySelector('#completion-compact-percent');
   const compactBar = compactTracker.querySelector('#completion-compact-bar');
@@ -53,7 +54,6 @@
     themeCurrent.textContent = themeOptions.get(theme).querySelector('.completion-theme-name').textContent;
     tracker.dataset.completionTheme = theme;
     compactTracker.dataset.completionTheme = theme;
-    indexLink.dataset.completionTheme = theme;
     featured = themeOptions.get(theme).dataset.themeHighlights.split(' ').filter(Boolean);
     for (const id of featured) highlightList.append(highlights.get(id).row);
     updateHighlights();
@@ -106,13 +106,14 @@
     'coliseum-tournaments': '#coliseum-tournaments [data-coliseum-done]',
     'training-and-upgrades': '[data-training-group]:not(#training-inventions) [data-training-done]',
     'training-inventions': '#training-inventions [data-training-done]:not([data-training-done="inventions-mew-sandals-reward"])',
+    'minigame-completion': '[data-minigame-topic] [data-side-done]',
   };
   const collectibleAll = tracker.querySelector('#completion-collectibles-all');
   const collectibleRow = tracker.querySelector('[data-completion-include="collectibles"]');
   const collectibleToggle = collectibleRow.querySelector('#completion-collectibles-toggle');
   const collectibleCount = collectibleRow.querySelector('[data-completion-count]');
   const collectibleOptions = tracker.querySelector('#completion-collectible-options');
-  const collectibleVisibility = [document.getElementById('collectibles'),
+  const collectibleVisibility = [document.getElementById('collectibles'), document.getElementById('collectibles-wild-turtle'),
     ...guideLayout.querySelectorAll('[data-completion-section="collectibles"]')];
   const collectibleGroups = [...collectibleOptions.querySelectorAll('[data-completion-collectible]')].map(input => {
     const id = input.dataset.completionCollectible;
@@ -155,9 +156,10 @@
   });
   const minigamesSection = document.getElementById('minigame-completion');
   const trainingMinigames = document.getElementById('minigame-training-mastery');
-  const otherMinigames = [...minigamesSection.querySelectorAll(':scope > .collectible-group')];
-  const minigamesIndex = guideLayout.querySelector('li[data-completion-section="minigame-completion"]');
-  const otherMinigameLinks = [...minigamesIndex.querySelectorAll(':scope > details > ul > li[data-completion-section]:not([data-completion-section^="training-"])')];
+  const otherMinigames = [...guideLayout.querySelectorAll('[data-minigame-topic]:not(:has(#minigame-training-mastery, #minigame-completion)) > .guide-topic-body'),
+    ...minigamesSection.querySelectorAll(':scope > .collectible-group')];
+  const minigamesIndex = guideLayout.querySelector('[data-topic-link="minigame-completion"]');
+  const otherMinigameLinks = [...guideLayout.querySelectorAll('[data-topic-link][data-completion-section="minigame-completion"]:not([data-topic-link="minigame-completion"])')];
   const masteryCells = [...trainingMinigames.querySelectorAll('[data-minigame-mastery]')];
   const firstClearCells = [...trainingMinigames.querySelectorAll('[data-minigame-first-clear]')];
   const minigameProgress = minigamesSection.querySelector('[data-side-progress]');
@@ -230,6 +232,8 @@
     totalLabel.textContent = total ? `${completed} of ${total} tracked goals done` : 'No checklists selected';
     compactBar.value = bar.value;
     compactPercent.textContent = percentLabel.textContent;
+    railMeter.firstElementChild.textContent = percentLabel.textContent;
+    railMeter.style.setProperty('--guide-goal-progress', `${bar.value * 100}%`);
     const compactTotalText = total ? `${completed} of ${total} goals` : totalLabel.textContent;
     if (compactTotal.textContent !== compactTotalText) compactTotal.textContent = compactTotalText;
     gameStatus.textContent = gameTotal ? `${gameDone} of ${gameTotal} included categories complete` : 'No categories included';
@@ -292,11 +296,10 @@
     updateVisibility();
   }
 
-  function showHiddenSectionNotice() {
-    if (!checklistClosest(findGuideTarget(location.hash.slice(1)), '[data-completion-excluded]')) return;
-    hiddenNote.hidden = false;
-    tracker.scrollIntoView();
-  }
+  guideView.showHiddenSectionNotice = (excluded, page) => {
+    hiddenNote.hidden = !excluded;
+    if (excluded) page.querySelector('.guide-topic-header').append(hiddenNote);
+  };
 
   tracker.addEventListener('change', event => {
     if (!event.target.matches('input[data-completion-include], [data-completion-collectible], #completion-collectibles-all, #completion-hide-excluded')) return;
@@ -340,24 +343,13 @@
     loadPreferences();
     updateCounts();
   }, { signal: viewSignal });
-  window.addEventListener('hashchange', () => {
-    hiddenNote.hidden = true;
-    showHiddenSectionNotice();
-  }, { signal: viewSignal });
-  document.addEventListener('click', event => {
-    const link = event.target.closest('a[href^="#"]');
-    if (link?.hash === location.hash && !event.defaultPrevented && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
-      showHiddenSectionNotice();
-    }
-  }, { signal: viewSignal });
   loadPreferences();
   updateCounts();
   tracker.hidden = false;
   themeSettings.hidden = false;
-  mountCompletionDrawer(compactTracker, tracker, themeSettings, viewSignal);
+  mountCompletionDrawer(compactTracker, tracker, themeSettings, viewSignal, guideChrome);
   viewSignal.addEventListener('abort', () => {
     if (refreshFrame) cancelAnimationFrame(refreshFrame);
   }, { once: true });
   indexLink.hidden = false;
-  showHiddenSectionNotice();
 })();

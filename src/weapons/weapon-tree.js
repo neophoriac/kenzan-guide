@@ -4,6 +4,7 @@
   const toolRoot = document.querySelector('[data-weapon-tools]');
   const dualHost = toolRoot.querySelector('[data-weapon-dual-host]');
   const { weapons, families, pairs, defaultId } = JSON.parse(panel.querySelector('[data-weapon-tree-data]').textContent);
+  const searchDocuments = new Map(weapons.map(weapon => [weapon.id, createSearchDocument(weapon.name)]));
   const byId = new Map(weapons.map(weapon => [weapon.id, weapon]));
   const byRoot = new Map(families.map(group => [group.id, group]));
   const checks = new Map([...document.querySelectorAll('#weapon-completion [data-side-done]')]
@@ -17,6 +18,7 @@
   const stage = panel.querySelector('.weapon-tree-stage');
   const detail = panel.querySelector('[data-weapon-detail]');
   const dialog = document.querySelector('#weapon-tree-expanded');
+  const visuals = new WeaponVisualController({ hosts: [toolRoot, dialog], signal: viewSignal });
   const expandButton = panel.querySelector('[data-weapon-expand]');
   const detailsButton = panel.querySelector('[data-weapon-details-toggle]');
   const zoomLevel = panel.querySelector('[data-weapon-zoom-level]');
@@ -47,11 +49,18 @@
   let canvas = { width: 0, height: 0 };
   let pendingCenter = true;
   let drag;
+  let dragFrame = 0;
   let suppressClick = false;
   let wheelFrame = 0;
   let pendingWheel;
   let zoomMotion;
-  let renderedScroll = { x: viewport.scrollLeft, y: viewport.scrollTop };
+  // During a zoom the scroll container stays put. The stage transform
+  // supplies the difference between its native and displayed offsets.
+  let zoomScroll;
+  // A two-finger pinch on a touch screen: the camera and finger midpoint at
+  // its start, and the latest fingers not yet drawn.
+  let pinch;
+  let pinchFrame = 0;
   let releaseScroll;
   let modalVersion = 0;
   let initialCenter = !byId.has(linkedWeapon) && saved?.center && Number.isFinite(saved.center.x) && Number.isFinite(saved.center.y) ? saved.center : null;
@@ -69,7 +78,9 @@
   let revealRequest = 0;
   const numberFormat = new Intl.NumberFormat();
   const snapshotTimeFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
-  const W = 10.25, H = 10.25, column = 12.25, row = 11.5, pad = 1.5;
+  // One geometry contract drives CSS, branch spacing and camera bounds. The
+  // square artwork leads; the caption belongs to the same taller button.
+  const W = 10.25, H = 14.25, column = W + 2, row = H + 1.25, pad = 1.5;
   const shareActions = mountAtlasLinkSharing({ signal: viewSignal, dialog: document.querySelector('#weapon-share-dialog'),
     getAddress: () => weaponURL(selected).href,
     getName: () => byId.get(selected).name,
@@ -95,13 +106,13 @@
 
   function writeWeaponURL(id) {
     const url = weaponURL(id);
-    if (url.href !== location.href) history.pushState(history.state, '', url);
+    if (url.href !== location.href) kenzanViews.navigate(url, { preservePosition: guideTopics.current === 'weapon-tools' });
   }
 
   function isAcquired(id) { return Boolean(checks.get(byId.get(id).key)?.checked); }
-  function weaponLabel(id) {
+  function weaponLabel(id, readyKind) {
     const weapon = byId.get(id);
-    return `${weapon.name}. Base Attack ${weapon.stats.attack}, Force ${weapon.stats.force}, Speed ${weapon.stats.speed}${isAcquired(id) ? '. Acquired' : ''}`;
+    return `${weapon.name}. Base Attack ${weapon.stats.attack}, Force ${weapon.stats.force}, Speed ${weapon.stats.speed}${isAcquired(id) ? '. Acquired' : ''}${readyKind ? `. Supplies ready to ${readyKind}` : ''}`;
   }
   function pictureStats(weapon) {
     return `<span class="weapon-picture-stats"><span title="Base Attack for this weapon variant"><small>Attack</small><b data-weapon-stat="attack">${weapon.stats.attack}</b></span><span title="Base Force for this weapon variant"><small>Force</small><b data-weapon-stat="force">${weapon.stats.force}</b></span></span>`;
@@ -126,7 +137,7 @@
   function pairHTML() {
     const fields = pairRoles.map(role => {
       const name = byId.get(pairState[role]).name;
-      return `<div class="weapon-pair-choice" data-weapon-pair-picker="${role}"><label for="weapon-pair-${role}">${escape(pairs.roles[role].label)}</label><div class="weapon-pair-input"><input type="text" id="weapon-pair-${role}" name="weapon-pair-${role}" data-weapon-pair-role="${role}" role="combobox" aria-label="${escape(pairs.roles[role].label)}" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false" aria-describedby="weapon-pair-order weapon-pair-${role}-selected" autocomplete="off" spellcheck="false" placeholder="Type a ${escape(pairs.roles[role].label.toLowerCase())} name…" value="${escape(name)}"><button type="button" data-weapon-pair-toggle tabindex="-1" aria-label="Show ${escape(pairs.roles[role].label.toLowerCase())} choices" title="Show choices"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div><p class="sr-only" data-weapon-pair-search-status role="status"></p><div class="weapon-pair-preview"><img data-weapon-pair-image="${role}" src="${escape(byId.get(pairState[role]).image)}" width="128" height="128" alt="" decoding="async" draggable="false"><div><p class="weapon-pair-current" id="weapon-pair-${role}-selected">Selected: <strong data-weapon-pair-name="${role}">${escape(name)}</strong></p><p data-weapon-pair-base="${role}"></p></div></div></div>`;
+      return `<div class="weapon-pair-choice" data-weapon-pair-picker="${role}"><label for="weapon-pair-${role}">${escape(pairs.roles[role].label)}</label><div class="weapon-pair-input"><input type="text" id="weapon-pair-${role}" name="weapon-pair-${role}" data-weapon-pair-role="${role}" role="combobox" aria-label="${escape(pairs.roles[role].label)}" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false" aria-describedby="weapon-pair-order weapon-pair-${role}-selected" autocomplete="off" spellcheck="false" placeholder="Type a ${escape(pairs.roles[role].label.toLowerCase())} name…" value="${escape(name)}"><button type="button" data-weapon-pair-toggle tabindex="-1" aria-label="Show ${escape(pairs.roles[role].label.toLowerCase())} choices" title="Show choices"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div><p class="sr-only" data-weapon-pair-search-status role="status"></p><div class="weapon-pair-preview">${renderWeaponArtwork(byId.get(pairState[role]), { lazy: false, marker: ['data-weapon-pair-image', role] })}<div><p class="weapon-pair-current" id="weapon-pair-${role}-selected">Selected: <strong data-weapon-pair-name="${role}">${escape(name)}</strong></p><p data-weapon-pair-base="${role}"></p></div></div></div>`;
     }).join('');
     return `<div class="weapon-pair-panel" data-weapon-pair><div class="weapon-tree-heading"><h3>Dual-sword stance</h3></div><p class="weapon-pair-intro" id="weapon-pair-order">See the equipment-menu stats you get when using a katana and a kodachi together in dual-sword stance. Choose a weapon for each role; you don’t need to own them or import a save.</p><div class="weapon-pair-fields">${fields}</div><div class="weapon-pair-result" role="status" aria-live="polite" aria-atomic="true" aria-describedby="weapon-pair-caveat" data-weapon-pair-result></div><p class="weapon-pair-caveat" id="weapon-pair-caveat">These are the pair’s base menu stats. They don’t predict final damage. Force’s full combat effect is still unverified, and a special matching pair doesn’t guarantee better values for every stat.</p><details class="weapon-pair-rules" data-weapon-pair-rules${pairState.rulesOpen ? ' open' : ''}><summary>How these values are calculated</summary><div data-weapon-pair-explanation></div></details></div>`;
   }
@@ -141,7 +152,7 @@
       dualHost.querySelector(`[data-weapon-pair-name="${role}"]`).textContent = weapon.name;
       const image = dualHost.querySelector(`[data-weapon-pair-image="${role}"]`);
       if (weapon) {
-        image.src = weapon.image;
+        visuals.update(image.closest('[data-weapon-artwork]'), weapon);
         dualHost.querySelector(`[data-weapon-pair-base="${role}"]`).textContent =
           `Base Attack ${weapon.stats.attack} · Force ${weapon.stats.force} · Speed ${weapon.stats.speed}`;
       }
@@ -166,7 +177,7 @@
     const time = Number.isFinite(stamp.getTime())
       ? `<p class="weapon-snapshot-source">${escape(weaponSnapshot.source)} · Read <time datetime="${stamp.toISOString()}">${escape(snapshotTimeFormat.format(stamp))}</time></p>` : '';
     const heading = `<div class="weapon-section-heading"><h5>Your save</h5>${time}</div>`;
-    if (!record || !Number.isInteger(record.count)) return `${heading}<p class="weapon-save-empty">${weaponSnapshot ? 'Weapon information could not be read from this save. ' : ''}<a href="#save-sync">Sync or import your save to check</a> ownership and saved equipment sets.</p>`;
+    if (!record || !Number.isInteger(record.count)) return `${heading}<p class="weapon-save-empty">${weaponSnapshot ? 'Weapon data unavailable. ' : ''}<a href="#save-sync">Sync or import a save</a> to check ownership and equipment sets.</p>`;
     const instances = record.instances.map((instance, index) => {
       const assignedSets = [...new Set(instance.assignments.map(assignment => assignment.set))];
       return `<li><strong>Copy ${index + 1}</strong><div>${assignedSets.length ? assignedSets.map(set => `<span class="weapon-loadout-assignment">Assigned to equipment set ${set}${set === savedWeapons.activeSet ? ' <em>Selected in this save</em>' : ''}</span>`).join('') : `<span>${savedWeapons.assignmentKnown ? 'Not assigned to an equipment set' : 'Assignment could not be fully read'}</span>`}</div></li>`;
@@ -174,8 +185,8 @@
     const loadouts = record.count ? `<details class="weapon-save-copies"><summary data-weapon-save-copies>Copies and equipment sets</summary><p>An equipment set is a saved combination of gear. ${savedWeapons.activeSet ? `Equipment set ${savedWeapons.activeSet} is selected in this save.` : 'The selected equipment set could not be read.'} Temporary equipment during gameplay can differ.</p>${!savedWeapons.assignmentKnown ? '<p>Some equipment-set references could not be read; assignments shown below may be incomplete.</p>' : ''}<ul>${instances}</ul></details>` : '';
     const assignedSets = [...new Set(record.instances.flatMap(instance => instance.assignments.map(assignment => assignment.set)))].sort();
     const assignment = record.count ? `<p class="weapon-save-assignment" data-weapon-assignment><strong>${assignedSets.length ? `Assigned to equipment set${assignedSets.length > 1 ? 's' : ''} ${assignedSets.join(' and ')}` : record.assigned === false ? 'Not assigned to an equipment set' : 'Equipment-set assignment could not be fully read'}</strong>${assignedSets.includes(savedWeapons.activeSet) ? `<span>Equipment set ${savedWeapons.activeSet} is selected in this save.</span>` : ''}</p>` : '';
-    const history = record.acquired === true ? 'Recorded in this save' : record.acquired === false ? 'Not recorded in this save' : 'Could not be read';
-    return `${heading}<dl class="weapon-save-summary"><div><dt>Owned</dt><dd>${record.count ? 'Yes' : 'No'}</dd></div><div><dt>Copies</dt><dd>${numberFormat.format(record.count)}</dd></div><div><dt>Acquired before</dt><dd>${history}</dd></div></dl><p class="weapon-guide-history-note" data-weapon-guide-history></p>${assignment}${loadouts}<p class="weapon-save-caveat">Ownership and equipment sets reflect this save, not live gameplay. Acquired history remains after selling or using a weapon.</p>`;
+    const history = record.acquired === true ? 'Acquired' : record.acquired === false ? 'Not acquired' : 'Unknown';
+    return `${heading}<dl class="weapon-save-summary"><div><dt>Owned</dt><dd>${record.count ? 'Yes' : 'No'}</dd></div><div><dt>Copies</dt><dd>${numberFormat.format(record.count)}</dd></div><div><dt>Acquisition</dt><dd>${history}</dd></div></dl><p class="weapon-guide-history-note" data-weapon-guide-history></p>${assignment}${loadouts}`;
   }
 
   function updateGuideHistoryNote() {
@@ -183,9 +194,9 @@
     if (!note) return;
     const record = weaponSnapshot?.weapons?.byItemId[byId.get(selected).itemId];
     note.textContent = record?.acquired === false && isAcquired(selected)
-      ? 'Marked acquired in your guide; this save has no acquisition record.'
+      ? 'Guide checklist: acquired.'
       : record?.acquired === true && !isAcquired(selected)
-        ? 'This save records acquisition; your guide checklist is currently clear.' : '';
+        ? 'Guide checklist: unchecked.' : '';
     note.hidden = !note.textContent;
   }
 
@@ -200,12 +211,29 @@
     const craft = detail.querySelector('[data-weapon-craft-status]');
     if (craft) {
       const record = weaponSnapshot?.weapons?.byItemId[byId.get(selected).itemId];
-      craft.textContent = record?.crafted === true ? 'Crafted before · recorded in this save'
-        : record?.crafted === false ? 'Not crafted in this save' : 'Sync or import your save to check crafting history';
+      craft.textContent = record?.crafted === true ? 'Crafted'
+        : record?.crafted === false ? 'Not crafted' : 'Sync or import your save to check crafting history';
       craft.dataset.recorded = String(record?.crafted === true);
     }
     updateRecipeSupplies();
     if (focused) (region.querySelector('[data-weapon-save-copies]') ?? region.querySelector('a') ?? region).focus({ preventScroll: true });
+  }
+
+  function assessWeaponRecipe(recipe) {
+    return window.kenzanCrafting.assessRecipe(recipe, weaponSnapshot?.crafting,
+      weaponSnapshot?.weapons, byId.get(recipe.from).itemId);
+  }
+
+  function updateTreeRecipeReadiness() {
+    for (const button of stage.querySelectorAll('[data-weapon-node]')) {
+      const id = button.dataset.weaponNode;
+      const recipe = byId.get(id).recipe;
+      const readyKind = weaponSnapshot && recipe && assessWeaponRecipe(recipe).met === true
+        ? (recipe.kind === 'temper' ? 'temper' : 'forge') : undefined;
+      if (readyKind) button.dataset.readyKind = readyKind;
+      else delete button.dataset.readyKind;
+      button.setAttribute('aria-label', weaponLabel(id, readyKind));
+    }
   }
 
   function updateRecipeSupplies() {
@@ -213,12 +241,11 @@
     const recipe = weapon.recipe;
     const ready = detail.querySelector('[data-recipe-ready]');
     if (!recipe || !ready) return;
-    const result = window.kenzanCrafting.assessRecipe(recipe, weaponSnapshot?.crafting,
-      weaponSnapshot?.weapons, byId.get(recipe.from).itemId);
+    const result = assessWeaponRecipe(recipe);
     ready.dataset.state = !weaponSnapshot ? 'offline' : result.met === true ? 'ready' : result.met === false ? 'missing' : 'unknown';
     ready.innerHTML = !weaponSnapshot ? '<a href="#save-sync">Sync or import your save to check supplies</a>'
       : result.met === true ? `${checkIcon}Supplies ready to ${recipe.kind === 'temper' ? 'temper' : 'forge'}`
-        : result.met === false ? 'Requirements missing' : 'Some requirements could not be read';
+        : result.met === false ? 'Requirements missing' : 'Requirements unknown';
     const set = (key, met, text) => {
       const host = detail.querySelector(`[data-recipe-check="${key}"]`);
       if (!host) return;
@@ -229,14 +256,14 @@
       host.querySelector('a, button')?.setAttribute('aria-describedby', status.id);
     };
     set('source', result.source.met, result.source.met === null ? 'Ownership could not be read.'
-      : result.source.met ? 'Weapon owned in this save.' : 'Weapon not owned in this save.');
+      : result.source.met ? 'Weapon owned.' : 'Weapon not owned.');
     set('fee', result.fee.met, result.fee.met === null ? 'Mon could not be read.'
-      : result.fee.met ? 'Enough mon in this save.' : 'Not enough mon in this save.');
+      : result.fee.met ? 'Enough mon.' : 'Not enough mon.');
     for (const item of result.materials) set('material-' + item.itemId, item.met,
       item.met === null ? 'Material quantity could not be read.'
-        : item.met ? 'Required quantity available in this save.' : 'Not enough of this material in this save.');
+        : item.met ? 'Required quantity available.' : 'Not enough of this material.');
     for (const item of result.books) set('book-' + item.itemId, item.met,
-      item.met === null ? 'Book ownership could not be read.' : item.met ? 'Book owned in this save.' : 'Book not owned in this save.');
+      item.met === null ? 'Book ownership could not be read.' : item.met ? 'Book owned.' : 'Book not owned.');
   }
 
   function requirementHTML(key, value) {
@@ -246,15 +273,22 @@
   guideView.updateWeaponSave = snapshot => {
     if (viewSignal.aborted || snapshot === weaponSnapshot) return;
     weaponSnapshot = snapshot;
+    updateTreeRecipeReadiness();
     updateSaveDetails();
     tools?.setSnapshot(snapshot);
   };
-  function stopWheel() {
+  function stopWheel(nativeScroll) {
     if (wheelFrame) cancelAnimationFrame(wheelFrame);
     wheelFrame = 0;
     pendingWheel = undefined;
     zoomMotion = undefined;
-    delete viewport.dataset.zooming;
+    if (zoomScroll) {
+      const { base, displayed } = zoomScroll;
+      commitZoom(nativeScroll ? {
+        x: displayed.x + nativeScroll.x - base.x,
+        y: displayed.y + nativeScroll.y - base.y,
+      } : displayed);
+    }
     updateZoomControls();
   }
   function centerSelection() {
@@ -283,35 +317,51 @@
     size.style.height = `${canvas.height * zoom}rem`;
     updateZoomControls();
   }
+  function commitZoom(scroll) {
+    if (zoomScroll) delete viewport.dataset.zooming;
+    zoomScroll = undefined;
+    updateTransform();
+    viewport.scrollTo({ left: scroll.x, top: scroll.y, behavior: 'instant' });
+  }
   function updateZoomControls() {
-    const text = `${Math.round(zoom * 100)}%`;
-    if (zoomLevel.textContent !== text) zoomLevel.textContent = text;
+    // Announce the settled zoom once, without laying out the toolbar or
+    // updating its live output on every animation frame.
+    if (!zoomMotion) {
+      const text = `${Math.round(zoom * 100)}%`;
+      if (zoomLevel.textContent !== text) zoomLevel.textContent = text;
+    }
     const target = zoomMotion?.destination.scale ?? zoom;
-    zoomOut.disabled = target <= minZoom;
-    zoomIn.disabled = target >= maxZoom;
+    if (zoomOut.disabled !== (target <= minZoom)) zoomOut.disabled = target <= minZoom;
+    if (zoomIn.disabled !== (target >= maxZoom)) zoomIn.disabled = target >= maxZoom;
   }
   function currentCamera() {
-    return { x: -(zoomMotion ? renderedScroll.x : viewport.scrollLeft),
-      y: -(zoomMotion ? renderedScroll.y : viewport.scrollTop), scale: zoom };
+    return { x: -(zoomScroll?.displayed.x ?? viewport.scrollLeft),
+      y: -(zoomScroll?.displayed.y ?? viewport.scrollTop), scale: zoom };
   }
   function applyCamera(camera) {
     const { width, height, rem } = measureGeometry();
     zoom = camera.scale;
-    updateTransform();
-    // Clamp from the known canvas and viewport geometry, without forcing a
-    // read-back layout after changing its dimensions on every animation frame.
-    renderedScroll = {
+    const scroll = {
       x: Math.round(Math.max(0, Math.min(-camera.x, Math.max(0, Math.round(canvas.width * rem * zoom) - width)))),
       y: Math.round(Math.max(0, Math.min(-camera.y, Math.max(0, Math.round(canvas.height * rem * zoom) - height)))),
     };
-    viewport.scrollTo({ left: renderedScroll.x, top: renderedScroll.y, behavior: 'instant' });
+    if (zoomMotion || pinch) {
+      if (!zoomScroll) {
+        zoomScroll = { base: { x: viewport.scrollLeft, y: viewport.scrollTop } };
+        viewport.dataset.zooming = '';
+      }
+      zoomScroll.displayed = scroll;
+      const { base } = zoomScroll;
+      stage.style.transform = `translate(${base.x - scroll.x}px, ${base.y - scroll.y}px) scale(${zoom})`;
+    } else {
+      commitZoom(scroll);
+    }
   }
   function advanceZoom(now) {
     if (!zoomMotion) return;
     const { start, destination, anchor, control, logChange, time, duration } = zoomMotion;
     if (now - time >= duration || reducedMotion.matches) {
       zoomMotion = undefined;
-      delete viewport.dataset.zooming;
       applyCamera(destination);
       return;
     }
@@ -326,14 +376,12 @@
     const destination = atlasZoomTransform(start, next, anchor);
     if (reducedMotion.matches || Math.abs(logChange) < 1e-9) {
       zoomMotion = undefined;
-      delete viewport.dataset.zooming;
       applyCamera(destination);
       return;
     }
     zoomMotion = { start, destination, anchor, kind, logChange, velocity: 0, duration: 200,
       time: previous ? now : now - 5,
       control: previous ? atlasWheelRetargetControl(logChange, previous.velocity) : { x: .25, y: .1 } };
-    viewport.dataset.zooming = '';
     if (!previous) advanceZoom(now);
     updateZoomControls();
   }
@@ -349,7 +397,14 @@
       const previous = zoomMotion?.kind === 'wheel' ? zoomMotion : undefined;
       const target = previous?.destination.scale ?? zoom;
       const next = atlasWheelTargetScale(target, wheel.delta, minZoom, maxZoom);
-      if (next !== target) startZoom(next, previous?.anchor ?? wheel.anchor, now, 'wheel', previous);
+      if (next !== target) {
+        let anchor = previous?.anchor;
+        if (!anchor) {
+          const rect = viewport.getBoundingClientRect();
+          anchor = { x: wheel.x - rect.left - viewport.clientLeft, y: wheel.y - rect.top - viewport.clientTop };
+        }
+        startZoom(next, anchor, now, 'wheel', previous);
+      }
     }
     if (zoomMotion || pendingWheel) requestZoomFrame();
   }
@@ -443,15 +498,17 @@
       height: Math.max(...[...positions.values()].map(point => point.y)) + H + pad };
     stage.style.width = `${canvas.width}rem`;
     stage.style.height = `${canvas.height}rem`;
+    stage.style.setProperty('--weapon-node-width', `${W}rem`);
+    stage.style.setProperty('--weapon-node-height', `${H}rem`);
     geometryDirty = true;
     const edges = family.ids.flatMap(id => byId.get(id).children.map(child => {
       const from = positions.get(id), to = positions.get(child);
-      const x1 = from.x + W, y1 = from.y + H / 2, x2 = to.x, y2 = to.y + H / 2, middle = (x1 + x2) / 2;
+      const x1 = from.x + W, y1 = from.y + W / 2, x2 = to.x, y2 = to.y + W / 2, middle = (x1 + x2) / 2;
       return `<path data-weapon-edge="${child}" d="M${x1} ${y1}H${middle}V${y2}H${x2}"/><path class="weapon-edge-arrow" data-weapon-edge="${child}" d="m${x2 - .32} ${y2 - .22} .32 .22-.32 .22"/>`;
     })).join('');
     stage.innerHTML = `<svg class="weapon-tree-connectors" viewBox="0 0 ${canvas.width} ${canvas.height}" aria-hidden="true" focusable="false">${edges}</svg>` + family.ids.map(id => {
       const weapon = byId.get(id), position = positions.get(id);
-      return `<button type="button" class="weapon-node" data-weapon-node="${id}" style="left:${position.x}rem;top:${position.y}rem" aria-pressed="false" aria-controls="weapon-tree-details"><span class="weapon-node-art"><img src="${escape(weapon.image)}" width="128" height="128" alt="" loading="lazy" decoding="async" draggable="false">${pictureStats(weapon)}</span><span class="weapon-node-name">${escape(weapon.name)}</span><span class="weapon-node-speed" data-weapon-stat="speed">Speed · ${escape(weapon.stats.speed)}</span><span class="weapon-node-acquired" aria-hidden="true">${checkIcon}</span></button>`;
+      return `<button type="button" class="weapon-node" data-weapon-node="${id}" ${weaponVisualAttributes(weapon)} style="left:${position.x}rem;top:${position.y}rem" aria-pressed="false" aria-controls="weapon-tree-details">${weaponEffectMarkup(weapon.visual)}<span class="weapon-node-art">${renderWeaponImage(weapon)}${pictureStats(weapon)}${weapon.recipe ? `<span class="weapon-node-ready" aria-hidden="true">${weapon.recipe.kind === 'temper' ? 'Temper' : 'Forge'} supplies ready</span>` : ''}</span><span class="weapon-node-name">${escape(weapon.name)}</span><span class="weapon-node-speed" data-weapon-stat="speed">Speed · ${escape(weapon.stats.speed)}</span><span class="weapon-node-acquired" aria-hidden="true">${checkIcon}</span></button>`;
     }).join('');
     familySelect.value = root;
     panel.querySelector('[data-weapon-family-summary]').textContent = family.ids.length > 1
@@ -471,7 +528,7 @@
       const id = button.dataset.weaponNode;
       button.setAttribute('aria-pressed', String(id === selected));
       button.dataset.acquired = String(isAcquired(id));
-      button.setAttribute('aria-label', weaponLabel(id));
+      button.setAttribute('aria-label', weaponLabel(id, button.dataset.readyKind));
       button.tabIndex = id === selected ? 0 : -1;
     }
     for (const edge of stage.querySelectorAll('[data-weapon-edge]')) {
@@ -480,7 +537,7 @@
       if (active) edge.parentElement.append(edge);
     }
     const recipe = weapon.recipe;
-    detail.innerHTML = `<div class="weapon-detail-heading"><div class="weapon-detail-art"><img src="${escape(weapon.image)}" width="128" height="128" alt="" decoding="async" draggable="false">${pictureStats(weapon)}<span class="weapon-picture-speed" data-weapon-stat="speed">Speed · ${escape(weapon.stats.speed)}</span></div><div class="weapon-detail-copy"><div class="weapon-detail-title"><h4 id="weapon-selected-title">${escape(weapon.name)}</h4><span class="weapon-share-slot weapon-inline-share"><button type="button" class="weapon-share-button" data-weapon-share aria-label="Copy link to ${escape(weapon.name)}" title="Copy weapon link">${shareIcon}</button><span class="atlas-share-status" data-weapon-share-status role="status"></span></span></div><p>${escape(weapon.category)}</p><p class="weapon-base-stats-note">Base stats, not final damage. Force’s full combat effect is not yet verified; paired setups and special effects are separate.</p></div><button type="button" class="weapon-acquired-toggle" data-weapon-acquired aria-pressed="${isAcquired(selected)}" aria-describedby="weapon-acquired-help">${checkIcon}<span>${isAcquired(selected) ? 'Acquired' : 'Mark acquired'}</span></button></div>
+    detail.innerHTML = `<div class="weapon-detail-heading"><div class="weapon-detail-art">${renderWeaponArtwork(weapon, { lazy: false })}${pictureStats(weapon)}<span class="weapon-picture-speed" data-weapon-stat="speed">Speed · ${escape(weapon.stats.speed)}</span></div><div class="weapon-detail-copy"><div class="weapon-detail-title"><h4 id="weapon-selected-title">${escape(weapon.name)}</h4><span class="weapon-share-slot weapon-inline-share"><button type="button" class="weapon-share-button" data-weapon-share aria-label="Copy link to ${escape(weapon.name)}" title="Copy weapon link">${shareIcon}</button><span class="atlas-share-status" data-weapon-share-status role="status"></span></span></div><p>${escape(weapon.category)}</p><p class="weapon-base-stats-note">Base stats, not final damage. Force’s full combat effect is not yet verified; paired setups and special effects are separate.</p></div><button type="button" class="weapon-acquired-toggle" data-weapon-acquired aria-pressed="${isAcquired(selected)}" aria-describedby="weapon-acquired-help">${checkIcon}<span>${isAcquired(selected) ? 'Acquired' : 'Mark acquired'}</span></button></div>
       <p class="sr-only" id="weapon-acquired-help">Guide acquisition checklist, not current ownership. This can be marked manually or by save sync.</p>
       ${weapon.description ? `<p class="weapon-native-description">${escape(weapon.description)}</p>` : ''}
       <div class="weapon-detail-tools"><button type="button" class="weapon-tool-action" data-weapon-compare-selected>Compare this weapon</button>${pairRole ? `<button type="button" class="weapon-tool-action" data-weapon-pair-use="${pairRole}">Use in dual-sword stance</button>` : ''}</div>
@@ -493,7 +550,7 @@
           <div><h5>Blacksmith fee</h5>${requirementHTML('fee', `${recipe.cost.toLocaleString()} mon`)}</div>
           ${recipe.materials.length ? `<div><h5>Materials</h5><ul>${recipe.materials.map(item => `<li>${requirementHTML('material-' + item.itemId, `<a href="#forging-item-${item.itemId}">${escape(item.name)}</a> <strong>× ${item.count}</strong>`)}</li>`).join('')}</ul></div>` : ''}
           ${recipe.books.length ? `<div><h5>Book required</h5><ul>${recipe.books.map(item => `<li>${requirementHTML('book-' + item.itemId, `<a href="#forging-key-item-${item.keyItemIndex}">${escape(item.name)}</a>`)}</li>`).join('')}</ul></div>` : ''}
-        </div><p class="weapon-recipe-note">Ticks mean this save meets the requirement. Materials in storage count; books are kept. Blacksmith access follows the story.</p></section>`
+        </div></section>`
         : `<p class="weapon-base-note">${weapon.children.length ? 'Base weapon for this upgrade family.' : 'This weapon has no blacksmith upgrade path.'}</p>`}
       <div class="weapon-detail-footer"><details class="weapon-acquisition"><summary>Where to get it</summary><div>${buyingHTML(weapon)}</div></details><a class="weapon-checklist-link" href="#${escape(weapon.key)}">View checklist entry</a></div>
       <section class="weapon-selling" aria-label="Selling"><h5>Selling</h5><p data-weapon-sell-value>${weapon.selling.prohibited ? '<strong>Cannot sell</strong>' : `Sell value <strong>${numberFormat.format(weapon.selling.price)} mon</strong>`}</p></section>
@@ -509,7 +566,10 @@
     initialCenter = null;
     pendingCenter = true;
     if (rememberURL) writeWeaponURL(id);
-    if (currentRoot !== byId.get(id).root) renderFamily(byId.get(id).root);
+    if (currentRoot !== byId.get(id).root) {
+      renderFamily(byId.get(id).root);
+      updateTreeRecipeReadiness();
+    }
     renderSelection();
     centerSelection();
     if (focus) stage.querySelector(`[data-weapon-node="${id}"]`).focus({ preventScroll: true });
@@ -519,7 +579,7 @@
     for (const button of stage.querySelectorAll('[data-weapon-node]')) {
       const id = button.dataset.weaponNode;
       button.dataset.acquired = String(isAcquired(id));
-      button.setAttribute('aria-label', weaponLabel(id));
+      button.setAttribute('aria-label', weaponLabel(id, button.dataset.readyKind));
     }
     const toggle = detail.querySelector('[data-weapon-acquired]');
     toggle.setAttribute('aria-pressed', String(isAcquired(selected)));
@@ -640,7 +700,7 @@
     panel.querySelector('[data-weapon-clear]').hidden = !query;
     activeResult = -1;
     searchRange = '';
-    searchMatches = query ? weapons.filter(weapon => fold(weapon.name).includes(query)) : [];
+    searchMatches = query ? rankSearchRecords(weapons, search.value, { getDocument: weapon => searchDocuments.get(weapon.id) }) : [];
     results.replaceChildren();
     results.scrollTop = 0;
     if (!query) { closeSearch(); searchStatus.textContent = ''; return; }
@@ -747,18 +807,30 @@
     if (!(event.buttons & 1)) { stopDrag(event); return; }
     if (!drag.moved && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 5) return;
     if (!drag.moved) {
+      stopWheel();
+      drag.left = viewport.scrollLeft;
+      drag.top = viewport.scrollTop;
       drag.moved = true;
       viewport.setPointerCapture(event.pointerId);
       viewport.dataset.dragging = '';
     }
-    viewport.scrollLeft = drag.left + drag.x - event.clientX;
-    viewport.scrollTop = drag.top + drag.y - event.clientY;
+    drag.position = { left: drag.left + drag.x - event.clientX, top: drag.top + drag.y - event.clientY };
+    if (!dragFrame) dragFrame = requestAnimationFrame(drawDrag);
   }, { signal: viewSignal });
+  function drawDrag() {
+    dragFrame = 0;
+    if (!drag?.position) return;
+    viewport.scrollTo({ ...drag.position, behavior: 'instant' });
+    drag.position = undefined;
+  }
   const stopDrag = event => {
     if (!drag || event && event.pointerId !== drag.id) return;
     // Pen implicit capture can transfer from a node to the viewport. The
     // child's bubbled capture loss does not end the viewport's own drag.
     if (event?.type === 'lostpointercapture' && event.target !== viewport) return;
+    if (dragFrame) cancelAnimationFrame(dragFrame);
+    dragFrame = 0;
+    if (event?.type === 'pointerup') drawDrag();
     const previous = drag;
     drag = undefined;
     delete viewport.dataset.dragging;
@@ -781,12 +853,60 @@
   viewport.addEventListener('dragstart', event => event.preventDefault(), { signal: viewSignal });
   viewport.addEventListener('selectstart', event => event.preventDefault(), { signal: viewSignal });
   viewport.addEventListener('scroll', () => {
-    if (zoomMotion && (Math.abs(viewport.scrollLeft - renderedScroll.x) > .75 ||
-      Math.abs(viewport.scrollTop - renderedScroll.y) > .75)) stopWheel();
+    if (!zoomScroll) return;
+    const nativeScroll = { x: viewport.scrollLeft, y: viewport.scrollTop };
+    if (nativeScroll.x !== zoomScroll.base.x || nativeScroll.y !== zoomScroll.base.y) stopWheel(nativeScroll);
   }, { signal: viewSignal });
   viewport.addEventListener('keydown', event => {
     if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown', ' '].includes(event.key)) stopWheel();
   }, { capture: true, signal: viewSignal });
+  // Pinch zooms the tree around the fingers' midpoint and follows their pan.
+  // The viewport declares touch-action: pan-x pan-y, so the browser scrolls it
+  // with one finger and never zooms the whole page from inside it.
+  const fingers = touches => {
+    const [first, second] = touches;
+    return { x: (first.clientX + second.clientX) / 2, y: (first.clientY + second.clientY) / 2,
+      distance: Math.hypot(first.clientX - second.clientX, first.clientY - second.clientY) };
+  };
+  function drawPinch() {
+    pinchFrame = 0;
+    if (!pinch?.next) return;
+    const { start, point, origin, next } = pinch;
+    pinch.next = undefined;
+    const scale = Math.max(minZoom, Math.min(maxZoom, start.scale * next.distance / point.distance));
+    const camera = atlasZoomTransform(start, scale, { x: point.x - origin.x, y: point.y - origin.y });
+    applyCamera({ x: camera.x + next.x - point.x, y: camera.y + next.y - point.y, scale });
+    updateZoomControls();
+  }
+  function endPinch() {
+    if (!pinch) return;
+    if (pinchFrame) cancelAnimationFrame(pinchFrame);
+    pinchFrame = 0;
+    drawPinch();
+    pinch = undefined;
+    if (zoomScroll) commitZoom(zoomScroll.displayed);
+    updateZoomControls();
+  }
+  viewport.addEventListener('touchstart', event => {
+    if (event.touches.length !== 2) { endPinch(); return; }
+    const point = fingers(event.touches);
+    if (viewSignal.aborted || !point.distance) return;
+    stopWheel();
+    const rect = viewport.getBoundingClientRect();
+    pinch = { start: currentCamera(), point,
+      origin: { x: rect.left + viewport.clientLeft, y: rect.top + viewport.clientTop } };
+  }, { passive: true, signal: viewSignal });
+  viewport.addEventListener('touchmove', event => {
+    if (!pinch || event.touches.length !== 2) return;
+    if (event.cancelable) event.preventDefault();
+    pinch.next = fingers(event.touches);
+    if (!pinchFrame) pinchFrame = requestAnimationFrame(drawPinch);
+  }, { passive: false, signal: viewSignal });
+  for (const type of ['touchend', 'touchcancel']) {
+    viewport.addEventListener(type, event => { if (event.touches.length < 2) endPinch(); }, { signal: viewSignal });
+  }
+  // Safari's own pinch gesture would otherwise scale the page.
+  viewport.addEventListener('gesturestart', event => event.preventDefault(), { passive: false, signal: viewSignal });
   viewport.addEventListener('wheel', event => {
     if (event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) { stopWheel(); return; }
     const delta = atlasWheelDelta(event, measureGeometry().height);
@@ -794,8 +914,7 @@
     // Letting it fall through pans the tree or scrolls the surrounding guide.
     if (delta) event.preventDefault();
     if (!delta || drag?.moved) return;
-    const rect = viewport.getBoundingClientRect();
-    pendingWheel ??= { delta: 0, anchor: { x: event.clientX - rect.left - viewport.clientLeft, y: event.clientY - rect.top - viewport.clientTop } };
+    pendingWheel ??= { delta: 0, x: event.clientX, y: event.clientY };
     pendingWheel.delta += delta;
     requestZoomFrame();
   }, { passive: false, signal: viewSignal });
@@ -850,7 +969,7 @@
   updatePair();
   const toolState = viewState.weaponTools ??= {};
   if (byId.has(linkedWeapon) && location.hash === '#weapon-upgrade-trees') toolState.tab = 'tree';
-  tools = mountKenzanWeaponTools(toolRoot, { weapons, families, pairs, state: toolState, signal: viewSignal,
+  tools = mountKenzanWeaponTools(toolRoot, { weapons, families, pairs, state: toolState, signal: viewSignal, visuals,
     onTabChange: id => {
       revealRequest++;
       stopWheel();
@@ -862,19 +981,19 @@
 
   async function showWeapon(id) {
     if (dialog.open) collapse({ focus: false });
+    const sameTopic = guideTopics.current === 'weapon-tools';
     tools.showTab('tree');
-    selectWeapon(id);
+    selectWeapon(id, { history: false });
+    const opening = kenzanViews.navigate(weaponURL(id));
     const request = ++revealRequest;
-    guideView.open({ reveal: true });
-    await settleGuideContent();
+    await opening;
     requestAnimationFrame(() => {
       if (viewSignal.aborted || request !== revealRequest || selected !== id || location.hash !== '#weapon-upgrade-trees') return;
       // Explicit checklist navigation must reveal the tree even when only the
       // weapon query changed and normal hash handling preserves scroll.
-      toolRoot.scrollIntoView({ block: 'start' });
       geometryDirty = true;
       centerSelection();
-      stage.querySelector(`[data-weapon-node="${id}"]`)?.focus({ preventScroll: true });
+      if (sameTopic) stage.querySelector(`[data-weapon-node="${id}"]`)?.focus({ preventScroll: true });
     });
   }
 })();

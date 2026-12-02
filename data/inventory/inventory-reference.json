@@ -194,8 +194,12 @@
           },
           "quantity": 1,
           "conditions": [
-            "Scarecrow Formations has prize-selection branches that award Vitality Pill.",
-            "The formation and selected prize branch determine the reward. The exact prize-selection rule is not yet verified; this item is not guaranteed for every clear."
+            "Repeat prizes are selected by in-game elapsed time, not leaderboard placement. First-clear rewards and reward-dialogue eligibility are separate.",
+            "Single Formation · Prize slot 5: 1:30.03–1:40.00 in-game time (inclusive).",
+            "Twin Formation · Prize slot 5: 2:00.03–2:10.00 in-game time (inclusive).",
+            "Oni Formation · Prize slot 5: 1:50.03–2:00.00 in-game time (inclusive).",
+            "Shinobi Formation · Prize slot 5: 1:50.03–2:00.00 in-game time (inclusive).",
+            "Prize slot 5 is also the dialogue fallback when Prize slots 1–4 are unset. The native timed flag ends at the listed upper bound; this does not establish that slower results receive no reward. The clear and dialogue eligibility conditions still apply."
           ]
         },
         {
@@ -525,8 +529,16 @@
           },
           "quantity": 1,
           "conditions": [
-            "Scarecrow Formations has prize-selection branches that award Deluxe Vitality Pill.",
-            "The formation and selected prize branch determine the reward. The exact prize-selection rule is not yet verified; this item is not guaranteed for every clear."
+            "Repeat prizes are selected by in-game elapsed time, not leaderboard placement. First-clear rewards and reward-dialogue eligibility are separate.",
+            "Single Strength Formation · Prize slot 5: 2:20.03–2:30.00 in-game time (inclusive).",
+            "Twin Strength Formation · Prize slot 5: 2:25.03–2:35.00 in-game time (inclusive).",
+            "Great Strength Formation · Prize slot 5: 2:15.03–2:25.00 in-game time (inclusive).",
+            "Enduring Strength Formation · Prize slot 5: 2:45.03–2:55.00 in-game time (inclusive).",
+            "Enlightenment Formation · Prize slot 5: 2:25.03–2:35.00 in-game time (inclusive).",
+            "Two Heavens Formation · Prize slot 5: 2:45.03–2:55.00 in-game time (inclusive).",
+            "Ultimate Formation · Prize slot 5: 2:25.03–2:35.00 in-game time (inclusive).",
+            "Purgatory Formation · Prize slot 5: 2:45.03–2:55.00 in-game time (inclusive).",
+            "Prize slot 5 is also the dialogue fallback when Prize slots 1–4 are unset. The native timed flag ends at the listed upper bound; this does not establish that slower results receive no reward. The clear and dialogue eligibility conditions still apply."
           ]
         },
         {
@@ -1009,20 +1021,6 @@
           ]
         },
         {
-          "sourceId": "fixed-23-17",
-          "type": "reward",
-          "label": "Kōetsu’s basement · Scarecrow Formations",
-          "href": "#training-scarecrow",
-          "mapData": {
-            "mapArea": "st_koetsu_chika"
-          },
-          "quantity": 1,
-          "conditions": [
-            "Scarecrow Formations has prize-selection branches that award Special Vitality Pill.",
-            "The formation and selected prize branch determine the reward. The exact prize-selection rule is not yet verified; this item is not guaranteed for every clear."
-          ]
-        },
-        {
           "sourceId": "food-random-sources-23-1",
           "type": "random",
           "label": "Gion · ordinary encounters",
@@ -1309,8 +1307,13 @@
           },
           "quantity": 1,
           "conditions": [
-            "Scarecrow Formations has prize-selection branches that award Passion Pill.",
-            "The formation and selected prize branch determine the reward. The exact prize-selection rule is not yet verified; this item is not guaranteed for every clear."
+            "Repeat prizes are selected by in-game elapsed time, not leaderboard placement. First-clear rewards and reward-dialogue eligibility are separate.",
+            "Single Formation · Prize slot 4: 1:20.03–1:30.00 in-game time (inclusive).",
+            "Twin Formation · Prize slot 4: 1:50.03–2:00.00 in-game time (inclusive).",
+            "Oni Formation · Prize slot 4: 1:40.03–1:50.00 in-game time (inclusive).",
+            "Shinobi Formation · Prize slot 4: 1:40.03–1:50.00 in-game time (inclusive).",
+            "Single Strength Formation · Prize slot 4: 2:10.03–2:20.00 in-game time (inclusive).",
+            "Twin Strength Formation · Prize slot 4: 2:15.03–2:25.00 in-game time (inclusive)."
           ]
         },
         {
@@ -1585,8 +1588,17 @@
           },
           "quantity": 1,
           "conditions": [
-            "Scarecrow Formations has prize-selection branches that award Deluxe Passion Pill.",
-            "The formation and selected prize branch determine the reward. The exact prize-selection rule is not yet verified; this item is not guaranteed for every clear."
+            "Repeat prizes are selected by in-game elapsed time, not leaderboard placement. First-clear rewards and reward-dialogue eligibility are separate.",
+            "Single Formation · Prize slot 3: 1:10.03–1:20.00 in-game time (inclusive).",
+            "Twin Formation · Prize slot 3: 1:40.03–1:50.00 in-game time (inclusive).",
+            "Oni Formation · Prize slot 3: 1:30.03–1:40.00 in-game time (inclusive).",
+            "Shinobi Formation · Prize slot 3: 1:30.03–1:40.00 in-game time (inclusive).",
+            "Great Strength Formation · Prize slot 4: 2:05.03–2:15.00 in-game time (inclusive).",
+            "Enduring Strength Formation · Prize slot 4: 2:35.03–2:45.00 in-game time (inclusive).",
+            "Enlightenment Formation · Prize slot 4: 2:15.03–2:25.00 in-game time (inclusive).",
+            "Two Heavens Formation · Prize slot 4: 2:35.03–2:45.00 in-game time (inclusive).",
+            "Ultimate Formation · Prize slot 4: 2:15.03–2:25.00 in-game time (inclusive).",
+            "Purgatory Formation · Prize slot 4: 2:35.03–2:45.00 in-game time (inclusive)."
           ]
         },
         {
@@ -9823,24 +9835,16 @@
         {
           "sourceId": "research/kenzan_guide/maps/collectible-rewards.json-189-1",
           "type": "reward",
-          "label": "Riverside Path · Jomon Pottery",
-          "href": "#quest-map?collectible=buried-jomon-pottery%3Aburied-jomon-pottery",
+          "label": "Reward during #65 Dig Here, Doggy",
+          "href": "#quest-65",
           "mapData": {
-            "mapCollectible": "buried-jomon-pottery:buried-jomon-pottery"
+            "mapQuest": 65
           },
           "conditions": [
             "Story window: 7-6.",
             "Three Raw Chicken, given one at a time, are the Jomon Pottery route in #65; other foods yield different rewards."
           ],
-          "links": [
-            {
-              "label": "#65 Dig Here, Doggy",
-              "mapData": {
-                "mapQuest": 65
-              },
-              "href": "#quest-65"
-            }
-          ]
+          "detail": "Reward for feeding the dog three Raw Chicken."
         }
       ],
       "availabilityNote": null
@@ -13207,30 +13211,14 @@
         {
           "sourceId": "research/kenzan_guide/maps/collectible-rewards.json-215-1",
           "type": "reward",
-          "label": "Shishido’s cave interior · Shishido's Eyepatch",
-          "href": "#quest-map?collectible=shishido-eyepatch%3Ashishido-eyepatch",
+          "label": "Reward for #60 The Mysterious Scrap of Paper",
+          "href": "#quest-60",
           "mapData": {
-            "mapCollectible": "shishido-eyepatch:shishido-eyepatch"
+            "mapQuest": 60
           },
           "conditions": [
             "Story window: 7-5.",
-            "During #60: defeat the cave thieves after inspecting the old gate chain. Needed for Contract #140."
-          ],
-          "links": [
-            {
-              "label": "#60 The Mysterious Scrap of Paper",
-              "mapData": {
-                "mapQuest": 60
-              },
-              "href": "#quest-60"
-            },
-            {
-              "label": "#140 Kuroshima Raiden",
-              "mapData": {
-                "mapQuest": 140
-              },
-              "href": "#quest-140"
-            }
+            "Reward for completing request #60."
           ]
         }
       ],
@@ -28741,8 +28729,8 @@
       "displayUses": [
         {
           "kind": "Story & access",
-          "label": "Enter Hozoin martial arts competitions",
-          "detail": "A letter required to enter martial arts competitions at the Hozoin.",
+          "label": "Story recommendation",
+          "detail": "The description associates it with Hozoin competitions; an actual held-letter requirement has not been verified.",
           "conditions": [
             "Purpose described in game; a consumption rule is not verified."
           ]
@@ -28766,8 +28754,8 @@
       "displayUses": [
         {
           "kind": "Story & access",
-          "label": "Open Yuki’s watchtower",
-          "detail": "Key to the watchtower in Hideyasu Yuki's mansion.",
+          "label": "Watchtower key described by the game",
+          "detail": "Its description names Yuki’s watchtower; an actual held-key interaction has not been verified.",
           "conditions": [
             "Purpose described in game; a consumption rule is not verified."
           ]
@@ -29166,15 +29154,6 @@
           "conditions": [
             "Story window: 10-11.",
             "During #97, after encouraging the flying-machine idea."
-          ],
-          "links": [
-            {
-              "label": "#97 Flying Towards the Future",
-              "mapData": {
-                "mapQuest": 97
-              },
-              "href": "#quest-97"
-            }
           ]
         }
       ],
@@ -29230,15 +29209,6 @@
           "conditions": [
             "Story window: 10-11.",
             "During #97, after giving Gyotensai the rake."
-          ],
-          "links": [
-            {
-              "label": "#97 Flying Towards the Future",
-              "mapData": {
-                "mapQuest": 97
-              },
-              "href": "#quest-97"
-            }
           ]
         }
       ],
@@ -29282,15 +29252,6 @@
           "conditions": [
             "Story window: 9-5.",
             "During #81, ask the farmer about the deity before collecting the paper."
-          ],
-          "links": [
-            {
-              "label": "#81 Offering to the Gods",
-              "mapData": {
-                "mapQuest": 81
-              },
-              "href": "#quest-81"
-            }
           ]
         }
       ],
@@ -29673,23 +29634,14 @@
         {
           "sourceId": "research/kenzan_guide/maps/collectible-rewards.json-32797-1",
           "type": "reward",
-          "label": "Gion · Diagram of a Fly's Anatomy",
-          "href": "#quest-map?collectible=revelation-picture-fly-swatter%3Arevelation-picture-fly-swatter",
+          "label": "Reward for #85 Gion's Famous Doctor 2",
+          "href": "#quest-85",
           "mapData": {
-            "mapCollectible": "revelation-picture-fly-swatter:revelation-picture-fly-swatter"
+            "mapQuest": 85
           },
           "conditions": [
             "Story window: 9-5.",
             "In #85, agree to find Ken-san and defeat Wakamatsu’s group."
-          ],
-          "links": [
-            {
-              "label": "#85 Gion's Famous Doctor 2",
-              "mapData": {
-                "mapQuest": 85
-              },
-              "href": "#quest-85"
-            }
           ]
         }
       ],
@@ -29807,23 +29759,14 @@
         {
           "sourceId": "research/kenzan_guide/maps/collectible-rewards.json-32800-1",
           "type": "reward",
-          "label": "Rakugai · Portrait of a Beauty",
-          "href": "#quest-map?collectible=revelation-picture-true-dual-sword-dance%3Arevelation-picture-true-dual-sword-dance",
+          "label": "Reward for #18 Water from the Ladle 1",
+          "href": "#quest-18",
           "mapData": {
-            "mapCollectible": "revelation-picture-true-dual-sword-dance:revelation-picture-true-dual-sword-dance"
+            "mapQuest": 18
           },
           "conditions": [
             "Story window: 5-13.",
             "After Kōetsu’s basement-bandit scene, finish #18; any answer qualifies."
-          ],
-          "links": [
-            {
-              "label": "#18 Water from the Ladle 1",
-              "mapData": {
-                "mapQuest": 18
-              },
-              "href": "#quest-18"
-            }
           ]
         }
       ],
@@ -29932,23 +29875,14 @@
         {
           "sourceId": "research/kenzan_guide/maps/collectible-rewards.json-32803-1",
           "type": "reward",
-          "label": "Rakugai · Painting of a Meditating Monk",
-          "href": "#quest-map?collectible=revelation-picture-enmei%3Arevelation-picture-enmei",
+          "label": "Reward for #75 Enkiridera",
+          "href": "#quest-75",
           "mapData": {
-            "mapCollectible": "revelation-picture-enmei:revelation-picture-enmei"
+            "mapQuest": 75
           },
           "conditions": [
             "Story window: 9-1.",
             "Learn Two Bones. Stay after #75’s first fight and finish the request; leaving early forfeits the painting."
-          ],
-          "links": [
-            {
-              "label": "#75 Enkiridera",
-              "mapData": {
-                "mapQuest": 75
-              },
-              "href": "#quest-75"
-            }
           ]
         }
       ],
@@ -29980,23 +29914,14 @@
         {
           "sourceId": "research/kenzan_guide/maps/collectible-rewards.json-32804-1",
           "type": "reward",
-          "label": "Rakugai · Crude Painting of Yamata no Orochi",
-          "href": "#quest-map?collectible=revelation-picture-orochi-bladestorm%3Arevelation-picture-orochi-bladestorm",
+          "label": "Reward for #53 Terakoya Homework - The Letter",
+          "href": "#quest-53",
           "mapData": {
-            "mapCollectible": "revelation-picture-orochi-bladestorm:revelation-picture-orochi-bladestorm"
+            "mapQuest": 53
           },
           "conditions": [
             "Story window: 7-5.",
             "Complete #53."
-          ],
-          "links": [
-            {
-              "label": "#53 Terakoya Homework - The Letter",
-              "mapData": {
-                "mapQuest": 53
-              },
-              "href": "#quest-53"
-            }
           ]
         }
       ],
@@ -30922,15 +30847,6 @@
           "conditions": [
             "Story window: 9-5.",
             "Agree to find the diary’s owner to begin #83."
-          ],
-          "links": [
-            {
-              "label": "#83 The Red Diary",
-              "mapData": {
-                "mapQuest": 83
-              },
-              "href": "#quest-83"
-            }
           ]
         }
       ],
@@ -32325,8 +32241,8 @@
       "displayUses": [
         {
           "kind": "Read & reference",
-          "label": "Read its pages",
-          "detail": "1 stored page.",
+          "label": "Placeholder reading page",
+          "detail": "Its only page contains repeated placeholder text; it is not turtle-care instructions.",
           "conditions": [
             "Read its pages in Valuables; opening the reader is not a verified skill unlock."
           ]
@@ -32515,8 +32431,8 @@
       "displayUses": [
         {
           "kind": "Read & reference",
-          "label": "Read its pages",
-          "detail": "1 stored page.",
+          "label": "Read the lost-book notice",
+          "detail": "Its only page says that the book has already been lost.",
           "conditions": [
             "Read its pages in Valuables; opening the reader is not a verified skill unlock."
           ]
@@ -33733,7 +33649,7 @@
           },
           "conditions": [
             "First available: 12-1.",
-            "Requires #60’s eyepatch and the earlier bounties."
+            "Requires request #60 and the other 19 bounties completed, then Kuroshima Raiden’s poster read."
           ]
         }
       ],

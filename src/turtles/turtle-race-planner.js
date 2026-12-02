@@ -1,6 +1,5 @@
-function mountTurtleRacePlanner(section, viewSignal) {
+function mountTurtleRacePlanner(panel, viewSignal) {
   const { bestCandidates, courseLayouts, eligibility, events, trials } = turtleRacePlanner;
-  const panel = section.querySelector('#turtle-race-planner');
   const find = name => panel.querySelector('[data-planner-' + name + ']');
   const raceControl = find('race');
   const timingControl = find('timing');
@@ -297,7 +296,7 @@ function mountTurtleRacePlanner(section, viewSignal) {
   }
 
   function schedule() {
-    if (!computed || !panel.open || !section.open || viewSignal.aborted) return;
+    if (!computed || ('open' in panel && !panel.open) || panel.closest('[hidden]') || viewSignal.aborted) return;
     const jobs = queuedJobs();
     retry.hidden = true;
     if (!jobs.length) {
@@ -351,7 +350,7 @@ function mountTurtleRacePlanner(section, viewSignal) {
     feedback.dataset.state = 'empty';
     resultView.setAttribute('aria-busy', 'false');
     status.textContent = '';
-    if (!panel.open || !section.open) return;
+    if (('open' in panel && !panel.open) || panel.closest('[hidden]')) return;
     if (!snapshot?.turtleRaceResults) {
       status.textContent = 'Sync or import a gameplay save to compare your turtles.';
       sync.hidden = false;
@@ -426,7 +425,7 @@ function mountTurtleRacePlanner(section, viewSignal) {
     if (details.open && computed?.candidates.length) renderBreakdowns(visibleLayouts());
   }, options);
   panel.addEventListener('toggle', compare, options);
-  section.addEventListener('toggle', compare, options);
+  panel.closest('[data-guide-topic]').addEventListener('kenzan:topic-shown', compare, options);
   viewSignal.addEventListener('abort', stop, { once: true });
   renderBoard();
   compare();

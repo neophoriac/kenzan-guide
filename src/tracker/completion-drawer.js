@@ -1,5 +1,5 @@
 // One progress view: a desktop disclosure or a mobile modal sheet, never a clone.
-function mountCompletionDrawer(compact, tracker, themeSettings, signal) {
+function mountCompletionDrawer(compact, tracker, themeSettings, signal, chrome) {
   if (signal.aborted) return;
   const dialog = document.querySelector('#completion-drawer');
   const summary = compact.querySelector(':scope > summary');
@@ -19,7 +19,7 @@ function mountCompletionDrawer(compact, tracker, themeSettings, signal) {
   let gesture;
   let suppressClickUntil = 0;
   let backdropPointer;
-  let reserve = 0;
+  let suppressed = false;
   let closedHeight = 0;
   const visibleTrackerParts = new Set();
   const options = { signal };
@@ -52,6 +52,13 @@ function mountCompletionDrawer(compact, tracker, themeSettings, signal) {
   function updateVisibility() {
     frame = 0;
     if (signal.aborted) return;
+    if (suppressed) {
+      compact.hidden = true;
+      compact.removeAttribute('data-focus-overlap');
+      root.style.setProperty('--completion-dock-reserve', '0px');
+      renderControl();
+      return;
+    }
     const focus = actualFocus();
     // Contextual hiding must never remove the control that currently owns focus.
     compact.hidden = !inDrawer && visibleTrackerParts.size > 0 && !compact.contains(focus?.active);
@@ -66,7 +73,7 @@ function mountCompletionDrawer(compact, tracker, themeSettings, signal) {
       focused.left < bar.right + 4 && focused.right > bar.left - 4 &&
       focused.top < bar.bottom + 4 && focused.bottom > bar.top - 4);
     compact.toggleAttribute('data-focus-overlap', overlap);
-    reserve = mobile.matches && !compact.hidden ? bar.height : 0;
+    const reserve = mobile.matches && !compact.hidden ? bar.height : 0;
     root.style.setProperty('--completion-dock-reserve', `${Math.ceil(reserve)}px`);
     renderControl();
   }
@@ -130,7 +137,7 @@ function mountCompletionDrawer(compact, tracker, themeSettings, signal) {
   }
 
   function openDrawer({ animate = true, focus = true } = {}) {
-    if (signal.aborted || !mobile.matches || inDrawer || compact.hidden) return;
+    if (signal.aborted || suppressed || !mobile.matches || inDrawer || compact.hidden) return;
     cancelAnimation();
     const version = motionVersion;
     closedHeight = compact.getBoundingClientRect().height;
@@ -159,15 +166,6 @@ function mountCompletionDrawer(compact, tracker, themeSettings, signal) {
     }
   }
 
-  function focusDestination(id) {
-    const target = findGuideTarget(id);
-    if (!target) return;
-    const focus = target.matches('summary, button, a, input, select') ? target
-      : target.querySelector(':scope > summary, :scope > h2, :scope > h3, :scope > h4') ?? target;
-    if (!focus.hasAttribute('tabindex') && !focus.matches('summary, button, a, input, select')) focus.tabIndex = -1;
-    focus.focus({ preventScroll: true });
-  }
-
   summary.addEventListener('click', event => {
     if (event.detail > 0 && performance.now() < suppressClickUntil) {
       suppressClickUntil = 0;
@@ -194,7 +192,7 @@ function mountCompletionDrawer(compact, tracker, themeSettings, signal) {
     if (inDrawer) closeDrawer({ focus: false, animate: false });
     compact.open = false;
     renderControl();
-    requestAnimationFrame(() => { if (!signal.aborted) focusDestination(link.hash.slice(1)); });
+    guideView.focusLinkDestination(link.hash);
   }, options);
 
   function clearGesture() {
@@ -322,7 +320,7 @@ function mountCompletionDrawer(compact, tracker, themeSettings, signal) {
     if (closing) finishClose(false);
     requestVisibility();
   }, options);
-  window.addEventListener('hashchange', () => {
+    for (const event of ['hashchange', 'popstate', 'kenzan:route-change']) window.addEventListener(event, () => {
     if (inDrawer) closeDrawer({ focus: false, animate: false });
   }, options);
   mobile.addEventListener('change', () => {
@@ -349,7 +347,22 @@ function mountCompletionDrawer(compact, tracker, themeSettings, signal) {
   const size = new ResizeObserver(requestVisibility);
   size.observe(compact);
 
+  const unregister = chrome?.register((value, { focus, restoreFocus }) => {
+    const displaced = value && (compact.contains(focus) || dialog.contains(focus));
+    if (frame) cancelAnimationFrame(frame);
+    suppressed = value;
+    if (value) {
+      if (inDrawer) closeDrawer({ focus: restoreFocus, animate: false });
+      else {
+        clearGesture();
+        compact.open = false;
+      }
+    }
+    updateVisibility();
+    return displaced;
+  }, compact, { eligible: () => !mobile.matches });
   signal.addEventListener('abort', () => {
+    unregister?.();
     if (inDrawer) closeDrawer({ focus: false, animate: false });
     cancelAnimation();
     clearGesture();

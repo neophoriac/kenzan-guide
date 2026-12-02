@@ -10,9 +10,11 @@
   const empty = root.querySelector('[data-food-empty]');
   const reset = root.querySelector('[data-food-reset]');
   const rows = [...root.querySelectorAll('[data-food-item]')];
+  const list = root.querySelector('#turtle-food-list');
+  const searchDocuments = new Map(rows.map(row => [row, createSearchDocument(row.dataset.foodName, row.dataset.foodSearch)]));
+  let displayOrder = rows;
   const saved = viewState.turtleFoods ?? {};
   let exactName = saved.exactName ?? '';
-  const fold = value => String(value).normalize('NFKD').replace(/\p{M}/gu, '').replace(/[‘’]/g, "'").toLowerCase();
   const escape = value => String(value).replace(/[&<>"']/g, char =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
   const check = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 12 4 4L19 6"/></svg>';
@@ -61,23 +63,33 @@
     const focused = document.activeElement;
     const focusedRow = root.contains(focused) ? focused.closest('[data-food-item]') : null;
     const focusedEmpty = empty.contains(focused);
-    const words = fold(search.value.trim()).split(/\s+/).filter(Boolean);
+    const ranked = rankSearchRecords(rows, search.value, { getDocument: row => searchDocuments.get(row) });
+    const searchMatches = new Set(ranked);
     let shown = 0;
     let uncertain = 0;
     for (const row of rows) {
       const matches = (!exactName || row.dataset.foodName === exactName)
         && (effect.value === 'all' || (effect.value === 'none' ? !row.dataset.foodStats : row.dataset.foodStats.split(' ').includes(effect.value)))
         && (source.value === 'all' || row.dataset.foodSourceTypes.split(' ').includes(source.value))
-        && words.every(word => row.dataset.foodSearch.includes(word));
+        && searchMatches.has(row);
       const stock = snapshot?.crafting?.foods?.[row.dataset.itemId];
       const owned = (stock?.total ?? stock?.minimum ?? 0) > 0;
       if (matches && !owned && stock?.total == null) uncertain++;
       row.hidden = !matches || (ownedOnly.checked && !owned);
       if (!row.hidden) {
         shown++;
-        const image = shown <= 3 ? row.querySelector('img') : null;
-        if (image && image.loading !== 'eager') { image.loading = 'eager'; image.decode?.().catch(() => {}); }
       }
+    }
+    const visibleRows = ranked.filter(row => !row.hidden);
+    const nextOrder = search.value.trim() ? [...visibleRows, ...rows.filter(row => row.hidden)] : rows;
+    if (nextOrder.some((row, index) => row !== displayOrder[index])) {
+      list.append(...nextOrder);
+      displayOrder = nextOrder;
+      if (focusedRow && !focusedRow.hidden && focused.isConnected && document.activeElement !== focused) focused.focus({ preventScroll: true });
+    }
+    for (const row of visibleRows.slice(0, 3)) {
+      const image = row.querySelector('img');
+      if (image && image.loading !== 'eager') { image.loading = 'eager'; image.decode?.().catch(() => {}); }
     }
     const unread = !snapshot?.crafting?.foods;
     count.textContent = ownedOnly.checked && unread ? snapshot ? 'Ownership unavailable' : 'Ownership not checked'

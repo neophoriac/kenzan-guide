@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>Like a Dragon: Kenzan! Substories &amp; Side Content Guide</title>
   <meta name="description" content="Walkthroughs for all 140 Like a Dragon: Kenzan! substories, plus an interactive map, locker key locations, Revelations, and checklists for the English patch.">
   <link rel="canonical" href="https://neophoriac.github.io/kenzan-guide/">
@@ -18,11 +19,57 @@
   <meta property="og:image:height" content="590">
   <meta property="og:image:alt" content="Like a Dragon: Kenzan! Side Content Guide banner with Musashi">
   <meta name="twitter:card" content="summary_large_image">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self' blob:; base-uri 'none'; form-action 'none'; object-src 'none'; worker-src 'self' blob:; img-src 'self' data:; font-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' ">
-  <script defer src="assets/guide-config.4c94092a5351b573.js"></script>
-  <script defer src="assets/guide-shell.0e023550d93a5bfe.js"></script>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self' blob:; base-uri 'none'; form-action 'none'; object-src 'none'; worker-src 'self' blob:; img-src 'self' data:; font-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'">
+  <script id="shogi-isolation-bootstrap" src="assets/shogi-isolation-bootstrap.1e49b1677ec55dc4.js"></script>
+  <link rel="icon" href="data:,">
+  <script src="assets/guide-appearance.c26046cf191b067d.js"></script>
+  <script defer src="assets/guide-config.d0908e404ff3e70e.js"></script>
+  <script defer src="assets/guide-shell.8f0a36ee32439721.js"></script>
   <link rel="stylesheet" href="assets/site.f4a75579f7849884.css">
-  <style>
+  <style>:root {
+  color-scheme: light;
+  --paper: #fbf8f2;
+  --ink: #252820;
+  --muted: #56594c;
+  --line: #ded9cc;
+  --ui-accent: #35646e;
+  --accent: var(--ui-accent);
+  --tint: #f0e9dc;
+  --sidebar: #f4efe5;
+  --primary-button-bg: #a5d9d1;
+  --primary-button-hover: #c3ebe4;
+  --primary-button-text: #15302c;
+  scrollbar-color: #8c806c transparent;
+}
+
+@media screen {
+  :root[data-guide-theme='dark'] {
+    color-scheme: dark;
+    --paper: #1a1819;
+    --sidebar: #211f20;
+    --tint: #292526;
+    --guide-raised: #312c2a;
+    --guide-overlay: #3b3330;
+    --guide-hover: #35302e;
+    --guide-selected: #473831;
+    --ink: #f5efe8;
+    --muted: #cdbeb3;
+    --line: #504541;
+    --guide-control-border: #9b8170;
+    --ui-accent: #efb582;
+    --guide-on-accent: #302219;
+    --guide-action-hover: #f6c69e;
+    --guide-success: #abd3a8;
+    --guide-warning: #ebc58e;
+    --guide-danger: #f2a4ae;
+    --guide-shadow: rgb(0 0 0 / .55);
+    scrollbar-color: var(--guide-control-border) transparent;
+  }
+}
+
+body { background: var(--paper); color: var(--ink); }
+
+
 
 /* A persistent, in-flow warning; it never competes with the mobile tracker dock. */
 #browser-storage-notice {
@@ -34,9 +81,9 @@
   justify-content: center;
   gap: .5rem 1rem;
   padding: .6rem max(1rem, env(safe-area-inset-right)) .6rem max(1rem, env(safe-area-inset-left));
-  border-block-end: 1px solid #aaa391;
-  background: #f0e9dc;
-  color: #252820;
+  border-block-end: 1px solid var(--guide-control-border, #aaa391);
+  background: var(--tint, #f0e9dc);
+  color: var(--ink, #252820);
   font: .875rem/1.45 'Source Sans 3', 'Segoe UI', sans-serif;
 }
 #browser-storage-notice[hidden] { display: none !important; }
@@ -47,13 +94,13 @@
   padding: .35rem .7rem;
   border: 1px solid var(--ui-accent, #35646e);
   border-radius: .3rem;
-  background: #fbf8f2;
+  background: var(--paper, #fbf8f2);
   color: var(--ui-accent, #35646e);
   font: inherit;
   font-weight: 650;
   cursor: pointer;
 }
-#browser-storage-notice button:hover { background: #fbf8f2; text-decoration: underline; text-underline-offset: .18em; }
+#browser-storage-notice button:hover { background: var(--guide-hover, #fbf8f2); text-decoration: underline; text-underline-offset: .18em; }
 #browser-storage-notice button:focus-visible { outline: 2px solid var(--ui-accent, #35646e); outline-offset: 3px; }
 html[data-kenzan-storage-notice] { scroll-padding-top: calc(var(--storage-notice-height, 0px) + 1.5rem); }
 html[data-kenzan-storage-notice] .layout > .sidebar-dock {

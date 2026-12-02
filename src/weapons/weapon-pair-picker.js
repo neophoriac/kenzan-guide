@@ -17,6 +17,7 @@ function mountWeaponPairPicker(host, { items, selected, signal, onSelect }) {
   const normalize = value => value.normalize('NFKD').replace(/\p{M}/gu, '')
     .replace(/[‘’]/g, "'").toLowerCase().replace(/\s+/g, ' ').trim();
   const byId = new Map(items.map(item => [item.id, item]));
+  const searchDocuments = new Map(items.map(item => [item.id, createSearchDocument(item.name)]));
   let value = selected;
   let open = false;
   let composing = false;
@@ -178,8 +179,7 @@ function mountWeaponPairPicker(host, { items, selected, signal, onSelect }) {
 
   function show(query) {
     if (disposed || signal.aborted || !host.isConnected) return;
-    const tokens = normalize(query).split(' ').filter(Boolean);
-    matches = items.filter(item => tokens.every(token => normalize(item.name).includes(token)));
+    matches = rankSearchRecords(items, query, { getDocument: item => searchDocuments.get(item.id) });
     active = -1;
     if (!topLayer) (host.closest('dialog') ?? document.body).append(popup);
     open = true;

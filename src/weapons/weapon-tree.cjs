@@ -3,6 +3,8 @@ const data = require('../../data/weapons/weapon-upgrades.json');
 const artwork = require('../../data/weapons/weapon-artwork.json');
 const weaponStats = require('../../data/weapons/weapon-stats.json');
 const weaponExtra = require('../../data/weapons/weapon-extra-data.json');
+const weaponVisualData = require('../../data/weapons/weapon-visual-effects.json');
+const { buildWeaponVisuals, weaponVisualNote } = require('./weapon-visuals.cjs');
 const shopInventory = require('../../maps/data/atlas-shop-inventory.json');
 const weaponPairs = require('../../data/weapons/weapon-pairs.json');
 const forgingItems = require('../../data/weapons/weapon-materials.json').items;
@@ -55,6 +57,7 @@ function buyingData(weapon, extra) {
 }
 
 function renderWeaponTrees() {
+  const visuals = buildWeaponVisuals(weaponVisualData, data.weapons);
   const images = new Map(artwork.weapons.map(item => [item.id, item]));
   const recipes = new Map(data.recipes.map(recipe => [recipe.to, recipe]));
   const statsById = new Map(weaponStats.weapons.map(weapon => [weapon.id, weapon]));
@@ -73,7 +76,7 @@ function renderWeaponTrees() {
       && Number.isInteger(stats.attack) && Number.isInteger(stats.force) && stats.speed.label,
     `Missing verified weapon stats: ${weapon.id}`);
     return { id: weapon.id, key: weapon.key, itemId: weapon.itemId, name: weapon.name, category: weapon.category,
-      image: image.src, description: weapon.description, source: buying.otherSource, offers: buying.offers,
+      image: image.src, visual: visuals.get(weapon.id), description: weapon.description, source: buying.otherSource, offers: buying.offers,
       selling: extra.cannotSell ? { prohibited: true } : { prohibited: false, price: extra.sellPriceMon },
       stats: { attack: stats.attack, force: stats.force, speed: stats.speed.label },
       parent: weapon.parent, children: weapon.children, root: weapon.root,
@@ -101,6 +104,7 @@ function renderWeaponTrees() {
     <section class="weapon-browser" id="weapon-upgrade-trees" aria-labelledby="weapon-tree-title">
     <div class="weapon-tree-heading"><h3 id="weapon-tree-title">Weapon upgrade trees</h3><span>17 trees · 35 standalone weapons</span></div>
     <p class="weapon-tree-intro">Choose a family or find a weapon. Follow the lines to see what it becomes, then select it for the recipe. Gold lines trace your selected weapon’s path; green checks mean you have acquired it. Pictures show base Attack, Force and Speed; special effects and paired setups can change combat results.</p>
+    ${weaponVisualNote}
     <div class="weapon-tree-controls">
       <div class="weapon-tree-search"><label for="weapon-tree-search">Find a weapon</label>
         <div class="weapon-search-field"><input type="search" id="weapon-tree-search" name="weapon-tree-search" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false" placeholder="Search all 227 weapons…" autocomplete="off" spellcheck="false" aria-controls="weapon-search-results"><button type="button" data-weapon-clear aria-label="Clear weapon search" title="Clear search" hidden>${icon('m6 6 12 12M18 6 6 18')}</button></div>

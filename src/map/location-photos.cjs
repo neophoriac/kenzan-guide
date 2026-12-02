@@ -18,6 +18,7 @@ const placePhotos = {
   'st_rakugaicho:Blacksmith': 'rakugai-blacksmith',
   'st_rakugaicho:Zanki Dojo': 'rakugai-zanki-dojo',
   'st_kaido_rindo:Horse Archery Grounds': 'forest-path-archery',
+  'st_taki:Waterfall Training': 'waterfall-meditation',
   'st_rakugaicho:Police Box and Wanted Board': 'rakugai-wanted-board',
   'st_rakugaicho:Turtle Seller': 'rakugai-turtle-seller',
   'st_rakugaicho:Northwest Rakugai Jizo': 'rakugai-jizo-northwest',

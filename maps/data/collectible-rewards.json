@@ -81,7 +81,7 @@
     "questId": 60,
     "step": 2,
     "window": "7-5",
-    "detail": "In #60, enter Shishido’s Cave and inspect the old gate chain. Beat the thieves to take the eyepatch, which is needed for Bounty #140."
+    "detail": "In #60, inspect the old gate chain in Shishido’s Cave and defeat the thieves to receive the eyepatch. Completing this request is a prerequisite for Bounty #140."
   },
   {
     "id": "buried-jomon-pottery",
@@ -547,7 +547,7 @@
     "questId": 140,
     "step": 2,
     "window": "12-1",
-    "detail": "Defeat Kuroshima Raiden in Shishido’s Cave during Bounty #140. You need #60’s eyepatch and the earlier bounties to open it."
+    "detail": "Defeat Kuroshima Raiden in Shishido’s Cave during Bounty #140. Complete request #60 and the other 19 bounties, then read his poster to unlock it."
   },
   {
     "id": "sideshow-ticket-nude-dance",

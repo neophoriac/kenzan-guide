@@ -3,6 +3,7 @@
 (() => {
   const remembered = new Map();
   const pending = new Map();
+  const mergers = new Map();
   const listeners = new Set();
   let unavailable = false;
   let scheduled = false;
@@ -19,37 +20,58 @@
       document.dispatchEvent(new CustomEvent('kenzan:storage-state', { detail: state }));
     });
   }
+  function readStored(key) {
+    try { return localStorage.getItem(String(key)); }
+    catch (error) {
+      if (!unavailable) { unavailable = true; changed(); }
+      throw error;
+    }
+  }
   function getItem(key) {
     key = String(key);
     if (pending.has(key)) return pending.get(key);
     try {
-      const value = localStorage.getItem(key);
+      const value = readStored(key);
       remembered.set(key, value);
       return value;
     } catch {
-      if (!unavailable) { unavailable = true; changed(); }
       return remembered.get(key) ?? null;
     }
   }
-  function write(key, value) {
+  function write(key, value, recoverableValue = value) {
     key = String(key);
+    const recovering = pending.has(key);
     const active = document.activeElement;
     if (active instanceof HTMLElement && active !== document.body && !active.closest('#browser-storage-notice')) lastControl = active;
-    remembered.set(key, value);
-    pending.set(key, value);
     try {
       if (value === null) localStorage.removeItem(key);
       else localStorage.setItem(key, value);
-      pending.delete(key);
-      unavailable = false;
     } catch {
+      pending.set(key, recoverableValue);
+      remembered.set(key, recoverableValue);
       unavailable = true;
+      changed();
+      return false;
     }
+    pending.delete(key);
+    remembered.set(key, value);
+    unavailable = false;
     changed();
-    return !pending.has(key);
+    if (recovering) {
+      queueMicrotask(() => window.dispatchEvent(new StorageEvent('storage', { key, newValue: value })));
+    }
+    return true;
   }
   function retry() {
-    for (const [key, value] of [...pending]) write(key, value);
+    for (const [key, value] of [...pending]) {
+      try {
+        const merge = mergers.get(key);
+        const next = merge ? merge(readStored(key), value) : value;
+        write(key, next, value);
+      } catch {
+        unavailable = true;
+      }
+    }
     if (!pending.size) {
       try { localStorage.getItem('kenzan-guide:storage-health'); unavailable = false; }
       catch { unavailable = true; }
@@ -61,6 +83,13 @@
     getItem,
     setItem: (key, value) => write(key, String(value)),
     removeItem: key => write(key, null),
+    readStored,
+    isPending: key => pending.has(String(key)),
+    registerMerge: (key, merge) => { mergers.set(String(key), merge); },
+    discardPending(key) {
+      if (pending.delete(String(key))) changed();
+    },
+    invalidate: key => { remembered.delete(String(key)); },
     retry,
     get pendingCount() { return pending.size; },
     subscribe(listener) {
@@ -119,7 +148,9 @@
     });
     const onRetry = () => {
       const state = retry();
-      if (!state.pending && !state.unavailable) window.dispatchEvent(new StorageEvent('storage', { key: null }));
+      if (!state.pending && !state.unavailable) {
+        queueMicrotask(() => window.dispatchEvent(new StorageEvent('storage', { key: null })));
+      }
     };
     retryButton.addEventListener('click', onRetry);
     document.addEventListener('focusin', revealFocus);

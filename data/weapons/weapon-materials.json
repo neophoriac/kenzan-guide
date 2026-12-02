@@ -7211,7 +7211,7 @@
         {
           "type": "reward",
           "label": "Shishido’s cave interior · Required book",
-          "detail": "Defeat Kuroshima Raiden in Shishido’s Cave during Bounty #140. You need #60’s eyepatch and the earlier bounties to open it.",
+          "detail": "Defeat Kuroshima Raiden in Shishido’s Cave during Bounty #140. Complete request #60 and the other 19 bounties, then read his poster to unlock it.",
           "window": "12-1",
           "questId": 140,
           "area": "st_dokutsu_01",
@@ -7223,7 +7223,7 @@
           ],
           "verification": "Native exact acquisition popup confirms book identity; existing reviewed route supplies conditions, not inferred from an NPC sharing a quest.",
           "itemId": 32890,
-          "text": "Defeat Kuroshima Raiden in Shishido’s Cave during Bounty #140. You need #60’s eyepatch and the earlier bounties to open it.",
+          "text": "Defeat Kuroshima Raiden in Shishido’s Cave during Bounty #140. Complete request #60 and the other 19 bounties, then read his poster to unlock it.",
           "mapCollectible": "recipe-onigami:recipe-onigami",
           "note": "First available: 12-1."
         }

@@ -1,4 +1,4 @@
-function mountKenzanWeaponTools(root, { weapons, families, pairs, state, signal, onTabChange }) {
+function mountKenzanWeaponTools(root, { weapons, families, pairs, state, signal, visuals, onTabChange }) {
   const escape = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
   const byId = new Map(weapons.map(weapon => [weapon.id, weapon]));
   const tabs = [...root.querySelectorAll('[data-weapon-tab]')];
@@ -10,7 +10,7 @@ function mountKenzanWeaponTools(root, { weapons, families, pairs, state, signal,
   const groupOf = weapon => katana.has(weapon.id) ? 'Katana' : kodachi.has(weapon.id) ? 'Kodachi'
     : weapon.category.startsWith('Odachi') ? 'Odachi' : weapon.category;
   const groups = [...new Set(weapons.map(groupOf))];
-  const fold = value => value.normalize('NFKD').replace(/\p{M}/gu, '').replace(/[‘’]/g, "'").toLowerCase().trim();
+  const searchDocuments = new Map(weapons.map(weapon => [weapon.id, createSearchDocument(weapon.name)]));
   const number = new Intl.NumberFormat();
   const time = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
   const comparison = state.comparison ??= {};
@@ -62,7 +62,7 @@ function mountKenzanWeaponTools(root, { weapons, families, pairs, state, signal,
       if (id === 'tree') url.searchParams.delete('weapon-tool');
       else url.searchParams.set('weapon-tool', id);
       url.hash = id === 'tree' ? 'weapon-upgrade-trees' : 'weapon-tools';
-      if (url.href !== location.href) history.pushState(history.state, '', url);
+      if (url.href !== location.href) kenzanViews.navigate(url, { preservePosition: true });
     }
     if (focus) {
       const heading = panes.find(pane => pane.dataset.weaponPane === id).querySelector('h3');
@@ -105,7 +105,7 @@ function mountKenzanWeaponTools(root, { weapons, families, pairs, state, signal,
     const known = data?.known && weapons.every(weapon => Number.isInteger(data.byItemId[weapon.itemId]?.count));
     const stamp = new Date(snapshot?.observedAt ?? '');
     const dated = Number.isFinite(stamp.getTime()) ? `<p class="weapon-snapshot-source">${escape(snapshot.source ?? 'Save')} · Read <time datetime="${stamp.toISOString()}">${escape(time.format(stamp))}</time></p>` : '';
-    owned.querySelector('[data-owned-source]').innerHTML = `${dated}${known ? '<p class="weapon-tool-note">Ownership reflects this save snapshot, not live gameplay.</p>' : `<p>${snapshot ? 'Weapon ownership could not be read from this save. ' : ''}<a href="#save-sync">Sync or import your save</a> to see your weapons.</p>`}`;
+    owned.querySelector('[data-owned-source]').innerHTML = `${dated}${known ? '' : `<p>${snapshot ? 'Weapon ownership unknown. ' : ''}<a href="#save-sync">Sync or import a save</a> to see your weapons.</p>`}`;
     owned.querySelector('[data-owned-filters]').hidden = !known;
     const attackNote = owned.querySelector('[data-owned-attack-note]');
     attackNote.hidden = !known;
@@ -124,9 +124,9 @@ function mountKenzanWeaponTools(root, { weapons, families, pairs, state, signal,
     const all = weapons.filter(weapon => data.byItemId[weapon.itemId].count > 0);
     const copies = all.reduce((sum, weapon) => sum + data.byItemId[weapon.itemId].count, 0);
     owned.querySelector('[data-owned-count]').textContent = `${number.format(all.length)} distinct weapons · ${number.format(copies)} ${copies === 1 ? 'copy' : 'copies'}`;
-    const tokens = fold(ownedSearch.value).split(/\s+/).filter(Boolean);
-    const filtered = all.filter(weapon => (!ownedGroup.value || groupOf(weapon) === ownedGroup.value)
-      && tokens.every(token => fold(weapon.name).includes(token)));
+    const filtered = rankSearchRecords(all.filter(weapon => !ownedGroup.value || groupOf(weapon) === ownedGroup.value), ownedSearch.value, {
+      getDocument: weapon => searchDocuments.get(weapon.id),
+    });
     status.textContent = !all.length ? 'This save contains none of the weapons covered by this guide.'
       : !filtered.length ? 'No owned weapons match. Try another name or weapon group.'
         : `${filtered.length} matching weapons.`;
@@ -139,7 +139,7 @@ function mountKenzanWeaponTools(root, { weapons, families, pairs, state, signal,
       const menuAttack = paired ? null : window.getKenzanEquipmentMenuAttack(weapon.stats.attack, power);
       const menuState = paired ? 'pair' : menuAttack === null ? 'unknown' : 'known';
       const menuValue = paired ? 'Pair-dependent' : menuAttack === null ? 'Unavailable' : number.format(menuAttack);
-      return `<li data-owned-weapon="${weapon.id}"><img src="${escape(weapon.image)}" width="64" height="64" alt="" loading="lazy" decoding="async" draggable="false"><div class="weapon-owned-identity"><a href="?weapon=${encodeURIComponent(weapon.id)}#weapon-upgrade-trees" data-weapon-tree-select="${weapon.id}">${escape(weapon.name)}</a><span>${escape(groupOf(weapon))} · ${record.count} ${record.count === 1 ? 'copy' : 'copies'}</span><dl class="weapon-owned-attack" aria-label="Attack values"><div><dt>Base Attack</dt><dd data-owned-base-attack>${number.format(weapon.stats.attack)}</dd></div><div><dt>Equipment-menu Attack</dt><dd data-owned-menu-attack data-state="${menuState}">${menuValue}</dd></div></dl><span class="weapon-owned-stats">Force <b>${weapon.stats.force}</b> · Speed ${escape(weapon.stats.speed)}</span><span>${escape(assignment)}</span></div><button type="button" class="weapon-tool-action" data-owned-compare="${weapon.id}" aria-label="Compare ${escape(weapon.name)}">Compare</button></li>`;
+      return `<li data-owned-weapon="${weapon.id}">${renderWeaponArtwork(weapon, { size: 64 })}<div class="weapon-owned-identity"><a href="?weapon=${encodeURIComponent(weapon.id)}#weapon-upgrade-trees" data-weapon-tree-select="${weapon.id}">${escape(weapon.name)}</a><span>${escape(groupOf(weapon))} · ${record.count} ${record.count === 1 ? 'copy' : 'copies'}</span><dl class="weapon-owned-attack" aria-label="Attack values"><div><dt>Base Attack</dt><dd data-owned-base-attack>${number.format(weapon.stats.attack)}</dd></div><div><dt>Equipment-menu Attack</dt><dd data-owned-menu-attack data-state="${menuState}">${menuValue}</dd></div></dl><span class="weapon-owned-stats">Force <b>${weapon.stats.force}</b> · Speed ${escape(weapon.stats.speed)}</span><span>${escape(assignment)}</span></div><button type="button" class="weapon-tool-action" data-owned-compare="${weapon.id}" aria-label="Compare ${escape(weapon.name)}">Compare</button></li>`;
     });
     ownedWindow.setItems(rows);
     if (focusedId) ownedWindow.revealIndex(filtered.findIndex(weapon => weapon.id === focusedId));
@@ -159,7 +159,7 @@ function mountKenzanWeaponTools(root, { weapons, families, pairs, state, signal,
   }
   function choiceHTML(role, label, weapon) {
     const id = `weapon-compare-${role}`;
-    return `<div class="weapon-pair-choice" data-compare-picker="${role}"><label for="${id}">${label}</label><div class="weapon-pair-input"><input type="text" id="${id}" name="${id}" data-weapon-pair-role="${role}" role="combobox" aria-label="${label}" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false" aria-describedby="${id}-selected weapon-compare-caveat" autocomplete="off" spellcheck="false" placeholder="Type a weapon name…"><button type="button" data-weapon-pair-toggle tabindex="-1" aria-label="Show ${label.toLowerCase()} choices" title="Show choices"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div><p class="sr-only" data-weapon-pair-search-status role="status"></p><div class="weapon-pair-preview"><img src="${escape(weapon.image)}" width="128" height="128" alt="" decoding="async" draggable="false"><div><p class="weapon-pair-current" id="${id}-selected">Selected: <strong>${escape(weapon.name)}</strong></p></div></div><a class="weapon-text-link weapon-comparison-view" data-compare-view="${role}" data-weapon-tree-select="${weapon.id}" href="?weapon=${encodeURIComponent(weapon.id)}#weapon-upgrade-trees">View weapon</a></div>`;
+    return `<div class="weapon-pair-choice" data-compare-picker="${role}"><label for="${id}">${label}</label><div class="weapon-pair-input"><input type="text" id="${id}" name="${id}" data-weapon-pair-role="${role}" role="combobox" aria-label="${label}" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false" aria-describedby="${id}-selected weapon-compare-caveat" autocomplete="off" spellcheck="false" placeholder="Type a weapon name…"><button type="button" data-weapon-pair-toggle tabindex="-1" aria-label="Show ${label.toLowerCase()} choices" title="Show choices"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div><p class="sr-only" data-weapon-pair-search-status role="status"></p><div class="weapon-pair-preview">${renderWeaponArtwork(weapon, { lazy: false })}<div><p class="weapon-pair-current" id="${id}-selected">Selected: <strong>${escape(weapon.name)}</strong></p></div></div><a class="weapon-text-link weapon-comparison-view" data-compare-view="${role}" data-weapon-tree-select="${weapon.id}" href="?weapon=${encodeURIComponent(weapon.id)}#weapon-upgrade-trees">View weapon</a></div>`;
   }
   function updateComparison() {
     const first = byId.get(comparison.first), second = byId.get(comparison.second);
@@ -167,7 +167,7 @@ function mountKenzanWeaponTools(root, { weapons, families, pairs, state, signal,
       const weapon = byId.get(comparison[role]);
       const host = compare.querySelector(`[data-compare-picker="${role}"]`);
       host.querySelector('.weapon-pair-current strong').textContent = weapon.name;
-      host.querySelector('img').src = weapon.image;
+      visuals.update(host.querySelector('[data-weapon-artwork]'), weapon);
       const link = host.querySelector('[data-compare-view]');
       link.dataset.weaponTreeSelect = weapon.id;
       link.href = `?weapon=${encodeURIComponent(weapon.id)}#weapon-upgrade-trees`;

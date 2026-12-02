@@ -109,11 +109,12 @@ function renderTrainingGroups(groups, revelations, escape, objectives, abilitySo
     assert(label && (href.startsWith('#') || new URL(href).protocol === 'https:'), `Invalid training link ${href}`);
     return `<a href="${escape(href)}">${escape(label)}</a>`;
   };
-  return groups.map(({ id, title, intro, map, photo: photoName, photoCaption, entries, source, links = [] }) => {
+  return groups.map(({ id, title, intro, map, photo: photoName, photoCaption, entries, source, scoring, links = [] }) => {
       assert(slug.test(id) && !groupIds.has(id) && title && intro && entries.length, `Invalid training group ${id}`);
       groupIds.add(id);
       const minigame = minigameGroupIds.includes(id);
-      const showBestScore = ['yabusame', 'waterfall', 'scarecrow', 'jiraiya'].includes(id);
+      const showTrainingRecord = ['scarecrow', 'jiraiya', 'melon'].includes(id);
+      const showBestScore = showTrainingRecord || ['yabusame', 'waterfall'].includes(id);
       const photo = photoName ? loadLocationPhoto('place-photos', photoName) : map && loadPlacePhoto(map.area, map.name);
       const category = id === 'inventions' ? 'training-inventions' : 'training-and-upgrades';
       return `<details class="collectible-group" id="training-${id}" data-training-group${minigame ? ' data-training-minigame' : ` data-completion-section="${category}"`}>
@@ -125,9 +126,11 @@ function renderTrainingGroups(groups, revelations, escape, objectives, abilitySo
           ${photo && photoCaption ? `<p class="quest-meta">${escape(photoCaption)}</p>` : ''}
           ${links.length ? `<p>${links.map(link).join(' · ')}</p>` : ''}
           ${id === 'yabusame' ? '<p data-yabusame-score-help><a href="#save-sync">Sync a gameplay save</a> to show your best score for each course.</p>' : ''}
-          ${['scarecrow', 'jiraiya'].includes(id) ? '<p data-training-record-help><a href="#save-sync">Sync or import a gameplay save</a> to show your saved records.</p>' : ''}
+          ${showTrainingRecord ? '<p data-training-record-help><a href="#save-sync">Sync or import a gameplay save</a> to show your saved records.</p>' : ''}
           ${id === 'scarecrow' ? '<p id="scarecrow-record-help">Your best listed time is the quickest of your entries on the saved ten-place board. Runs outside that board may not appear. Your best rank is saved separately.</p>' : ''}
           ${id === 'jiraiya' ? '<p id="jiraiya-record-help">Your best listed score is your highest entry on the saved ten-place board. Runs outside that board may not appear. Your best rank is saved separately.</p>' : ''}
+          ${id === 'melon' ? `<p id="melon-record-help">Your best score and highest rank can come from different runs.</p>
+          ${renderMelonScoring(scoring, entries, escape)}` : ''}
           ${id === 'waterfall' ? `<p>Your save keeps the best total score and best rank from successful finishes; failed runs don’t update either.</p>
           <p data-waterfall-score-help><a href="#save-sync">Sync or import a gameplay save</a> to see your saved records.</p>
           <p class="quest-meta" data-waterfall-source hidden></p>` : ''}
@@ -161,7 +164,7 @@ function renderTrainingGroups(groups, revelations, escape, objectives, abilitySo
                 ${mastery ? `<td data-minigame-mastery><strong>${escape(mastery[0])}</strong><br>${escape(mastery[1])}<br><label class="quest-check"><input type="checkbox" autocomplete="off" data-side-done="mastery-${key}" aria-label="Mark ${escape(name)} mastery finished"> Finished</label></td>` : ''}
                 ${id === 'yabusame' ? `<td data-checklist-live data-yabusame-score="${entryId}">—</td>` : ''}
                 ${id === 'waterfall' ? `<td class="waterfall-score" data-checklist-live data-waterfall-score="${entryId}">Sync a gameplay save</td>` : ''}
-                ${['scarecrow', 'jiraiya'].includes(id) ? `<td class="waterfall-score" data-checklist-live data-training-record="${entryId}" data-training-record-kind="${id}" aria-describedby="${id}-record-help">Sync a gameplay save</td>` : ''}
+                ${showTrainingRecord ? `<td class="waterfall-score" data-checklist-live data-training-record="${entryId}" data-training-record-kind="${id}" aria-describedby="${id}-record-help">Sync a gameplay save</td>` : ''}
               </tr>`;
             }).join('\n')}</tbody>
           </table>
@@ -169,6 +172,32 @@ function renderTrainingGroups(groups, revelations, escape, objectives, abilitySo
         ${source ? `<p class="collectible-intro">${link({ label: source.label, href: source.url })}</p>` : ''}
       </details>`;
   }).join('\n');
+}
+
+function renderMelonScoring({ hitGrades, throws, ranks, courses }, entries, escape) {
+  const headings = labels => labels.map(label => `<th scope="col">${escape(label)}</th>`).join('');
+  const number = value => value.toLocaleString('en-US');
+  return `<details>
+    <summary>Scoring and rank targets</summary>
+    <p>Reach the training gauge pass line to clear a course. Get Great cuts to earn more points toward a higher rank. An iron ball only scores with a Great cut.</p>
+    <div class="table-wrap">
+      <table aria-label="Points and gauge change per throw">
+        <thead><tr>${headings(['Object', ...hitGrades])}</tr></thead>
+        <tbody>${throws.map(({ name, points, gauge }) => `<tr><th scope="row">${escape(name)}</th>
+          ${points.map((point, i) => `<td>${number(point)} pts · ${gauge[i] > 0 ? '+' : ''}${number(gauge[i])} gauge</td>`).join('')}</tr>`).join('')}</tbody>
+      </table>
+    </div>
+    <div class="table-wrap">
+      <table aria-label="Course score targets by rank">
+        <thead><tr>${headings(['Course', 'Throws', 'Max gauge', ...ranks])}</tr></thead>
+        <tbody>${entries.map(({ id, name }) => {
+          const { throws, maxGauge, scores } = courses[id];
+          return `<tr><th scope="row">${escape(name)}</th>
+            ${[throws, maxGauge, ...scores].map(value => `<td>${number(value)}</td>`).join('')}</tr>`;
+        }).join('')}</tbody>
+      </table>
+    </div>
+  </details>`;
 }
 
 module.exports = { renderTraining, renderTrainingGroups, trainingAvailability, trainingGroups, trainingMinigames, standaloneTraining };

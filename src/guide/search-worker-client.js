@@ -27,7 +27,9 @@ function createGuideSearchClient(records, signal, source = 'assets/guide-search-
       if (!ready && records && !signal.aborted) {
         // File-origin/restricted-worker readers retain search, without moving
         // any guide state into the index. Normal HTTP use stays off-thread.
-        const fallback = createGuideSearchIndex(records);
+        const fallback = createGuideSearchIndex(records, {
+          createSearchDocument, createSearchQuery, scoreSearchDocument, compareSearchScores, searchMatchOffset,
+        });
         records = undefined;
         resolve({ size: fallback.size, query: (value, limit, offset) => signal.aborted ? Promise.reject(signal.reason)
           : Promise.resolve(fallback.query(value, limit, offset)) });

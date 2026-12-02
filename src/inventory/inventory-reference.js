@@ -1,6 +1,7 @@
 (() => {
   const root = document.querySelector('[data-inventory-reference]');
   if (!root) return;
+  const disclosure = 'open' in root ? root : null;
   const form = root.querySelector('[data-inventory-filters]');
   const search = form.elements['inventory-search'];
   const use = form.elements['inventory-use'];
@@ -19,6 +20,7 @@
     redirects: (row.dataset.inventoryRedirects ?? '').split(' ').filter(Boolean), html: row.outerHTML,
     tab: row.dataset.inventoryTab, uses: JSON.parse(row.dataset.inventoryUses),
     sources: row.dataset.inventorySources.split(' '), known: row.dataset.inventoryKnown === 'true', search: row.dataset.inventorySearch,
+    searchDocument: createSearchDocument(row.querySelector('h3').textContent, row.dataset.inventorySearch),
   }));
   const saved = viewState.inventoryReference ?? {};
   let tab = ['all', 'Items', 'Valuables'].includes(saved.tab) ? saved.tab : 'all';
@@ -28,7 +30,7 @@
   use.value = [...use.options].some(option => option.value === saved.use) ? saved.use : 'all';
   source.value = [...source.options].some(option => option.value === saved.source) ? saved.source : 'all';
   unverified.checked = saved.unverified === true || source.value === 'unknown';
-  root.open = saved.expanded === true;
+  if (disclosure) disclosure.open = saved.expanded === true;
   const windowed = createWindowedList({ list, signal: viewSignal,
     estimateHeight: () => parseFloat(getComputedStyle(document.documentElement).fontSize) * 24,
     overscan: 2,
@@ -40,20 +42,20 @@
     } });
 
   function remember() {
-    viewState.inventoryReference = { expanded: root.open, search: search.value, use: use.value, source: source.value,
+    viewState.inventoryReference = { expanded: disclosure?.open ?? true, search: search.value, use: use.value, source: source.value,
       unverified: unverified.checked, tab, scrollTop: list.scrollTop, openPanels: [...openPanels] };
   }
 
-  function matches(record) {
-    const words = fold(search.value).trim().split(/\s+/).filter(Boolean);
+  function matches(record, query = createSearchQuery(search.value)) {
     return (unverified.checked || record.known) && (tab === 'all' || record.tab === tab)
       && (use.value === 'all' || record.uses.includes(use.value))
       && (source.value === 'all' || (source.value === 'unknown' ? !record.known : record.sources.includes(source.value)))
-      && words.every(word => record.search.includes(word));
+      && (!search.value.trim() || scoreSearchDocument(record.searchDocument, query) !== null);
   }
 
   function render(resetScroll = false) {
-    matching = records.filter(matches);
+    const query = createSearchQuery(search.value);
+    matching = rankSearchRecords(records.filter(record => matches(record, query)), query);
     windowed.setItems(matching, { resetScroll });
     count.textContent = `${matching.length} ${matching.length === 1 ? 'entry' : 'entries'}`;
     empty.hidden = matching.length > 0;
@@ -71,14 +73,14 @@
     }
     render(true);
   }
-  function reveal({ focus = false } = {}) {
+  function reveal() {
     const id = location.hash.slice(1);
     const named = id === root.id ? new URLSearchParams(location.search).get('inventory') : undefined;
     const sameName = named && records.filter(record => fold(record.name) === fold(named));
     const match = /^inventory-item-(\d+)$/.exec(id);
     const record = match && records.find(record => record.aliases.includes(match[1]) || record.redirects.includes(match[1]));
     if (!record && id !== root.id) return;
-    root.open = true;
+    if (disclosure) disclosure.open = true;
     if (sameName?.length) {
       search.value = named; use.value = 'all'; source.value = 'all'; tab = 'all';
       unverified.checked = sameName.some(record => !record.known);
@@ -91,12 +93,7 @@
     }
     render();
     if (record) windowed.revealIndex(matching.indexOf(record));
-    if (focus) requestAnimationFrame(() => {
-      if (viewSignal.aborted || location.hash.slice(1) !== id) return;
-      const target = record ? document.getElementById(record.id) : root.querySelector(':scope > summary');
-      target?.scrollIntoView({ block: 'start' });
-      target?.focus({ preventScroll: true });
-    });
+    return record ? document.getElementById(record.id) : root;
   }
 
   guideView.revealInventoryLink = reveal;
@@ -112,7 +109,7 @@
     filter(); search.focus();
   }, { signal: viewSignal });
   root.addEventListener('toggle', event => {
-    if (event.target === root) remember();
+    if (event.target === disclosure) remember();
     else if (event.target.dataset.inventoryPanel) {
       const key = event.target.dataset.inventoryPanel;
       if (event.target.open) openPanels.add(key); else openPanels.delete(key);
@@ -126,17 +123,9 @@
       const url = new URL(location.href);
       url.searchParams.set('inventory', named.dataset.inventoryName);
       url.hash = root.id;
-      if (url.href !== location.href) history.pushState(null, '', url);
-      window.dispatchEvent(new Event('kenzan:route-change'));
-      reveal({ focus: true });
-      return;
+      kenzanViews.navigate(url);
     }
-    const anchor = event.target.closest('a[href^="#inventory-item-"], a[href="#items-valuables"]');
-    if (anchor && !event.defaultPrevented && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && anchor.hash === location.hash) reveal({ focus: true });
   }, { signal: viewSignal });
-  for (const name of ['hashchange', 'popstate', 'kenzan:route-change']) {
-    window.addEventListener(name, () => reveal({ focus: true }), { signal: viewSignal });
-  }
   viewSignal.addEventListener('abort', remember, { once: true });
   render();
   if (Number.isFinite(saved.scrollTop)) { list.scrollTop = Math.max(0, saved.scrollTop); windowed.refresh(); }

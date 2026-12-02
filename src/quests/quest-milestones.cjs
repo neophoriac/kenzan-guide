@@ -138,7 +138,7 @@ function renderQuestMilestones(id) {
     ${milestones}
     <details class="quest-milestones-help"><summary>About this progress</summary>
       <p>${escape(copy[1])}</p>
-      <p>Save facts come from the last gameplay save read. “Not recorded” means the supported record is absent; “unknown” means it cannot be established reliably. The read time is not the game’s save time. Your guide checks stay separate, including after another save is read.</p>
+      <p>Statuses come from the last gameplay save read. “Unknown” means the guide couldn’t verify that step. Your guide checkmarks are kept separately.</p>
       ${manual ? '<p class="quest-milestones-manual-note" data-milestone-manual-note>My check is a guide note. It does not change saved facts or mark the request Done. Action hints follow the last gameplay save read.</p>' : ''}
       <ul class="quest-milestones-evidence" role="list">${(quest.prerequisites ?? []).map(row => renderEvidence(row, true)).join('')}${quest.milestones.map(row => renderEvidence(row)).join('')}</ul>
     </details>

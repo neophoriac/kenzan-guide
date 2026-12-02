@@ -124,8 +124,8 @@
       "itemId": 32866,
       "heading": "Related ticket venue",
       "lead": { "label": "Theatre · Rakugai", "href": "#quest-map", "mapData": { "mapPlace": "st_rakugaicho:Theatre" } },
-      "detail": "The description identifies a sideshow ticket.",
-      "qualification": "The Theatre is the venue for the other sideshow tickets. A Talking Dog performance, ticket reward or redemption has not been confirmed."
+      "detail": "The Theatre's current ticket checks recognize this exact ticket alongside its seven other tickets.",
+      "qualification": "No normal source or Talking Dog performance has been found. The venue recognizing the ticket does not establish a show or redemption for it."
     },
     {
       "itemId": 32867,

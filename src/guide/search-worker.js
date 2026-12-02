@@ -3,7 +3,7 @@ let guideSearchIndex;
 self.addEventListener('message', ({ data }) => {
   try {
     if (data.type === 'initialize') {
-      guideSearchIndex = createGuideSearchIndex(data.records);
+      guideSearchIndex = createGuideSearchIndex(data.records, AtlasSearchHelpers);
       self.postMessage({ type: 'ready', size: guideSearchIndex.size });
     } else if (data.type === 'query' && guideSearchIndex) {
       self.postMessage({ type: 'result', request: data.request,
