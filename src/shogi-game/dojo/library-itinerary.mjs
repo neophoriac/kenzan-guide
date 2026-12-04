@@ -22,14 +22,18 @@ function sourceMoves(example, lessonProgress, length, expected, choices, id) {
   return moves;
 }
 
-function lineSource(id, example, lesson, row, lessonProgress, standard, pinned) {
+// A source position replays its published lead-in from the standard start. A
+// tournament game whose lead-in isn't published starts from its diagram
+// instead. Those lead-ins stay in local research data.
+function lineSource(id, example, lesson, row, lessonProgress, standard) {
   const [, , , startKind, , , selector] = row;
   const [, length, expected, ...choices] = selector;
   const rawStart = example.start ?? lesson.start;
   const startSfen = rawStart === 'startpos' ? standard : rawStart;
   const rootSfen = startKind === 'source-position' ? standard : startSfen;
-  const leadIn = startKind === 'source-position' ?
-    pinned ?? (example.setup ?? lesson.historical?.setup).split(' ') : [];
+  const setup = example.setup ?? lesson.historical?.setup;
+  if (startKind === 'source-position' && !setup) throw new Error('Library source ' + id + ' has no published lead-in');
+  const leadIn = startKind === 'source-position' ? setup.split(' ') : [];
   return { rootSfen, startSfen, leadIn, capturesToHand: true, learnerSide: lesson.historical?.learnerSide ?? 'b',
     moves: sourceMoves(example, lessonProgress, length, expected, choices, id) };
 }
@@ -100,14 +104,18 @@ function bindPunishments(id, entries, lines, lookupReply) {
   });
 }
 
-function bindRecognitions(id, entries, lines) {
-  return entries.map(([rowId, ply, move, expected, history]) => {
-    const line = lines[rowId];
-    const prefix = line.moves.slice(0, ply - 1);
-    if (fingerprint(prefix) !== history || line.moves[ply - 1] !== expected) {
-      throw new Error('Library recognition changed for ' + id + ':' + rowId + '@p' + ply + '/' + move);
+// A recognition anchors on a row, or on an accepted path after the path has
+// left its row. A path's recognition binds to the path's row and matches only
+// the path's own history; a shared decision belongs to the row anchor.
+export function bindRecognitions(id, entries, lines, paths) {
+  return entries.map(([anchor, ply, move, expected, history]) => {
+    const path = lines[anchor] ? undefined : paths[anchor];
+    const moves = (path ?? lines[anchor]).moves;
+    const prefix = moves.slice(0, ply - 1);
+    if (fingerprint(prefix) !== history || moves[ply - 1] !== expected || (path && ply <= path.ply)) {
+      throw new Error('Library recognition changed for ' + id + ':' + anchor + '@p' + ply + '/' + move);
     }
-    return { rowId, ply, move, expected, prefix };
+    return { rowId: path?.rowId ?? anchor, pathId: path?.pathId, ply, move, expected, prefix };
   });
 }
 
@@ -125,7 +133,7 @@ export function createLibraryItinerary(learnLessons, lessonProgress, lookupReply
       const [rowId, type, outcome, startKind, checkpoint, sourceRefs, selector, forkAnchor, forkPly, separate] = row;
       const fullId = id + ':' + rowId;
       const example = examples[selector?.[0]];
-      const source = selector ? lineSource(fullId, example, original, row, lessonProgress, standard, item.pinnedLeadIn) :
+      const source = selector ? lineSource(fullId, example, original, row, lessonProgress, standard) :
         { ...nativeRows[fullId], leadIn: [], startSfen: nativeRows[fullId].rootSfen };
       if (!selector && (source.checkpoint !== checkpoint || source.outcome !== outcome)) throw new Error('Library route changed for ' + fullId);
       const parentPath = item.accepted?.find(path => path[0] === forkAnchor);
@@ -155,7 +163,7 @@ export function createLibraryItinerary(learnLessons, lessonProgress, lookupReply
       completionIds: Object.values(lines).map(line => line.completionId), accepted: Object.values(paths),
       decisions: buildDecisions(id, item, lines, paths),
       punishments: bindPunishments(id, item.punishments ?? [], lines, lookupReply),
-      alsoWorks: bindRecognitions(id, item.alsoWorks ?? [], lines),
+      alsoWorks: bindRecognitions(id, item.alsoWorks ?? [], lines, paths),
     };
   }
   return itinerary;

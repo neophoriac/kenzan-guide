@@ -27,7 +27,9 @@ const getGuideContentSources = () => new Map(contentSources);
 
 // A separate publication process reads the same data envelopes without
 // executing their JavaScript. Follow nested disclosures once per URL.
-function loadGuideContentSources(markup, directory = projectRoot) {
+// `read(url)` returns an envelope's text; the publisher can make it stricter.
+function loadGuideContentSources(markup, directory = projectRoot,
+  read = url => fs.readFileSync(path.join(directory, url), 'utf8')) {
   const result = new Map();
   const pending = [markup];
   const urls = /\bdata-(?:lazy-details|checklist-content)="(assets\/guide-content\/[1-9]\d*\.js)"/g;
@@ -35,7 +37,7 @@ function loadGuideContentSources(markup, directory = projectRoot) {
     const text = pending.pop();
     for (const [, url] of text.matchAll(urls)) {
       if (result.has(url)) continue;
-      const envelope = fs.readFileSync(path.join(directory, url), 'utf8');
+      const envelope = read(url);
       const prefix = 'document.currentScript.receiveGuideContent(';
       if (!envelope.startsWith(prefix) || !envelope.trimEnd().endsWith(');')) throw new Error('Unexpected lazy content envelope: ' + url);
       const value = JSON.parse(envelope.trimEnd().slice(prefix.length, -2));

@@ -17,7 +17,6 @@ export const firstHistoricalLessons = [
       players: 'Sōta Fujii–Yasuhiro Masuda',
       event: '30th Ryūō tournament · 26 June 2017',
       learnerSide: 'b',
-      setup: '2g2f 8c8d 7g7f 4a3b 6i7h 8d8e 8h7g 3c3d 7i6h 4c4d 2f2e 2b3c 3i4h 3a4b 3g3f 4b4c 5i6i 5c5d 4h3g 6a5b 3f3e 3d3e 3g4f 3e3f 2h2f 3c4b 2e2d 2c2d 4f3e 8e8f 8g8f 4b8f 7g8f 8b8f P*8g 8f8e 3e2d P*2e 2f3f B*2g 3f3i 2g4i+ 3i4i G*3h 4i5i 3h4h P*2b 3b2b 8i7g 8e8b 7g6e 7a6b B*7e 2b3b',
       sources: [
         { title: 'Ryūō tournament · game record', url: 'http://live.shogi.or.jp/ryuou/kifu/30/ryuou201706260101.html' },
         { title: 'Tournament commentary · pawn drop and promotion', url: 'https://kifulog.shogi.or.jp/ryuou/2017/06/26/' },
@@ -98,7 +97,6 @@ export const firstHistoricalLessons = [
       players: 'Masayuki Toyoshima–Kazuki Kimura',
       event: '60th Ōi title match · Game 7 · 25–26 September 2019',
       learnerSide: 'w',
-      setup: '2g2f 8c8d 2f2e 8d8e 7g7f 4a3b 8h7g 3c3d 7i6h 2b7g+ 6h7g 3a2b 3i4h 7a6b 6i7h 2b3c 4g4f 6c6d 4h4g 6b6c 9g9f 9c9d 5i6h 1c1d 1g1f 5a4b 3g3f 7c7d 2i3g 8a7c 2h2i 8b8a 4i4h 6a6b 6g6f 6c5d 4g5f 4b5b 6h7i 5b4b 7i8h 6d6e 6f6e 7c6e 7g6f P*6d 4f4e 5d6c B*4f 5c5d 8i7g 8e8f 8g8f 8a8f P*8g 6e7g+ 8h7g 8f8a P*6e 6d6e 6f6e N*5c 6e6d 6c6d 4f6d P*6c 6d4f 7d7e S*8b 8a5a N*7d 7e7f 7g6h 6b7b 8b7c+ 5a5b 2e2d 2c2d P*6b S*7g 6h5h 7g7h 6b6a+',
       sources: [
         { title: 'Ōi title match · Game 7 record', url: 'http://live.shogi.or.jp/oui/kifu/60/oui201909250101.html' },
         { title: 'Tournament commentary · the bishop offer', url: 'https://kifulog.shogi.or.jp/oui/2019/09/?p=2' },

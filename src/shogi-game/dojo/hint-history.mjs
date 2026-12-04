@@ -31,18 +31,18 @@ export function mountDojoHintHistory(list) {
       current = text;
       setDojoSquareText(latest, text);
     }
-    if (last) list.setAttribute('aria-label', libraryHintTier(last.tier));
+    if (last) list.setAttribute('aria-label', libraryHintTier(last.tier, last.total));
     else list.removeAttribute('aria-label');
 
     const earlier = entries.slice(0, -1);
     previous.hidden = !earlier.length;
-    earlier.forEach(({ text, tier }, index) => {
+    earlier.forEach(({ text, tier, total }, index) => {
       const item = items[index] ??= addEarlierHint();
       if (item.text.textContent !== text) {
         item.details.open = false;
         setDojoSquareText(item.text, text);
       }
-      item.label.textContent = libraryHintTier(tier);
+      item.label.textContent = libraryHintTier(tier, total);
       item.details.hidden = false;
     });
     for (const item of items.slice(earlier.length)) {

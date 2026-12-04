@@ -139,7 +139,7 @@ export const matingEndgames = [
     goal: 'Your lance is in your rook’s way. Move it with check, even if the king can take it, and use your second rook to finish.',
     finish: 'The lance drew the king onto the back row square you wanted and cleared the row in front of it. The two rooks covered one row each.',
     sources: [
-      { title: 'Mynavi · A mating sacrifice in Tatsuya Futakami’s puzzle collection', url: 'https://book.mynavi.jp/shogi/blog/detail/id=34526' },
+      { title: 'Mynavi · Tatsuya Futakami’s puzzles, background on mating sacrifices', url: 'https://book.mynavi.jp/shogi/blog/detail/id=34526' },
       checkmateRules,
     ],
     moves: [

@@ -10,7 +10,7 @@ const prepareFromCenter = 'From 5c the silver guards 5b straight ahead. It also 
 const checkAlongEdge = {
   usi: 'L*1e',
   hint: 'The lance can check from anywhere along a clear column. Look for a drop far enough from the king that it cannot capture the lance.',
-  why: 'Try dropping the lance on 1e. It attacks along the edge, and the king is too far away to take it. An adjacent drop on 1c lets the king capture it. Your silver covers 2b, leaving the king two diagonal escapes.',
+  why: 'Try dropping the lance on 1e. It attacks along the edge, and the king is too far away to take it. An adjacent drop on 1c lets the king capture it. Your silver covers 2b, leaving the king two diagonal escapes. A gold on 2b first also mates, since the king’s only exit is then 1c and the lance follows, but holding the gold lets it answer either escape.',
   alternatives: ['1d', '1f', '1g', '1h', '1i'].map(square => ({
     usi: `L*${square}`,
     why: 'The lance checks along the edge from outside the king’s reach. With 2b covered by your silver, White still has the same two escapes, 2a and 2c.',
@@ -50,38 +50,41 @@ export const endgameLessons = [
     title: 'Block a rook with a defended piece',
     category: 'endgame',
     level: 'beginner',
-    start: '7k1/9/9/9/1r7/9/9/9/1KG6 b S 1',
+    start: '7k1/9/9/9/1r7/9/9/P1P6/LKG6 b S 1',
     goal: 'A rook attacks your king along an open column. Look for a place to block where a second defender can take the rook if it comes closer.',
-    finish: 'Your king is safe, and the captured rook is yours to play from your hand on a later turn.',
+    finish: 'Your block was defended, so taking it would have cost White the rook. White kept the rook and moved it off the column.',
     moves: [
       {
         usi: 'S*8h',
-        hint: 'Look along the rook’s column for a blocking square you can defend. Could one of your pieces take the rook if it captures the blocker?',
-        why: 'Block the rook with your silver on 8h, one square in front of your king. Your gold can take back on 8h. A block farther up on 8g leaves the silver beyond the reach of both defenders.',
+        hint: 'Where can your silver block the rook’s column on a square you can defend? Could one of your pieces take the rook if it captures the blocker?',
+        why: 'Block the rook with your silver on 8h, one square in front of your king. Your gold and king can both take back on 8h. A block farther up on 8g leaves the silver beyond the reach of both defenders.',
         alternatives: [
           {
             usi: '7i8h',
-            why: 'Your gold can block on 8h too. From the square behind it, your king can capture the rook if it takes the gold.',
+            why: 'Your gold can block on 8h too. From the square behind it, your king can capture the rook if it takes the gold, and your silver stays in hand.',
             continuation: [
-              { usi: '8e8h+', why: 'White takes your gold and promotes the rook. The promoted rook is called a dragon. It gives check again, but White has no piece guarding it.' },
-              {
-                usi: '8i8h',
-                hint: 'The attacker is now beside your king. Check whether any other White piece guards the attacker’s square.',
-                why: 'Take the dragon with your king. Once captured it becomes an ordinary rook in your hand.',
-              },
+              { usi: '8e4e', why: 'White keeps the rook and swings it to the fourth column. Taking the gold would only lose the rook to your king.' },
             ],
-            finish: 'You stopped the attack and won a rook for your gold. Blocking on 8h with the silver also works and keeps your gold for later.',
+            finish: 'Your king defended the gold’s block, so White kept the rook. Blocking with the gold also keeps the silver in your hand.',
           },
         ],
       },
-      { usi: '8e8h+', why: 'White tries to break through by taking the silver. The rook promotes to a dragon and attacks your king again, but it has landed within reach of your defenders.' },
       {
-        usi: '7i8h',
-        hint: 'The promoted rook is in range of your defenders. Can you remove it in one move?',
-        why: 'Take the dragon with your gold. The silver drew the rook close enough for a short-range piece to capture it.',
-        alternatives: [
-          { usi: '8i8h', why: 'Your king can take the dragon itself. White has no piece guarding it, so stepping forward to capture is safe.' },
-        ],
+        usi: '8e4e', replyTitle: 'The rook moves away',
+        why: 'Taking the silver would cost White the rook, so White keeps it and swings it to the fourth column.',
+        alternatives: [{
+          usi: '8e8h+', replyTitle: 'What if the rook takes the silver?',
+          why: 'A mistake: White tries to break through by taking the silver. The rook promotes to a dragon and attacks your king again, but it has landed within reach of your defenders.',
+          continuation: [{
+            usi: '7i8h',
+            hint: 'The promoted rook is in range of your defenders. Can you remove it in one move?',
+            why: 'Take the dragon with your gold. The silver drew the rook close enough for a short-range piece to capture it.',
+            alternatives: [
+              { usi: '8i8h', why: 'Your king can take the dragon itself. White has no piece guarding it, so stepping forward to capture is safe.' },
+            ],
+          }],
+          finish: 'Your king is safe, and the captured rook is yours to play from your hand on a later turn.',
+        }],
       },
     ],
   },
@@ -191,34 +194,27 @@ export const endgameLessons = [
     category: 'endgame',
     level: 'advanced',
     start: '7k1/9/9/9/9/9/P2s5/9/3RK4 b g 1',
-    goal: 'White has a gold in hand and a silver guarding the square in front of your king. Use the rook to remove the silver or put another defender in reach of the gold’s landing square.',
+    goal: 'White has a gold in hand and a silver guarding the square in front of your king. Use the rook to remove the silver before the gold lands.',
     finish: 'You stopped the immediate mate by taking away the piece that protected the gold’s landing square. Look for that defender whenever a drop threatens your king.',
     moves: [
       {
         usi: '6i6g',
-        hint: 'Find the piece that would guard White’s gold drop. Can your rook remove that defender, or cover the drop square itself?',
-        why: 'Take the silver on 6g. It guards 5h, where White could drop a gold in front of your king. Once the silver is gone, your king can take the gold. Stopping the rook one square sooner, on 6h, also works by letting the rook take the gold itself.',
-        alternatives: [
-          {
-            usi: '6i6h',
-            why: 'Put your rook on 6h. White’s silver still guards 5h, but now your rook can capture on 5h even though your king cannot.',
-            continuation: [
-              { usi: 'G*5h', why: 'White drops the gold with check. The silver still protects it, but look at the rook you just moved beside the gold.' },
-              {
-                usi: '6h5h',
-                hint: 'The silver still guards the gold. Look for a defender that can take the gold while your king stays put.',
-                why: 'Take the gold with your rook. If White’s silver takes your rook there, your king can take the silver back.',
-              },
-            ],
-            finish: 'Your rook stopped the mate by defending 5h. Taking the silver directly is another way to stop the same threat.',
-          },
-        ],
+        hint: 'Find the piece that would guard White’s gold drop. Can your rook remove that defender?',
+        why: 'Take the silver on 6g. It guards 5h, where White could drop a gold in front of your king. Once the silver is gone, your king can take the gold. Stopping the rook on 6h instead would put it right in front of the silver, which could take it with check.',
       },
-      { usi: 'G*5h', why: 'White tries the planned gold drop anyway. It still attacks your king, but the silver that would have guarded the gold is gone.' },
       {
-        usi: '5i5h',
-        hint: 'The gold has given check. Look for anything that still guards its square before deciding how to answer.',
-        why: 'Take the gold with your king. It is safe to capture an attacking piece when no enemy piece guards the square it stands on.',
+        usi: '2a2b', replyTitle: 'Keep the gold in hand',
+        why: 'Without the silver, a gold on 5h would only be captured, so White keeps it in hand and moves the king.',
+        alternatives: [{
+          usi: 'G*5h', replyTitle: 'What if White drops the gold anyway?',
+          why: 'A mistake: White tries the planned gold drop anyway. It still attacks your king, but the silver that would have guarded the gold is gone.',
+          continuation: [{
+            usi: '5i5h',
+            hint: 'The gold has given check. Look for anything that still guards its square before deciding how to answer.',
+            why: 'Take the gold with your king. It is safe to capture an attacking piece when no enemy piece guards the square it stands on.',
+          }],
+          finish: 'Without the silver behind it, the gold drop only gave your king a free piece.',
+        }],
       },
     ],
   },

@@ -11,24 +11,68 @@
       0.9764985235089859
     ],
     "diffuseGain": 0.9000000357627869,
-    "specularGain": 0.320000022649765,
     "reference": "The user-supplied game frame informed the calibration. Outputs use the extracted game maps and mesh.",
     "referenceFrameSha256": "48926005ccc39c436b236f751660ad85171cc9f4ebe08e2407a46cf494a73263",
     "pieceFinish": {
-      "woodReductionRgb": [
-        0.1,
-        0.09,
-        0.025
+      "shader": "r_o1dst",
+      "shaderSha256": "791f292adae6f7a6c782de857de0896e16aaa77b7f01c197220d31e39045fb9c",
+      "normalDecode": "RG to signed tangent XY, positive Z reconstructed",
+      "specularPower": 11.3125,
+      "materialSpecularIntensity": 1.5,
+      "diffuseRgb": [
+        0.434,
+        0.36,
+        0.155
       ],
-      "ridgeGain": 1.85,
-      "contactShadowRgb": [
+      "ambientRgb": [
+        0.442,
+        0.509,
+        0.726
+      ],
+      "specularRgb": [
+        0.756,
+        0.759,
+        0.779
+      ],
+      "engravedHighlights": {
+        "gain": 0.32,
+        "diffuseRange": [
+          60,
+          110
+        ],
+        "specularRange": [
+          46,
+          111
+        ]
+      },
+      "contactRgb": [
         37,
         23,
         12
       ],
-      "contactShadowBlurPixels": 2.0,
-      "contactShadowOpacity": 0.72
-    }
+      "contactMask": {
+        "toward": {
+          "offset": [
+            0.2,
+            -1.3
+          ],
+          "blur": 0.26,
+          "opacity": 0.7
+        },
+        "away": {
+          "offset": [
+            -0.75,
+            -0.5
+          ],
+          "blur": 0.39,
+          "opacity": 0.78
+        }
+      },
+      "referenceFrameSha256": "bc7c15b2f6dcfae464430035d56df5ae97ff11d58b66784c10ffeeace4a00b84",
+      "camera": "Fixed overhead projection, calibrated from the Kenzan frame",
+      "limits": "The exterior contact mask and effective color weights are fitted. The game camera, shadow bindings and final post-processing are not replayed."
+    },
+    "boardSpecularFit": 0.320000022649765
   },
   "board": {
     "file": "assets/shogi/board.webp",
@@ -130,7 +174,7 @@
       },
       "model": "bin/stage/mg_shogi/cmn/mg_shogi_dat_cmn.par::o_oy_piece_fu_prg001.gmd",
       "sourceModelSha256": "e8d9fb1437ffae2ecc2e045674714b032ec36ebb4f52bd1f5dbe49bdecf72403",
-      "webpSha256": "22529272610ad67432a8c6e24530268e05644b6488bb7770c034116904eaee1b"
+      "webpSha256": "110738141b748cee4e6baa0dafd9496a92efc092f9a2fbae6d0797ac12b38b30"
     },
     "promoted-pawn": {
       "file": "assets/shogi/promoted-pawn.webp",
@@ -154,7 +198,7 @@
       },
       "model": "bin/stage/mg_shogi/cmn/mg_shogi_dat_cmn.par::o_oy_piece_fu_prg001.gmd",
       "sourceModelSha256": "e8d9fb1437ffae2ecc2e045674714b032ec36ebb4f52bd1f5dbe49bdecf72403",
-      "webpSha256": "536244869b702710ad362ff814a5b4ec230c7f06f11b8c235cbcbaf39e3a0c1d"
+      "webpSha256": "398f14ed427ff2a65c31ccc40193945883a2e8dedcddb47b3c49252a4993b344"
     },
     "lance": {
       "file": "assets/shogi/lance.webp",
@@ -178,7 +222,7 @@
       },
       "model": "bin/stage/mg_shogi/cmn/mg_shogi_dat_cmn.par::o_oy_piece_kyosha_prg002.gmd",
       "sourceModelSha256": "4abcbf2b9cc86cb0eded2540c8725383957d057c9a7cb1be70b9d0f8345d9536",
-      "webpSha256": "0a141986cfe519e8e6c840367c3d0d442ad4f457dbfc38d046a92d4c4c945bad"
+      "webpSha256": "03232c67f81f2ebf39f877a29ecb438b9e4af6a6f1cf4bb5560d681563d1d7b6"
     },
     "promoted-lance": {
       "file": "assets/shogi/promoted-lance.webp",
@@ -202,7 +246,7 @@
       },
       "model": "bin/stage/mg_shogi/cmn/mg_shogi_dat_cmn.par::o_oy_piece_kyosha_prg002.gmd",
       "sourceModelSha256": "4abcbf2b9cc86cb0eded2540c8725383957d057c9a7cb1be70b9d0f8345d9536",
-      "webpSha256": "e8e9479e5e883036d3ff110e749bc7b641e82fb16c56f68ac1158541fe1c9bb7"
+      "webpSha256": "10a75b858f3879a827d7e2b8b6bce3b933946b9c8c553b9325458e13bc423367"
     },
     "knight": {
       "file": "assets/shogi/knight.webp",
@@ -226,7 +270,7 @@
       },
       "model": "bin/stage/mg_shogi/cmn/mg_shogi_dat_cmn.par::o_oy_piece_keima_prg003.gmd",
       "sourceModelSha256": "1bc4471abfbe57ec6ce85e73727f7f14c694f4541a00dcd7d45c189783c1b33f",
-      "webpSha256": "4cfef3662d4cb64cb2c85e7073013de8f6cf28df082c547002cc1a56f594861f"
+      "webpSha256": "b32bd147a78d11fe0a2e3e1b4830e8c2a26accfe5d6033551480464ac30bca3c"
     },
     "promoted-knight": {
       "file": "assets/shogi/promoted-knight.webp",
@@ -250,7 +294,7 @@
       },
       "model": "bin/stage/mg_shogi/cmn/mg_shogi_dat_cmn.par::o_oy_piece_keima_prg003.gmd",
       "sourceModelSha256": "1bc4471abfbe57ec6ce85e73727f7f14c694f4541a00dcd7d45c189783c1b33f",
-      "webpSha256": "158fa7dfbfecee79ba7141be68ba1e47c305c51b41930fe152a810534ba3fb5c"
+      "webpSha256": "fceec9cb4920023970384e1b3fd77458c79211cbaaff0afe4eb766ea21886112"
     },
     "silver": {
       "file": "assets/shogi/silver.webp",
@@ -274,7 +318,7 @@
       },
       "model": "bin/stage/mg_shogi/cmn/mg_shogi_dat_cmn.par::o_oy_piece_gin_prg004.gmd",
       "sourceModelSha256": "b2fcd9fc79a230e6bfea9f67d16d78d05cedfa9ba7a0049dcfb67c25b5b97334",
-      "webpSha256": "35fd199d5af844642ffade3d2709e8c742137ef4e31c4eabee6b1a0719fd453d"
+      "webpSha256": "d1e41bffd2256c3bb06cbe4c9f43fc339c66b468b620f4ed100eea4b7e30493c"
     },
     "promoted-silver": {
       "file": "assets/shogi/promoted-silver.webp",
@@ -298,7 +342,7 @@
       },
       "model": "bin/stage/mg_shogi/cmn/mg_shogi_dat_cmn.par::o_oy_piece_gin_prg004.gmd",
       "sourceModelSha256": "b2fcd9fc79a230e6bfea9f67d16d78d05cedfa9ba7a0049dcfb67c25b5b97334",
-      "webpSha256": "5ba598ebcff671a788e7fc562c30172af73c7e3054e88d362de235dd9e169fab"
+      "webpSha256": "cf21636027961ba199afe4b7d76e8ee50c676c396b006061afdaf7c6e29c1e0b"
     },
     "gold": {
       "file": "assets/shogi/gold.webp",
@@ -322,7 +366,7 @@
       },
       "model": "bin/stage/mg_shogi/cmn/mg_shogi_dat_cmn.par::o_oy_piece_kin_prg005.gmd",
       "sourceModelSha256": "e3573e433323d88f64aac592f54a551a93d037aea7b006d4148de960efe6eafd",
-      "webpSha256": "2c7114665435d157a4e9e6791559404eeaadd341a187131474abb2eae5d5d624"
+      "webpSha256": "18691fd346cf689083e6bd6c47f5489a4a32ca63e2bdb5a5f65e946dcf1132ff"
     },
     "bishop": {
       "file": "assets/shogi/bishop.webp",
@@ -346,7 +390,7 @@
       },
       "model": "bin/stage/mg_shogi/cmn/mg_shogi_dat_cmn.par::o_oy_piece_kaku_prg006.gmd",
       "sourceModelSha256": "0e7f64ae9b7470e551132d1d53df80e2fefa530e6d2e1dc4e34a2e21fee24a5a",
-      "webpSha256": "971ea9dda4104b1e36c1b7a075ee89f103b5b27ad6882246be203fd1dd87a757"
+      "webpSha256": "1dcf6e03dbbd01cbc467b53746aadbfec35b95fb4f9fe63f4ae6f7a228b9e73b"
     },
     "promoted-bishop": {
       "file": "assets/shogi/promoted-bishop.webp",
@@ -370,7 +414,7 @@
       },
       "model": "bin/stage/mg_shogi/cmn/mg_shogi_dat_cmn.par::o_oy_piece_kaku_prg006.gmd",
       "sourceModelSha256": "0e7f64ae9b7470e551132d1d53df80e2fefa530e6d2e1dc4e34a2e21fee24a5a",
-      "webpSha256": "3e081bee5815edab065cfe6f3f63f02214f021f8742ff9ac239bad0c4851153c"
+      "webpSha256": "d773cb06359f2c395bc913bfdeabf786846de495a97c51b2471ee8ed39eff049"
     },
     "rook": {
       "file": "assets/shogi/rook.webp",
@@ -394,7 +438,7 @@
       },
       "model": "bin/stage/mg_shogi/cmn/mg_shogi_dat_cmn.par::o_oy_piece_hisha_prg007.gmd",
       "sourceModelSha256": "1049d9f8da259f9596d6c420104389d8fa499a18ec9d08275a8adbab415b2bec",
-      "webpSha256": "f3d6a3e56ffe92c55365c07f84d06130ba14584a86761ca1f2beb3343e32be54"
+      "webpSha256": "97795a624b4142ae2b355174394105d6e1fa24ed5ce371f0ebac594549abea00"
     },
     "promoted-rook": {
       "file": "assets/shogi/promoted-rook.webp",
@@ -418,7 +462,7 @@
       },
       "model": "bin/stage/mg_shogi/cmn/mg_shogi_dat_cmn.par::o_oy_piece_hisha_prg007.gmd",
       "sourceModelSha256": "1049d9f8da259f9596d6c420104389d8fa499a18ec9d08275a8adbab415b2bec",
-      "webpSha256": "1db92ed225f68f6237ad055c966b372dc8552d9b18de0adf4bc94994df3404d9"
+      "webpSha256": "117206a39a062fdbfbb765bc6f32374b98fbe5466501faf1eb2f1aff8dec6fb8"
     },
     "king": {
       "file": "assets/shogi/king.webp",
@@ -442,7 +486,7 @@
       },
       "model": "bin/stage/mg_shogi/cmn/mg_shogi_dat_cmn.par::o_oy_piece_ousho_prg008.gmd",
       "sourceModelSha256": "75fde6bb83b0cdbf27750f33e81f48668de27954ae72ced76d9ee7af5b25c82b",
-      "webpSha256": "8e93005817f28023849afd0f40f033b9175cc8fca5607a3acc25d815975aeccc"
+      "webpSha256": "0931a931e0ff682f752cdc0094d4c05af1fab795a37c6407f7f2cba84003262a"
     },
     "king-opponent": {
       "file": "assets/shogi/king-opponent.webp",
@@ -466,11 +510,11 @@
       },
       "model": "bin/stage/mg_shogi/cmn/mg_shogi_dat_cmn.par::o_oy_piece_gyokusho_prg009.gmd",
       "sourceModelSha256": "ecc24180bed1394dbf224a48fa30425b0db9131a8c88a99c28520a569f329018",
-      "webpSha256": "0e8258fe6dbb3da48355b98ec0b9241eb65bd6d65589843049bbb886c924b413"
+      "webpSha256": "9d170415ab9256303b1bce79e7093d45d98e1ed1fc3d66c22ef42452adc17bc6"
     }
   },
   "sideSets": {
-    "method": "research/shogi/piece-finish-studies/original-shapes-preview/render_finishes.py. The material bake recolors wood and engraved lettering independently, keeps the white Latin badges and symbols, and projects the original faces with the original contact shadow.",
+    "method": "research/shogi/piece-finish-studies/original-shapes-preview/render_finishes.py. The material bake filters gold lettering coverage before lighting, recolors wood and ink independently, preserves the Latin badges, and projects the original faces with the contact shadow.",
     "black": {
       "theme": "ebony",
       "wood": [
@@ -487,63 +531,63 @@
       "pieces": {
         "pawn": {
           "file": "assets/shogi/sides/black/pawn.webp",
-          "webpSha256": "42a9ecaef5c6b1f84ee386159e3af436842ed738754d9368cc667b2435ffa434"
+          "webpSha256": "65f5323740ef63315896a8b6844b06c9a14d217709e7bd493842750f0adf5529"
         },
         "promoted-pawn": {
           "file": "assets/shogi/sides/black/promoted-pawn.webp",
-          "webpSha256": "ad3cfec44d104572e6ec5a27b98ea656d7df93f937fa43b3ce0302147fc5a7f9"
+          "webpSha256": "cee000d2a60818c1b195b7d9b09688d7e1120fda4f23b1be1a08728894645f14"
         },
         "lance": {
           "file": "assets/shogi/sides/black/lance.webp",
-          "webpSha256": "eaf9c13853159b2a1be54fe63b924ee9a40f57877c30378813f51994714674ba"
+          "webpSha256": "521d4e565ea3db30f657176c1733f2e3af282f5dc7c30b51f31c50f8b3bfd45f"
         },
         "promoted-lance": {
           "file": "assets/shogi/sides/black/promoted-lance.webp",
-          "webpSha256": "9d6a30e8923c526c9860fcecc0f768e1b50287d1f4d426f118e40b9c9ba70670"
+          "webpSha256": "bb488949dbf5b8e94931e4145e3c609151ac267aa6c615a6dbf7c7b4798366ea"
         },
         "knight": {
           "file": "assets/shogi/sides/black/knight.webp",
-          "webpSha256": "3683adcb3a91f2e40ae8efe37f5414a5be552bdd35022fdcd6858bf13d0a3417"
+          "webpSha256": "1eb24836a363fcbb99c2b8d89ee4c609f2723fdedf3cbe6f242d0d19264f3fa4"
         },
         "promoted-knight": {
           "file": "assets/shogi/sides/black/promoted-knight.webp",
-          "webpSha256": "b5b57289c4c786f3f895465a9baed8d0bf91685591f91271f9e1fbcafdeef06c"
+          "webpSha256": "a60be9f4fbd7dc08e3af8065bcf67fdb941e0c5961be1ca5468534a4f4eb0b59"
         },
         "silver": {
           "file": "assets/shogi/sides/black/silver.webp",
-          "webpSha256": "68f37284ae9acf5c8cfa74f1c18cad8a44eeff9327363cf798d43887da8aef9a"
+          "webpSha256": "07d35bdd6d748e4a00702aacc62fbaab9001d9e395f122b036130c8efebd2a0f"
         },
         "promoted-silver": {
           "file": "assets/shogi/sides/black/promoted-silver.webp",
-          "webpSha256": "d2c535502bd85679992fd8a8338a541518f009974c7c7023793fcab68e805950"
+          "webpSha256": "e964f28c92e6bce698a69e2dae32cd6d13410029dbbef1314675e4122387cd42"
         },
         "gold": {
           "file": "assets/shogi/sides/black/gold.webp",
-          "webpSha256": "f7d95bf581938614ebd65eb80424c355e072b2e55e130c365b12005b20c30055"
+          "webpSha256": "bc5d8768780313cc785e762be1ca395ec01cd5de959073bb03a06f9ca0df4122"
         },
         "bishop": {
           "file": "assets/shogi/sides/black/bishop.webp",
-          "webpSha256": "bc411a4dfe41a9b8001c6253bb6ed479888935420365725a70f1e8ac8dd66ce7"
+          "webpSha256": "c99eb27e9d0a10acc18abc9ca886732e96a23fe3147067a73944235aa5dcc95d"
         },
         "promoted-bishop": {
           "file": "assets/shogi/sides/black/promoted-bishop.webp",
-          "webpSha256": "b84bd1c2d9285d7bbf586044a69d2088cd184e2c127580575fc1822039c8bec7"
+          "webpSha256": "40271f0d879a5ed3efc24b702eeede4a39035fea058caac7c9e891e968bc5e89"
         },
         "rook": {
           "file": "assets/shogi/sides/black/rook.webp",
-          "webpSha256": "8800da1b6e35604d6991763f9f883f0bf15ee0fda4da7ec78d8f4af0a3fd9ad2"
+          "webpSha256": "6d8d6abb01574054fceaddd3cc1bf8ee17ed9a8617fc6c259f0600ef9fa83692"
         },
         "promoted-rook": {
           "file": "assets/shogi/sides/black/promoted-rook.webp",
-          "webpSha256": "668e73447f650225209c7f48051e9916fa6ae25d17b63aee11ed913a4ab8e78e"
+          "webpSha256": "638f8ba36c98273ff51756f62ea2dcfdc1ae14a63010ed165d73c3aefe3ec502"
         },
         "king": {
           "file": "assets/shogi/sides/black/king.webp",
-          "webpSha256": "cd304abf9ff1b90bc07c8a5d789324de72ceef43cd521ba88d2dac235fed5e5e"
+          "webpSha256": "7e592a06408064f529a425717dbc1703b460ba1ac38bb134bb1e03508fc3010e"
         },
         "king-opponent": {
           "file": "assets/shogi/sides/black/king-opponent.webp",
-          "webpSha256": "b685c94112bba68b6e1ece60ed60d61d58cd8d235ba0363ab34fbe0d46f28f48"
+          "webpSha256": "dea96e8b365e4032e92fcce96b10249a3034d6bc07a88dd92c29fb96b818a971"
         }
       }
     },
@@ -621,6 +665,959 @@
           "file": "assets/shogi/sides/white/king-opponent.webp",
           "webpSha256": "dff6b1ee308240f21d7da4ccbd29d1861f31a0d6b3c8b9e6c06ae9cc3cea3a00"
         }
+      }
+    }
+  },
+  "plainPieces": {
+    "pawn": {
+      "width": 150,
+      "height": 165,
+      "materialInputs": {
+        "diffuse": {
+          "entry": "o_my_shogi_koma_d.dds",
+          "sha256": "61e524dea59498f4fb358479d9681a886280695686d430f23aed24a336de27e6"
+        },
+        "normal": {
+          "entry": "o_my_shogi_koma_n.dds",
+          "sha256": "e465ffcd9a528ad02622bb0465a673fcf729dfd5ee6aec89d8a47cda7ec54b3f"
+        },
+        "specular": {
+          "entry": "o_my_shogi_koma_s.dds",
+          "sha256": "eff80947b7779bec95ca19965098e4c9e1dd99ca7389bdd962157fd156ddc366"
+        }
+      },
+      "sourceModelSha256": "e8d9fb1437ffae2ecc2e045674714b032ec36ebb4f52bd1f5dbe49bdecf72403",
+      "file": "assets/shogi/artwork/kenzan/plain/pawn.webp",
+      "webpSha256": "5cf409331d55d1e3a95ef3590f764f39bf89c6a784411d00dc73021cc6cd89d9"
+    },
+    "promoted-pawn": {
+      "width": 150,
+      "height": 165,
+      "materialInputs": {
+        "diffuse": {
+          "entry": "o_my_shogi_koma_d.dds",
+          "sha256": "61e524dea59498f4fb358479d9681a886280695686d430f23aed24a336de27e6"
+        },
+        "normal": {
+          "entry": "o_my_shogi_koma_n.dds",
+          "sha256": "e465ffcd9a528ad02622bb0465a673fcf729dfd5ee6aec89d8a47cda7ec54b3f"
+        },
+        "specular": {
+          "entry": "o_my_shogi_koma_s.dds",
+          "sha256": "eff80947b7779bec95ca19965098e4c9e1dd99ca7389bdd962157fd156ddc366"
+        }
+      },
+      "sourceModelSha256": "e8d9fb1437ffae2ecc2e045674714b032ec36ebb4f52bd1f5dbe49bdecf72403",
+      "file": "assets/shogi/artwork/kenzan/plain/promoted-pawn.webp",
+      "webpSha256": "6566552ff6775c51177ccc8e7e45d5cabb8bf2bfe7e75ad2272eb0c44300ab4b"
+    },
+    "lance": {
+      "width": 150,
+      "height": 165,
+      "materialInputs": {
+        "diffuse": {
+          "entry": "o_my_shogi_koma_d.dds",
+          "sha256": "61e524dea59498f4fb358479d9681a886280695686d430f23aed24a336de27e6"
+        },
+        "normal": {
+          "entry": "o_my_shogi_koma_n.dds",
+          "sha256": "e465ffcd9a528ad02622bb0465a673fcf729dfd5ee6aec89d8a47cda7ec54b3f"
+        },
+        "specular": {
+          "entry": "o_my_shogi_koma_s.dds",
+          "sha256": "eff80947b7779bec95ca19965098e4c9e1dd99ca7389bdd962157fd156ddc366"
+        }
+      },
+      "sourceModelSha256": "4abcbf2b9cc86cb0eded2540c8725383957d057c9a7cb1be70b9d0f8345d9536",
+      "file": "assets/shogi/artwork/kenzan/plain/lance.webp",
+      "webpSha256": "96165be502e48f100a1308faefe73640016c2f5ee35502815cbda54eb3a477a9"
+    },
+    "promoted-lance": {
+      "width": 150,
+      "height": 165,
+      "materialInputs": {
+        "diffuse": {
+          "entry": "o_my_shogi_koma_d.dds",
+          "sha256": "61e524dea59498f4fb358479d9681a886280695686d430f23aed24a336de27e6"
+        },
+        "normal": {
+          "entry": "o_my_shogi_koma_n.dds",
+          "sha256": "e465ffcd9a528ad02622bb0465a673fcf729dfd5ee6aec89d8a47cda7ec54b3f"
+        },
+        "specular": {
+          "entry": "o_my_shogi_koma_s.dds",
+          "sha256": "eff80947b7779bec95ca19965098e4c9e1dd99ca7389bdd962157fd156ddc366"
+        }
+      },
+      "sourceModelSha256": "4abcbf2b9cc86cb0eded2540c8725383957d057c9a7cb1be70b9d0f8345d9536",
+      "file": "assets/shogi/artwork/kenzan/plain/promoted-lance.webp",
+      "webpSha256": "391137b31b897c229d466c5417b5e5ea061c155408595f9f16e5a287fa1af110"
+    },
+    "knight": {
+      "width": 150,
+      "height": 165,
+      "materialInputs": {
+        "diffuse": {
+          "entry": "o_my_shogi_koma_d.dds",
+          "sha256": "61e524dea59498f4fb358479d9681a886280695686d430f23aed24a336de27e6"
+        },
+        "normal": {
+          "entry": "o_my_shogi_koma_n.dds",
+          "sha256": "e465ffcd9a528ad02622bb0465a673fcf729dfd5ee6aec89d8a47cda7ec54b3f"
+        },
+        "specular": {
+          "entry": "o_my_shogi_koma_s.dds",
+          "sha256": "eff80947b7779bec95ca19965098e4c9e1dd99ca7389bdd962157fd156ddc366"
+        }
+      },
+      "sourceModelSha256": "1bc4471abfbe57ec6ce85e73727f7f14c694f4541a00dcd7d45c189783c1b33f",
+      "file": "assets/shogi/artwork/kenzan/plain/knight.webp",
+      "webpSha256": "ea6f31368468e3a6c6dfbceb92151b1d4b00f0ce7cb648e808d887b131989959"
+    },
+    "promoted-knight": {
+      "width": 150,
+      "height": 165,
+      "materialInputs": {
+        "diffuse": {
+          "entry": "o_my_shogi_koma_d.dds",
+          "sha256": "61e524dea59498f4fb358479d9681a886280695686d430f23aed24a336de27e6"
+        },
+        "normal": {
+          "entry": "o_my_shogi_koma_n.dds",
+          "sha256": "e465ffcd9a528ad02622bb0465a673fcf729dfd5ee6aec89d8a47cda7ec54b3f"
+        },
+        "specular": {
+          "entry": "o_my_shogi_koma_s.dds",
+          "sha256": "eff80947b7779bec95ca19965098e4c9e1dd99ca7389bdd962157fd156ddc366"
+        }
+      },
+      "sourceModelSha256": "1bc4471abfbe57ec6ce85e73727f7f14c694f4541a00dcd7d45c189783c1b33f",
+      "file": "assets/shogi/artwork/kenzan/plain/promoted-knight.webp",
+      "webpSha256": "3d835679af9f4022b5650e436c1d9cd1dd25b51615a1a14930b5480c9d6d8ec8"
+    },
+    "silver": {
+      "width": 150,
+      "height": 165,
+      "materialInputs": {
+        "diffuse": {
+          "entry": "o_my_shogi_koma_d.dds",
+          "sha256": "61e524dea59498f4fb358479d9681a886280695686d430f23aed24a336de27e6"
+        },
+        "normal": {
+          "entry": "o_my_shogi_koma_n.dds",
+          "sha256": "e465ffcd9a528ad02622bb0465a673fcf729dfd5ee6aec89d8a47cda7ec54b3f"
+        },
+        "specular": {
+          "entry": "o_my_shogi_koma_s.dds",
+          "sha256": "eff80947b7779bec95ca19965098e4c9e1dd99ca7389bdd962157fd156ddc366"
+        }
+      },
+      "sourceModelSha256": "b2fcd9fc79a230e6bfea9f67d16d78d05cedfa9ba7a0049dcfb67c25b5b97334",
+      "file": "assets/shogi/artwork/kenzan/plain/silver.webp",
+      "webpSha256": "89ce783728d8f2b10526e8325018c6a7ae9d809ef4fc8f959bb0e27add7bb3f6"
+    },
+    "promoted-silver": {
+      "width": 150,
+      "height": 165,
+      "materialInputs": {
+        "diffuse": {
+          "entry": "o_my_shogi_koma_d.dds",
+          "sha256": "61e524dea59498f4fb358479d9681a886280695686d430f23aed24a336de27e6"
+        },
+        "normal": {
+          "entry": "o_my_shogi_koma_n.dds",
+          "sha256": "e465ffcd9a528ad02622bb0465a673fcf729dfd5ee6aec89d8a47cda7ec54b3f"
+        },
+        "specular": {
+          "entry": "o_my_shogi_koma_s.dds",
+          "sha256": "eff80947b7779bec95ca19965098e4c9e1dd99ca7389bdd962157fd156ddc366"
+        }
+      },
+      "sourceModelSha256": "b2fcd9fc79a230e6bfea9f67d16d78d05cedfa9ba7a0049dcfb67c25b5b97334",
+      "file": "assets/shogi/artwork/kenzan/plain/promoted-silver.webp",
+      "webpSha256": "fd54458a1390bea36da8003401519677332a03a8170300f04ed9e23fbf2b5d72"
+    },
+    "gold": {
+      "width": 150,
+      "height": 165,
+      "materialInputs": {
+        "diffuse": {
+          "entry": "o_my_shogi_koma_d.dds",
+          "sha256": "61e524dea59498f4fb358479d9681a886280695686d430f23aed24a336de27e6"
+        },
+        "normal": {
+          "entry": "o_my_shogi_koma_n.dds",
+          "sha256": "e465ffcd9a528ad02622bb0465a673fcf729dfd5ee6aec89d8a47cda7ec54b3f"
+        },
+        "specular": {
+          "entry": "o_my_shogi_koma_s.dds",
+          "sha256": "eff80947b7779bec95ca19965098e4c9e1dd99ca7389bdd962157fd156ddc366"
+        }
+      },
+      "sourceModelSha256": "e3573e433323d88f64aac592f54a551a93d037aea7b006d4148de960efe6eafd",
+      "file": "assets/shogi/artwork/kenzan/plain/gold.webp",
+      "webpSha256": "eb110274aff4c92c9338fbcf20de290e560d7afa52cd6ea2265c166037283be0"
+    },
+    "bishop": {
+      "width": 150,
+      "height": 165,
+      "materialInputs": {
+        "diffuse": {
+          "entry": "o_my_shogi_koma_d.dds",
+          "sha256": "61e524dea59498f4fb358479d9681a886280695686d430f23aed24a336de27e6"
+        },
+        "normal": {
+          "entry": "o_my_shogi_koma_n.dds",
+          "sha256": "e465ffcd9a528ad02622bb0465a673fcf729dfd5ee6aec89d8a47cda7ec54b3f"
+        },
+        "specular": {
+          "entry": "o_my_shogi_koma_s.dds",
+          "sha256": "eff80947b7779bec95ca19965098e4c9e1dd99ca7389bdd962157fd156ddc366"
+        }
+      },
+      "sourceModelSha256": "0e7f64ae9b7470e551132d1d53df80e2fefa530e6d2e1dc4e34a2e21fee24a5a",
+      "file": "assets/shogi/artwork/kenzan/plain/bishop.webp",
+      "webpSha256": "0f87d5f01237bb6fd0cd22cdc0f2f33b1b18e58029a79705f8ddd8ac0a48c896"
+    },
+    "promoted-bishop": {
+      "width": 150,
+      "height": 165,
+      "materialInputs": {
+        "diffuse": {
+          "entry": "o_my_shogi_koma_d.dds",
+          "sha256": "61e524dea59498f4fb358479d9681a886280695686d430f23aed24a336de27e6"
+        },
+        "normal": {
+          "entry": "o_my_shogi_koma_n.dds",
+          "sha256": "e465ffcd9a528ad02622bb0465a673fcf729dfd5ee6aec89d8a47cda7ec54b3f"
+        },
+        "specular": {
+          "entry": "o_my_shogi_koma_s.dds",
+          "sha256": "eff80947b7779bec95ca19965098e4c9e1dd99ca7389bdd962157fd156ddc366"
+        }
+      },
+      "sourceModelSha256": "0e7f64ae9b7470e551132d1d53df80e2fefa530e6d2e1dc4e34a2e21fee24a5a",
+      "file": "assets/shogi/artwork/kenzan/plain/promoted-bishop.webp",
+      "webpSha256": "f3a25295ff759ff9139afa8ffe13e4c980a16c0f9e52630c9520e0c90a889d00"
+    },
+    "rook": {
+      "width": 150,
+      "height": 165,
+      "materialInputs": {
+        "diffuse": {
+          "entry": "o_my_shogi_koma_d.dds",
+          "sha256": "61e524dea59498f4fb358479d9681a886280695686d430f23aed24a336de27e6"
+        },
+        "normal": {
+          "entry": "o_my_shogi_koma_n.dds",
+          "sha256": "e465ffcd9a528ad02622bb0465a673fcf729dfd5ee6aec89d8a47cda7ec54b3f"
+        },
+        "specular": {
+          "entry": "o_my_shogi_koma_s.dds",
+          "sha256": "eff80947b7779bec95ca19965098e4c9e1dd99ca7389bdd962157fd156ddc366"
+        }
+      },
+      "sourceModelSha256": "1049d9f8da259f9596d6c420104389d8fa499a18ec9d08275a8adbab415b2bec",
+      "file": "assets/shogi/artwork/kenzan/plain/rook.webp",
+      "webpSha256": "5fc28826a5a39c0616f73937463319ac82a3fa9a8b17279a9a3b6dd5589e2ce4"
+    },
+    "promoted-rook": {
+      "width": 150,
+      "height": 165,
+      "materialInputs": {
+        "diffuse": {
+          "entry": "o_my_shogi_koma_d.dds",
+          "sha256": "61e524dea59498f4fb358479d9681a886280695686d430f23aed24a336de27e6"
+        },
+        "normal": {
+          "entry": "o_my_shogi_koma_n.dds",
+          "sha256": "e465ffcd9a528ad02622bb0465a673fcf729dfd5ee6aec89d8a47cda7ec54b3f"
+        },
+        "specular": {
+          "entry": "o_my_shogi_koma_s.dds",
+          "sha256": "eff80947b7779bec95ca19965098e4c9e1dd99ca7389bdd962157fd156ddc366"
+        }
+      },
+      "sourceModelSha256": "1049d9f8da259f9596d6c420104389d8fa499a18ec9d08275a8adbab415b2bec",
+      "file": "assets/shogi/artwork/kenzan/plain/promoted-rook.webp",
+      "webpSha256": "3868ea3351b635f83a66bad93b1ece15992552aa615143423425743ce479185a"
+    },
+    "king": {
+      "width": 150,
+      "height": 165,
+      "materialInputs": {
+        "diffuse": {
+          "entry": "o_my_shogi_koma_d.dds",
+          "sha256": "61e524dea59498f4fb358479d9681a886280695686d430f23aed24a336de27e6"
+        },
+        "normal": {
+          "entry": "o_my_shogi_koma_n.dds",
+          "sha256": "e465ffcd9a528ad02622bb0465a673fcf729dfd5ee6aec89d8a47cda7ec54b3f"
+        },
+        "specular": {
+          "entry": "o_my_shogi_koma_s.dds",
+          "sha256": "eff80947b7779bec95ca19965098e4c9e1dd99ca7389bdd962157fd156ddc366"
+        }
+      },
+      "sourceModelSha256": "75fde6bb83b0cdbf27750f33e81f48668de27954ae72ced76d9ee7af5b25c82b",
+      "file": "assets/shogi/artwork/kenzan/plain/king.webp",
+      "webpSha256": "2eddf3e1c79ec24398497695ee656e739505178e4be428ec1a1555f6809739d3"
+    },
+    "king-opponent": {
+      "width": 150,
+      "height": 165,
+      "materialInputs": {
+        "diffuse": {
+          "entry": "o_my_shogi_koma_d.dds",
+          "sha256": "61e524dea59498f4fb358479d9681a886280695686d430f23aed24a336de27e6"
+        },
+        "normal": {
+          "entry": "o_my_shogi_koma_n.dds",
+          "sha256": "e465ffcd9a528ad02622bb0465a673fcf729dfd5ee6aec89d8a47cda7ec54b3f"
+        },
+        "specular": {
+          "entry": "o_my_shogi_koma_s.dds",
+          "sha256": "eff80947b7779bec95ca19965098e4c9e1dd99ca7389bdd962157fd156ddc366"
+        }
+      },
+      "sourceModelSha256": "ecc24180bed1394dbf224a48fa30425b0db9131a8c88a99c28520a569f329018",
+      "file": "assets/shogi/artwork/kenzan/plain/king-opponent.webp",
+      "webpSha256": "fb9733deb9f68dbf3c2fdf29f4289f3b7b72b368749207bbb737e178d36fc157"
+    }
+  },
+  "awayPieces": {
+    "labeled": {
+      "pawn": {
+        "width": 150,
+        "height": 165,
+        "materialInputs": {
+          "diffuse": {
+            "entry": "o_my_shogi_koma_d.dds",
+            "sha256": "9f00a65348b71442e926cf41776511b14fe88d1b20809ea00f5b5dfd3dfdbe7d"
+          },
+          "normal": {
+            "entry": "o_my_shogi_koma_n.dds",
+            "sha256": "b2386d33038ae31305636fc241f8a3653d8bd7549e1d4149bb1794221c6fb696"
+          },
+          "specular": {
+            "entry": "o_my_shogi_koma_s.dds",
+            "sha256": "d7693ea8ef1f88233ab13d888ae89a15e2b2d227df1bf7fbbcae3e38b3623b61"
+          }
+        },
+        "sourceModelSha256": "e8d9fb1437ffae2ecc2e045674714b032ec36ebb4f52bd1f5dbe49bdecf72403",
+        "file": "assets/shogi/artwork/kenzan/away/labeled/pawn.webp",
+        "webpSha256": "eadb4150c17789cdf8c02c94bb99d9573697c40e7606978c4690dce957227520"
+      },
+      "promoted-pawn": {
+        "width": 150,
+        "height": 165,
+        "materialInputs": {
+          "diffuse": {
+            "entry": "o_my_shogi_koma_d.dds",
+            "sha256": "9f00a65348b71442e926cf41776511b14fe88d1b20809ea00f5b5dfd3dfdbe7d"
+          },
+          "normal": {
+            "entry": "o_my_shogi_koma_n.dds",
+            "sha256": "b2386d33038ae31305636fc241f8a3653d8bd7549e1d4149bb1794221c6fb696"
+          },
+          "specular": {
+            "entry": "o_my_shogi_koma_s.dds",
+            "sha256": "d7693ea8ef1f88233ab13d888ae89a15e2b2d227df1bf7fbbcae3e38b3623b61"
+          }
+        },
+        "sourceModelSha256": "e8d9fb1437ffae2ecc2e045674714b032ec36ebb4f52bd1f5dbe49bdecf72403",
+        "file": "assets/shogi/artwork/kenzan/away/labeled/promoted-pawn.webp",
+        "webpSha256": "3da5d2c15bc6380b3492a5fe09a4c77f19ec81ed38767f48c7bc6283fd4a0799"
+      },
+      "lance": {
+        "width": 150,
+        "height": 165,
+        "materialInputs": {
+          "diffuse": {
+            "entry": "o_my_shogi_koma_d.dds",
+            "sha256": "9f00a65348b71442e926cf41776511b14fe88d1b20809ea00f5b5dfd3dfdbe7d"
+          },
+          "normal": {
+            "entry": "o_my_shogi_koma_n.dds",
+            "sha256": "b2386d33038ae31305636fc241f8a3653d8bd7549e1d4149bb1794221c6fb696"
+          },
+          "specular": {
+            "entry": "o_my_shogi_koma_s.dds",
+            "sha256": "d7693ea8ef1f88233ab13d888ae89a15e2b2d227df1bf7fbbcae3e38b3623b61"
+          }
+        },
+        "sourceModelSha256": "4abcbf2b9cc86cb0eded2540c8725383957d057c9a7cb1be70b9d0f8345d9536",
+        "file": "assets/shogi/artwork/kenzan/away/labeled/lance.webp",
+        "webpSha256": "43426647956a4e12e32f91f90855ae669a6539cf67087c13688cf2aa1e93435e"
+      },
+      "promoted-lance": {
+        "width": 150,
+        "height": 165,
+        "materialInputs": {
+          "diffuse": {
+            "entry": "o_my_shogi_koma_d.dds",
+            "sha256": "9f00a65348b71442e926cf41776511b14fe88d1b20809ea00f5b5dfd3dfdbe7d"
+          },
+          "normal": {
+            "entry": "o_my_shogi_koma_n.dds",
+            "sha256": "b2386d33038ae31305636fc241f8a3653d8bd7549e1d4149bb1794221c6fb696"
+          },
+          "specular": {
+            "entry": "o_my_shogi_koma_s.dds",
+            "sha256": "d7693ea8ef1f88233ab13d888ae89a15e2b2d227df1bf7fbbcae3e38b3623b61"
+          }
+        },
+        "sourceModelSha256": "4abcbf2b9cc86cb0eded2540c8725383957d057c9a7cb1be70b9d0f8345d9536",
+        "file": "assets/shogi/artwork/kenzan/away/labeled/promoted-lance.webp",
+        "webpSha256": "da7b1e73837c6be92299d29738e9282988ca9df1b1d90b323cf2a1e190945c65"
+      },
+      "knight": {
+        "width": 150,
+        "height": 165,
+        "materialInputs": {
+          "diffuse": {
+            "entry": "o_my_shogi_koma_d.dds",
+            "sha256": "9f00a65348b71442e926cf41776511b14fe88d1b20809ea00f5b5dfd3dfdbe7d"
+          },
+          "normal": {
+            "entry": "o_my_shogi_koma_n.dds",
+            "sha256": "b2386d33038ae31305636fc241f8a3653d8bd7549e1d4149bb1794221c6fb696"
+          },
+          "specular": {
+            "entry": "o_my_shogi_koma_s.dds",
+            "sha256": "d7693ea8ef1f88233ab13d888ae89a15e2b2d227df1bf7fbbcae3e38b3623b61"
+          }
+        },
+        "sourceModelSha256": "1bc4471abfbe57ec6ce85e73727f7f14c694f4541a00dcd7d45c189783c1b33f",
+        "file": "assets/shogi/artwork/kenzan/away/labeled/knight.webp",
+        "webpSha256": "569ee73f1b8ac6cddcc42bbe28a4e1efb5e63f667658ad6ebcf5a072c34d9a57"
+      },
+      "promoted-knight": {
+        "width": 150,
+        "height": 165,
+        "materialInputs": {
+          "diffuse": {
+            "entry": "o_my_shogi_koma_d.dds",
+            "sha256": "9f00a65348b71442e926cf41776511b14fe88d1b20809ea00f5b5dfd3dfdbe7d"
+          },
+          "normal": {
+            "entry": "o_my_shogi_koma_n.dds",
+            "sha256": "b2386d33038ae31305636fc241f8a3653d8bd7549e1d4149bb1794221c6fb696"
+          },
+          "specular": {
+            "entry": "o_my_shogi_koma_s.dds",
+            "sha256": "d7693ea8ef1f88233ab13d888ae89a15e2b2d227df1bf7fbbcae3e38b3623b61"
+          }
+        },
+        "sourceModelSha256": "1bc4471abfbe57ec6ce85e73727f7f14c694f4541a00dcd7d45c189783c1b33f",
+        "file": "assets/shogi/artwork/kenzan/away/labeled/promoted-knight.webp",
+        "webpSha256": "16d66e9c1a0e15a6d978d4c561265f1baf4a4c8f9ae0b848380651fbdc6e9b23"
+      },
+      "silver": {
+        "width": 150,
+        "height": 165,
+        "materialInputs": {
+          "diffuse": {
+            "entry": "o_my_shogi_koma_d.dds",
+            "sha256": "9f00a65348b71442e926cf41776511b14fe88d1b20809ea00f5b5dfd3dfdbe7d"
+          },
+          "normal": {
+            "entry": "o_my_shogi_koma_n.dds",
+            "sha256": "b2386d33038ae31305636fc241f8a3653d8bd7549e1d4149bb1794221c6fb696"
+          },
+          "specular": {
+            "entry": "o_my_shogi_koma_s.dds",
+            "sha256": "d7693ea8ef1f88233ab13d888ae89a15e2b2d227df1bf7fbbcae3e38b3623b61"
+          }
+        },
+        "sourceModelSha256": "b2fcd9fc79a230e6bfea9f67d16d78d05cedfa9ba7a0049dcfb67c25b5b97334",
+        "file": "assets/shogi/artwork/kenzan/away/labeled/silver.webp",
+        "webpSha256": "9124ebbd940f6ea15f32bc9268afa4a2be0af070b7e91a800d3263d35726f2fb"
+      },
+      "promoted-silver": {
+        "width": 150,
+        "height": 165,
+        "materialInputs": {
+          "diffuse": {
+            "entry": "o_my_shogi_koma_d.dds",
+            "sha256": "9f00a65348b71442e926cf41776511b14fe88d1b20809ea00f5b5dfd3dfdbe7d"
+          },
+          "normal": {
+            "entry": "o_my_shogi_koma_n.dds",
+            "sha256": "b2386d33038ae31305636fc241f8a3653d8bd7549e1d4149bb1794221c6fb696"
+          },
+          "specular": {
+            "entry": "o_my_shogi_koma_s.dds",
+            "sha256": "d7693ea8ef1f88233ab13d888ae89a15e2b2d227df1bf7fbbcae3e38b3623b61"
+          }
+        },
+        "sourceModelSha256": "b2fcd9fc79a230e6bfea9f67d16d78d05cedfa9ba7a0049dcfb67c25b5b97334",
+        "file": "assets/shogi/artwork/kenzan/away/labeled/promoted-silver.webp",
+        "webpSha256": "3124013ac4c519b031a5206c445d1f36239a67928a0bd63d1c489de02cc51991"
+      },
+      "gold": {
+        "width": 150,
+        "height": 165,
+        "materialInputs": {
+          "diffuse": {
+            "entry": "o_my_shogi_koma_d.dds",
+            "sha256": "9f00a65348b71442e926cf41776511b14fe88d1b20809ea00f5b5dfd3dfdbe7d"
+          },
+          "normal": {
+            "entry": "o_my_shogi_koma_n.dds",
+            "sha256": "b2386d33038ae31305636fc241f8a3653d8bd7549e1d4149bb1794221c6fb696"
+          },
+          "specular": {
+            "entry": "o_my_shogi_koma_s.dds",
+            "sha256": "d7693ea8ef1f88233ab13d888ae89a15e2b2d227df1bf7fbbcae3e38b3623b61"
+          }
+        },
+        "sourceModelSha256": "e3573e433323d88f64aac592f54a551a93d037aea7b006d4148de960efe6eafd",
+        "file": "assets/shogi/artwork/kenzan/away/labeled/gold.webp",
+        "webpSha256": "2eda4371772f937242f733a2aba5c710e22bbb4908711a8e378668bec2837d38"
+      },
+      "bishop": {
+        "width": 150,
+        "height": 165,
+        "materialInputs": {
+          "diffuse": {
+            "entry": "o_my_shogi_koma_d.dds",
+            "sha256": "9f00a65348b71442e926cf41776511b14fe88d1b20809ea00f5b5dfd3dfdbe7d"
+          },
+          "normal": {
+            "entry": "o_my_shogi_koma_n.dds",
+            "sha256": "b2386d33038ae31305636fc241f8a3653d8bd7549e1d4149bb1794221c6fb696"
+          },
+          "specular": {
+            "entry": "o_my_shogi_koma_s.dds",
+            "sha256": "d7693ea8ef1f88233ab13d888ae89a15e2b2d227df1bf7fbbcae3e38b3623b61"
+          }
+        },
+        "sourceModelSha256": "0e7f64ae9b7470e551132d1d53df80e2fefa530e6d2e1dc4e34a2e21fee24a5a",
+        "file": "assets/shogi/artwork/kenzan/away/labeled/bishop.webp",
+        "webpSha256": "054b62621981ef6193200d30f9292840175d97f1964d22c6788cee05fe1c5d98"
+      },
+      "promoted-bishop": {
+        "width": 150,
+        "height": 165,
+        "materialInputs": {
+          "diffuse": {
+            "entry": "o_my_shogi_koma_d.dds",
+            "sha256": "9f00a65348b71442e926cf41776511b14fe88d1b20809ea00f5b5dfd3dfdbe7d"
+          },
+          "normal": {
+            "entry": "o_my_shogi_koma_n.dds",
+            "sha256": "b2386d33038ae31305636fc241f8a3653d8bd7549e1d4149bb1794221c6fb696"
+          },
+          "specular": {
+            "entry": "o_my_shogi_koma_s.dds",
+            "sha256": "d7693ea8ef1f88233ab13d888ae89a15e2b2d227df1bf7fbbcae3e38b3623b61"
+          }
+        },
+        "sourceModelSha256": "0e7f64ae9b7470e551132d1d53df80e2fefa530e6d2e1dc4e34a2e21fee24a5a",
+        "file": "assets/shogi/artwork/kenzan/away/labeled/promoted-bishop.webp",
+        "webpSha256": "80ede844bbb2b3e5b2152d35a1280c3bf62027900b621ff9ae66b7aaa47aa973"
+      },
+      "rook": {
+        "width": 150,
+        "height": 165,
+        "materialInputs": {
+          "diffuse": {
+            "entry": "o_my_shogi_koma_d.dds",
+            "sha256": "9f00a65348b71442e926cf41776511b14fe88d1b20809ea00f5b5dfd3dfdbe7d"
+          },
+          "normal": {
+            "entry": "o_my_shogi_koma_n.dds",
+            "sha256": "b2386d33038ae31305636fc241f8a3653d8bd7549e1d4149bb1794221c6fb696"
+          },
+          "specular": {
+            "entry": "o_my_shogi_koma_s.dds",
+            "sha256": "d7693ea8ef1f88233ab13d888ae89a15e2b2d227df1bf7fbbcae3e38b3623b61"
+          }
+        },
+        "sourceModelSha256": "1049d9f8da259f9596d6c420104389d8fa499a18ec9d08275a8adbab415b2bec",
+        "file": "assets/shogi/artwork/kenzan/away/labeled/rook.webp",
+        "webpSha256": "57f1ac8ce6ce31ec44324b70da76dc129f64d422dcd4f8205595989b2c5d1d3b"
+      },
+      "promoted-rook": {
+        "width": 150,
+        "height": 165,
+        "materialInputs": {
+          "diffuse": {
+            "entry": "o_my_shogi_koma_d.dds",
+            "sha256": "9f00a65348b71442e926cf41776511b14fe88d1b20809ea00f5b5dfd3dfdbe7d"
+          },
+          "normal": {
+            "entry": "o_my_shogi_koma_n.dds",
+            "sha256": "b2386d33038ae31305636fc241f8a3653d8bd7549e1d4149bb1794221c6fb696"
+          },
+          "specular": {
+            "entry": "o_my_shogi_koma_s.dds",
+            "sha256": "d7693ea8ef1f88233ab13d888ae89a15e2b2d227df1bf7fbbcae3e38b3623b61"
+          }
+        },
+        "sourceModelSha256": "1049d9f8da259f9596d6c420104389d8fa499a18ec9d08275a8adbab415b2bec",
+        "file": "assets/shogi/artwork/kenzan/away/labeled/promoted-rook.webp",
+        "webpSha256": "e38d55ffbac13f167a8085ee906c0438a3122ff4e32d68c070a091f16a5367b3"
+      },
+      "king": {
+        "width": 150,
+        "height": 165,
+        "materialInputs": {
+          "diffuse": {
+            "entry": "o_my_shogi_koma_d.dds",
+            "sha256": "9f00a65348b71442e926cf41776511b14fe88d1b20809ea00f5b5dfd3dfdbe7d"
+          },
+          "normal": {
+            "entry": "o_my_shogi_koma_n.dds",
+            "sha256": "b2386d33038ae31305636fc241f8a3653d8bd7549e1d4149bb1794221c6fb696"
+          },
+          "specular": {
+            "entry": "o_my_shogi_koma_s.dds",
+            "sha256": "d7693ea8ef1f88233ab13d888ae89a15e2b2d227df1bf7fbbcae3e38b3623b61"
+          }
+        },
+        "sourceModelSha256": "75fde6bb83b0cdbf27750f33e81f48668de27954ae72ced76d9ee7af5b25c82b",
+        "file": "assets/shogi/artwork/kenzan/away/labeled/king.webp",
+        "webpSha256": "f0966245efdb6318c9b53f7927d409e0e14ac9ab60e798888d098eba679ac2aa"
+      },
+      "king-opponent": {
+        "width": 150,
+        "height": 165,
+        "materialInputs": {
+          "diffuse": {
+            "entry": "o_my_shogi_koma_d.dds",
+            "sha256": "9f00a65348b71442e926cf41776511b14fe88d1b20809ea00f5b5dfd3dfdbe7d"
+          },
+          "normal": {
+            "entry": "o_my_shogi_koma_n.dds",
+            "sha256": "b2386d33038ae31305636fc241f8a3653d8bd7549e1d4149bb1794221c6fb696"
+          },
+          "specular": {
+            "entry": "o_my_shogi_koma_s.dds",
+            "sha256": "d7693ea8ef1f88233ab13d888ae89a15e2b2d227df1bf7fbbcae3e38b3623b61"
+          }
+        },
+        "sourceModelSha256": "ecc24180bed1394dbf224a48fa30425b0db9131a8c88a99c28520a569f329018",
+        "file": "assets/shogi/artwork/kenzan/away/labeled/king-opponent.webp",
+        "webpSha256": "6526f7a06e922b946347606c704f950f4140f7c67b4488d40e70ea35e78659ed"
+      }
+    },
+    "plain": {
+      "pawn": {
+        "width": 150,
+        "height": 165,
+        "materialInputs": {
+          "diffuse": {
+            "entry": "o_my_shogi_koma_d.dds",
+            "sha256": "61e524dea59498f4fb358479d9681a886280695686d430f23aed24a336de27e6"
+          },
+          "normal": {
+            "entry": "o_my_shogi_koma_n.dds",
+            "sha256": "e465ffcd9a528ad02622bb0465a673fcf729dfd5ee6aec89d8a47cda7ec54b3f"
+          },
+          "specular": {
+            "entry": "o_my_shogi_koma_s.dds",
+            "sha256": "eff80947b7779bec95ca19965098e4c9e1dd99ca7389bdd962157fd156ddc366"
+          }
+        },
+        "sourceModelSha256": "e8d9fb1437ffae2ecc2e045674714b032ec36ebb4f52bd1f5dbe49bdecf72403",
+        "file": "assets/shogi/artwork/kenzan/away/plain/pawn.webp",
+        "webpSha256": "73160e3d3c65dec35b6b9918552cd4e6af798a825506adb975bde95f47f55529"
+      },
+      "promoted-pawn": {
+        "width": 150,
+        "height": 165,
+        "materialInputs": {
+          "diffuse": {
+            "entry": "o_my_shogi_koma_d.dds",
+            "sha256": "61e524dea59498f4fb358479d9681a886280695686d430f23aed24a336de27e6"
+          },
+          "normal": {
+            "entry": "o_my_shogi_koma_n.dds",
+            "sha256": "e465ffcd9a528ad02622bb0465a673fcf729dfd5ee6aec89d8a47cda7ec54b3f"
+          },
+          "specular": {
+            "entry": "o_my_shogi_koma_s.dds",
+            "sha256": "eff80947b7779bec95ca19965098e4c9e1dd99ca7389bdd962157fd156ddc366"
+          }
+        },
+        "sourceModelSha256": "e8d9fb1437ffae2ecc2e045674714b032ec36ebb4f52bd1f5dbe49bdecf72403",
+        "file": "assets/shogi/artwork/kenzan/away/plain/promoted-pawn.webp",
+        "webpSha256": "7fb693d84d533b9ee2b52b724fedfebc7f36726a048928aa545cbbc1a22950fe"
+      },
+      "lance": {
+        "width": 150,
+        "height": 165,
+        "materialInputs": {
+          "diffuse": {
+            "entry": "o_my_shogi_koma_d.dds",
+            "sha256": "61e524dea59498f4fb358479d9681a886280695686d430f23aed24a336de27e6"
+          },
+          "normal": {
+            "entry": "o_my_shogi_koma_n.dds",
+            "sha256": "e465ffcd9a528ad02622bb0465a673fcf729dfd5ee6aec89d8a47cda7ec54b3f"
+          },
+          "specular": {
+            "entry": "o_my_shogi_koma_s.dds",
+            "sha256": "eff80947b7779bec95ca19965098e4c9e1dd99ca7389bdd962157fd156ddc366"
+          }
+        },
+        "sourceModelSha256": "4abcbf2b9cc86cb0eded2540c8725383957d057c9a7cb1be70b9d0f8345d9536",
+        "file": "assets/shogi/artwork/kenzan/away/plain/lance.webp",
+        "webpSha256": "2fb91c5fadffaa40758437ac61173f66872b3967c9fcb78da5b3b69880d6e902"
+      },
+      "promoted-lance": {
+        "width": 150,
+        "height": 165,
+        "materialInputs": {
+          "diffuse": {
+            "entry": "o_my_shogi_koma_d.dds",
+            "sha256": "61e524dea59498f4fb358479d9681a886280695686d430f23aed24a336de27e6"
+          },
+          "normal": {
+            "entry": "o_my_shogi_koma_n.dds",
+            "sha256": "e465ffcd9a528ad02622bb0465a673fcf729dfd5ee6aec89d8a47cda7ec54b3f"
+          },
+          "specular": {
+            "entry": "o_my_shogi_koma_s.dds",
+            "sha256": "eff80947b7779bec95ca19965098e4c9e1dd99ca7389bdd962157fd156ddc366"
+          }
+        },
+        "sourceModelSha256": "4abcbf2b9cc86cb0eded2540c8725383957d057c9a7cb1be70b9d0f8345d9536",
+        "file": "assets/shogi/artwork/kenzan/away/plain/promoted-lance.webp",
+        "webpSha256": "90d1a9bf6ceecd33da30d8d9ec97adc301004c00b8f7b6cb50dc4656396db923"
+      },
+      "knight": {
+        "width": 150,
+        "height": 165,
+        "materialInputs": {
+          "diffuse": {
+            "entry": "o_my_shogi_koma_d.dds",
+            "sha256": "61e524dea59498f4fb358479d9681a886280695686d430f23aed24a336de27e6"
+          },
+          "normal": {
+            "entry": "o_my_shogi_koma_n.dds",
+            "sha256": "e465ffcd9a528ad02622bb0465a673fcf729dfd5ee6aec89d8a47cda7ec54b3f"
+          },
+          "specular": {
+            "entry": "o_my_shogi_koma_s.dds",
+            "sha256": "eff80947b7779bec95ca19965098e4c9e1dd99ca7389bdd962157fd156ddc366"
+          }
+        },
+        "sourceModelSha256": "1bc4471abfbe57ec6ce85e73727f7f14c694f4541a00dcd7d45c189783c1b33f",
+        "file": "assets/shogi/artwork/kenzan/away/plain/knight.webp",
+        "webpSha256": "3fad77fdc0d184605128e8010a3f29db6a22b0f29a15feef0cacca6929d9f5d7"
+      },
+      "promoted-knight": {
+        "width": 150,
+        "height": 165,
+        "materialInputs": {
+          "diffuse": {
+            "entry": "o_my_shogi_koma_d.dds",
+            "sha256": "61e524dea59498f4fb358479d9681a886280695686d430f23aed24a336de27e6"
+          },
+          "normal": {
+            "entry": "o_my_shogi_koma_n.dds",
+            "sha256": "e465ffcd9a528ad02622bb0465a673fcf729dfd5ee6aec89d8a47cda7ec54b3f"
+          },
+          "specular": {
+            "entry": "o_my_shogi_koma_s.dds",
+            "sha256": "eff80947b7779bec95ca19965098e4c9e1dd99ca7389bdd962157fd156ddc366"
+          }
+        },
+        "sourceModelSha256": "1bc4471abfbe57ec6ce85e73727f7f14c694f4541a00dcd7d45c189783c1b33f",
+        "file": "assets/shogi/artwork/kenzan/away/plain/promoted-knight.webp",
+        "webpSha256": "26f07bb7732e6ca7a07acd22410ea91de624fc7d314de0d809e33b858f7010d3"
+      },
+      "silver": {
+        "width": 150,
+        "height": 165,
+        "materialInputs": {
+          "diffuse": {
+            "entry": "o_my_shogi_koma_d.dds",
+            "sha256": "61e524dea59498f4fb358479d9681a886280695686d430f23aed24a336de27e6"
+          },
+          "normal": {
+            "entry": "o_my_shogi_koma_n.dds",
+            "sha256": "e465ffcd9a528ad02622bb0465a673fcf729dfd5ee6aec89d8a47cda7ec54b3f"
+          },
+          "specular": {
+            "entry": "o_my_shogi_koma_s.dds",
+            "sha256": "eff80947b7779bec95ca19965098e4c9e1dd99ca7389bdd962157fd156ddc366"
+          }
+        },
+        "sourceModelSha256": "b2fcd9fc79a230e6bfea9f67d16d78d05cedfa9ba7a0049dcfb67c25b5b97334",
+        "file": "assets/shogi/artwork/kenzan/away/plain/silver.webp",
+        "webpSha256": "2344f535ab46ad1e8ce887c423d155878eb4f53ab3bedb01a9bf5ff7e0975339"
+      },
+      "promoted-silver": {
+        "width": 150,
+        "height": 165,
+        "materialInputs": {
+          "diffuse": {
+            "entry": "o_my_shogi_koma_d.dds",
+            "sha256": "61e524dea59498f4fb358479d9681a886280695686d430f23aed24a336de27e6"
+          },
+          "normal": {
+            "entry": "o_my_shogi_koma_n.dds",
+            "sha256": "e465ffcd9a528ad02622bb0465a673fcf729dfd5ee6aec89d8a47cda7ec54b3f"
+          },
+          "specular": {
+            "entry": "o_my_shogi_koma_s.dds",
+            "sha256": "eff80947b7779bec95ca19965098e4c9e1dd99ca7389bdd962157fd156ddc366"
+          }
+        },
+        "sourceModelSha256": "b2fcd9fc79a230e6bfea9f67d16d78d05cedfa9ba7a0049dcfb67c25b5b97334",
+        "file": "assets/shogi/artwork/kenzan/away/plain/promoted-silver.webp",
+        "webpSha256": "7676ca8ad3b5746a3082f10246e8ace77ab7afa73eddacb26061e008345a9b1d"
+      },
+      "gold": {
+        "width": 150,
+        "height": 165,
+        "materialInputs": {
+          "diffuse": {
+            "entry": "o_my_shogi_koma_d.dds",
+            "sha256": "61e524dea59498f4fb358479d9681a886280695686d430f23aed24a336de27e6"
+          },
+          "normal": {
+            "entry": "o_my_shogi_koma_n.dds",
+            "sha256": "e465ffcd9a528ad02622bb0465a673fcf729dfd5ee6aec89d8a47cda7ec54b3f"
+          },
+          "specular": {
+            "entry": "o_my_shogi_koma_s.dds",
+            "sha256": "eff80947b7779bec95ca19965098e4c9e1dd99ca7389bdd962157fd156ddc366"
+          }
+        },
+        "sourceModelSha256": "e3573e433323d88f64aac592f54a551a93d037aea7b006d4148de960efe6eafd",
+        "file": "assets/shogi/artwork/kenzan/away/plain/gold.webp",
+        "webpSha256": "818feeb3e17fec601d6d82e0cb2cf024b4dcbedcf07cd54a55f7ad1181ed1b3b"
+      },
+      "bishop": {
+        "width": 150,
+        "height": 165,
+        "materialInputs": {
+          "diffuse": {
+            "entry": "o_my_shogi_koma_d.dds",
+            "sha256": "61e524dea59498f4fb358479d9681a886280695686d430f23aed24a336de27e6"
+          },
+          "normal": {
+            "entry": "o_my_shogi_koma_n.dds",
+            "sha256": "e465ffcd9a528ad02622bb0465a673fcf729dfd5ee6aec89d8a47cda7ec54b3f"
+          },
+          "specular": {
+            "entry": "o_my_shogi_koma_s.dds",
+            "sha256": "eff80947b7779bec95ca19965098e4c9e1dd99ca7389bdd962157fd156ddc366"
+          }
+        },
+        "sourceModelSha256": "0e7f64ae9b7470e551132d1d53df80e2fefa530e6d2e1dc4e34a2e21fee24a5a",
+        "file": "assets/shogi/artwork/kenzan/away/plain/bishop.webp",
+        "webpSha256": "61e6a95881dc9a97c5e551a82b18ea4ea4179c0768fd47ec873b8d9fa5180b64"
+      },
+      "promoted-bishop": {
+        "width": 150,
+        "height": 165,
+        "materialInputs": {
+          "diffuse": {
+            "entry": "o_my_shogi_koma_d.dds",
+            "sha256": "61e524dea59498f4fb358479d9681a886280695686d430f23aed24a336de27e6"
+          },
+          "normal": {
+            "entry": "o_my_shogi_koma_n.dds",
+            "sha256": "e465ffcd9a528ad02622bb0465a673fcf729dfd5ee6aec89d8a47cda7ec54b3f"
+          },
+          "specular": {
+            "entry": "o_my_shogi_koma_s.dds",
+            "sha256": "eff80947b7779bec95ca19965098e4c9e1dd99ca7389bdd962157fd156ddc366"
+          }
+        },
+        "sourceModelSha256": "0e7f64ae9b7470e551132d1d53df80e2fefa530e6d2e1dc4e34a2e21fee24a5a",
+        "file": "assets/shogi/artwork/kenzan/away/plain/promoted-bishop.webp",
+        "webpSha256": "7c033a13a3adc3646bf1092574355659840152b52f5c106148517f7bbb84a313"
+      },
+      "rook": {
+        "width": 150,
+        "height": 165,
+        "materialInputs": {
+          "diffuse": {
+            "entry": "o_my_shogi_koma_d.dds",
+            "sha256": "61e524dea59498f4fb358479d9681a886280695686d430f23aed24a336de27e6"
+          },
+          "normal": {
+            "entry": "o_my_shogi_koma_n.dds",
+            "sha256": "e465ffcd9a528ad02622bb0465a673fcf729dfd5ee6aec89d8a47cda7ec54b3f"
+          },
+          "specular": {
+            "entry": "o_my_shogi_koma_s.dds",
+            "sha256": "eff80947b7779bec95ca19965098e4c9e1dd99ca7389bdd962157fd156ddc366"
+          }
+        },
+        "sourceModelSha256": "1049d9f8da259f9596d6c420104389d8fa499a18ec9d08275a8adbab415b2bec",
+        "file": "assets/shogi/artwork/kenzan/away/plain/rook.webp",
+        "webpSha256": "ded00d9c4db4d4a80b60a809f7ff934445f233964f46e87a4b405fb2b3d459eb"
+      },
+      "promoted-rook": {
+        "width": 150,
+        "height": 165,
+        "materialInputs": {
+          "diffuse": {
+            "entry": "o_my_shogi_koma_d.dds",
+            "sha256": "61e524dea59498f4fb358479d9681a886280695686d430f23aed24a336de27e6"
+          },
+          "normal": {
+            "entry": "o_my_shogi_koma_n.dds",
+            "sha256": "e465ffcd9a528ad02622bb0465a673fcf729dfd5ee6aec89d8a47cda7ec54b3f"
+          },
+          "specular": {
+            "entry": "o_my_shogi_koma_s.dds",
+            "sha256": "eff80947b7779bec95ca19965098e4c9e1dd99ca7389bdd962157fd156ddc366"
+          }
+        },
+        "sourceModelSha256": "1049d9f8da259f9596d6c420104389d8fa499a18ec9d08275a8adbab415b2bec",
+        "file": "assets/shogi/artwork/kenzan/away/plain/promoted-rook.webp",
+        "webpSha256": "c4b7903e533cc6809d0dda2a612a14c8fd92499ff28e95991b8cde8b858342ad"
+      },
+      "king": {
+        "width": 150,
+        "height": 165,
+        "materialInputs": {
+          "diffuse": {
+            "entry": "o_my_shogi_koma_d.dds",
+            "sha256": "61e524dea59498f4fb358479d9681a886280695686d430f23aed24a336de27e6"
+          },
+          "normal": {
+            "entry": "o_my_shogi_koma_n.dds",
+            "sha256": "e465ffcd9a528ad02622bb0465a673fcf729dfd5ee6aec89d8a47cda7ec54b3f"
+          },
+          "specular": {
+            "entry": "o_my_shogi_koma_s.dds",
+            "sha256": "eff80947b7779bec95ca19965098e4c9e1dd99ca7389bdd962157fd156ddc366"
+          }
+        },
+        "sourceModelSha256": "75fde6bb83b0cdbf27750f33e81f48668de27954ae72ced76d9ee7af5b25c82b",
+        "file": "assets/shogi/artwork/kenzan/away/plain/king.webp",
+        "webpSha256": "d63064b14c06696472df90939c9ca219556f8e367e5085f8fa45d57a86e9a271"
+      },
+      "king-opponent": {
+        "width": 150,
+        "height": 165,
+        "materialInputs": {
+          "diffuse": {
+            "entry": "o_my_shogi_koma_d.dds",
+            "sha256": "61e524dea59498f4fb358479d9681a886280695686d430f23aed24a336de27e6"
+          },
+          "normal": {
+            "entry": "o_my_shogi_koma_n.dds",
+            "sha256": "e465ffcd9a528ad02622bb0465a673fcf729dfd5ee6aec89d8a47cda7ec54b3f"
+          },
+          "specular": {
+            "entry": "o_my_shogi_koma_s.dds",
+            "sha256": "eff80947b7779bec95ca19965098e4c9e1dd99ca7389bdd962157fd156ddc366"
+          }
+        },
+        "sourceModelSha256": "ecc24180bed1394dbf224a48fa30425b0db9131a8c88a99c28520a569f329018",
+        "file": "assets/shogi/artwork/kenzan/away/plain/king-opponent.webp",
+        "webpSha256": "1ced4e9c66478afaa012de19fb2cd6588871ff1800dd2331292a161e840980ab"
       }
     }
   }

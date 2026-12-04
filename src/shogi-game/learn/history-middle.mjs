@@ -38,7 +38,7 @@ export const middleHistoricalLessons = [
       learnerSide: 'w',
       setup: '7g7f 8c8d 7i6h 3c3d 6h7g 7a6b 2g2f 3a4b 2f2e 4b3c 3i4h 4a3b 3g3f 7c7d 5g5f 5a4a 4i5h 6a5b 6i7h 2b3a 5i6i 4c4d 4g4f 5b4c 2i3g 8d8e 7g6f 6b7c 4h4g 7c6d 4f4e 4d4e 3g4e 3c4d 4g4f 3a2b 2e2d 2c2d 2h2d P*2c 2d2i 4c5d 2i4i 8b4b 6f5g 8a7c 3f3e 7c6e 5g6h 4d4e 8h2b+ 3b2b 4f4e 5d4e P*4c 4b4c B*6f',
       sources: [
-        { title: 'Official annotated game record', url: 'http://live.shogi.or.jp/kisei/kifu/91/kisei202006280101.html' },
+        { title: 'Official annotated game record · 第91期ヒューリック杯棋聖戦五番勝負 第2局 · 主催：産経新聞社、日本将棋連盟', url: 'http://live.shogi.or.jp/kisei/kifu/91/kisei202006280101.html' },
         { title: 'Tournament diagram after the silver drop', url: 'https://kifulog.shogi.or.jp/kisei/2020/06/post-8d42.html' },
         { title: 'Player interviews and result', url: 'https://kifulog.shogi.or.jp/kisei/91_02/' },
       ],
@@ -82,7 +82,6 @@ export const middleHistoricalLessons = [
     historical: {
       players: 'Tomoka Nishiyama vs. Sae Ito', event: '49th Women’s Meijin title match, game 2 · January 22, 2023',
       learnerSide: 'b',
-      setup: '2h7h 8c8d 7g7f 8d8e 8h7g 3c3d 6g6f 5a4b 5i4h 7a6b 7i6h 4b3b 1g1f 1c1d 6i5h 2b3c 3i3h 3b2b 6h6g 3a3b 3g3f 2c2d 2i3g 3b2c 2g2f 4a3b 6g5f 1a1b 4g4f 2b1a 3h4g 5c5d 4i3h 5d5e 5f6g 6a5a 7h7i 5a4a',
       sources: [
         { title: 'Official annotated game record', url: 'http://live.shogi.or.jp/joryumeijin/kifu/49/joryumeijin202301220101.html' },
         { title: 'Tournament diagrams before and after the rook switch', url: 'https://kifulog.shogi.or.jp/joryumeijin/2023/01/post-6e1f.html' },

@@ -16,7 +16,9 @@ const cardCopy = {
 };
 
 /** CSS-pixel sizing for the text in the peek. The board owns the available room. */
-export function fitPhoneCard(room, wanted, { normal, tight, line, safe, answerHeight = 0 }) {
+// A short peek favors a new reply over the task unless `keepTask` says the task holds the
+// instruction to act on; then the task keeps a line and the reply waits for Read all.
+export function fitPhoneCard(room, wanted, { normal, tight, line, safe, answerHeight = 0, keepTask = false }) {
   const height = ({ handle, controls, gap, padding }, task, response) =>
     handle + Math.max(controls, answerHeight) + padding + safe + (task + response) * line +
       gap * (Number(task > 0) + Number(response > 0));
@@ -27,8 +29,9 @@ export function fitPhoneCard(room, wanted, { normal, tight, line, safe, answerHe
     while (task > minimum && height(metrics, task, response) > room) task--;
     return { task, response, height: height(metrics, task, response) };
   };
-  const withReply = fit(height(metrics, wanted, 2) <= room ? 2 : 1, 0);
+  const reply = fit(height(metrics, wanted, 2) <= room ? 2 : 1, keepTask ? 1 : 0);
   const withoutReply = fit(0, 1);
+  const withReply = keepTask && reply.height > room ? withoutReply : reply;
   // Both variants allocate the same space before the action row. A new
   // response may use a line of copy, without shifting the controls.
   const envelope = Math.min(room, Math.max(withReply.height, withoutReply.height));
@@ -101,6 +104,7 @@ export function mountShogiPhoneCard(root, {
   tasks = [], taskIdentity, responseText = () => '', actions = () => [], choices = () => [], choiceLabel, progress,
   // Lessons raise a clipped instruction automatically; game status lines only show Read all.
   autoRead = () => false,
+  keepTask = () => false,
 }, signal) {
   const { ownerDocument: document } = root;
   const window = document.defaultView;
@@ -108,6 +112,8 @@ export function mountShogiPhoneCard(root, {
   const listen = { signal: lifetime.signal };
   const slot = phoneNode(document, 'div', 'slot');
   const scrim = phoneNode(document, 'div', 'scrim');
+  // The track holds the card at the slot's bottom edge and clips it there (phone-card.css).
+  const track = phoneNode(document, 'div', 'track');
   const card = phoneNode(document, 'section');
   const head = phoneNode(document, 'div', 'head');
   const handleRow = phoneNode(document, 'div', 'handle-row');
@@ -166,7 +172,8 @@ export function mountShogiPhoneCard(root, {
   handleRow.append(handle, readAll);
   head.append(handleRow, peek);
   card.append(head, body);
-  slot.append(scrim, card, measure);
+  track.append(card);
+  slot.append(scrim, track, measure);
   workspace.append(slot);
 
   let disconnectProgress;
@@ -475,7 +482,8 @@ export function mountShogiPhoneCard(root, {
     } else {
       answerHeight = 0;
     }
-    const key = [room, width, height, safe, answerHeight].join();
+    const keep = keepTask();
+    const key = [room, width, height, safe, answerHeight, keep].join();
     if (!width || !height) return;
     const refit = key !== fitKey;
     if (refit) {
@@ -488,13 +496,14 @@ export function mountShogiPhoneCard(root, {
       const normal = metrics('normal');
       const tight = metrics('tight');
       const wanted = measureTaskLines(slot, tasks, textWidth, line);
-      fitting = fitPhoneCard(room, wanted, { normal, tight, line, safe, answerHeight });
+      fitting = fitPhoneCard(room, wanted, { normal, tight, line, safe, answerHeight, keepTask: keep });
       const full = Math.max(height, room);
       geometry = { room, height, full, line, safe, metrics: fitting.compact ? tight : normal };
       measure.style.inlineSize = textWidth + 'px';
       slot.removeAttribute('data-settling');
       card.toggleAttribute('data-compact', fitting.compact);
-      card.style.setProperty('--shogi-phone-card-height', full + 'px');
+      // The card inherits its height from the track, which sizes itself by the same value.
+      track.style.setProperty('--shogi-phone-card-height', full + 'px');
       card.style.setProperty('--shogi-phone-card-peek', fitting.peek + 'px');
       if (answerHeight) card.style.setProperty('--shogi-phone-card-controls', answerHeight + 'px');
       else card.style.removeProperty('--shogi-phone-card-controls');
@@ -513,6 +522,7 @@ export function mountShogiPhoneCard(root, {
     card.style.setProperty('--shogi-phone-card-task-lines', sizes.task);
     card.style.setProperty('--shogi-phone-card-response-lines', sizes.response);
     previewTask.toggleAttribute('data-omitted', !sizes.task);
+    previewResponse.toggleAttribute('data-omitted', !sizes.response);
   }
 
   function fitReading() {

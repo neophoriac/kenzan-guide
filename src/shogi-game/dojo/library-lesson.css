@@ -114,7 +114,7 @@
   font-weight: 650;
 }
 [data-dojo-library-lesson] :is([data-dojo-instruction], [data-dojo-feedback-panel], [data-dojo-library-done]) p { margin: 0; }
-[data-dojo-library-goal] { display: grid; gap: .2rem; }
+[data-dojo-library-goal], [data-dojo-library-plan] { display: grid; gap: .2rem; }
 [data-dojo-library-disclosures] { min-inline-size: 0; }
 [data-dojo-library-disclosures] details { padding-block-end: .45rem; border-block-start: 1px solid var(--line); }
 [data-dojo-library-disclosures] summary {

@@ -47,6 +47,8 @@ export const reviewedReplies = [
     why: 'The king takes your gold. Your silver was two rows away and could not guard the drop. Move the silver closer first and the same capture becomes illegal.' },
   { id: 'E6', prefix: '', move: '9g9f', reply: 'G*5h',
     why: 'Advancing the outside pawn left the silver guarding 5h. The gold drops beside your king with checkmate. Your king cannot capture the gold without stepping into the silver’s attack.' },
+  { id: 'E6', prefix: '', move: '6i6h', reply: '6g6h',
+    why: 'The silver steps straight forward, takes your rook and gives check. Your king can take the silver back, but the rook is gone.' },
   { id: 'E13', prefix: '', move: '9i8i', reply: 'G*8h',
     why: 'The gold drops directly in front of your king and gives checkmate. White’s silver guards the gold, and your king is still too far from the escape square on 9g.' },
   { id: 'E15', prefix: '', move: '5d7f', reply: 'G*8h',

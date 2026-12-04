@@ -1,20 +1,50 @@
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { root } = require('../paths.cjs');
 const { writeExecutableAsset } = require('../guide/script-assets.cjs');
 const { shogiBoardAsset } = require('./render.cjs');
+const { pointBoardAtLibrary, shogiLibraryAsset } = require('./library-pairing.cjs');
 const art = require('../../data/shogi/board-art.json');
+const artworkSets = require('../../data/shogi/artwork-sets.json');
 
-const shogiStyleFiles = ['src/shogi-game/game.css', 'src/shogi-game/board-layout.css',
+const shogiStyleFiles = ['src/shogi-game/game.css', 'src/shogi-game/board-layout.css', 'src/shogi-game/artwork.css',
   'src/shogi-game/about.css', 'src/shogi-game/dojo/dojo.css', 'src/shogi-game/dojo/library-home.css',
   'src/shogi-game/dojo/library-lesson.css', 'src/shogi-game/game-page.css',
   'src/shogi-game/dojo/sensei-home.css', 'src/shogi-game/dojo/board-moment.css',
   'src/shogi-game/progress-line.css', 'src/shogi-game/phone-card.css', 'src/shogi-game/task-card-extras.css'];
-const sideArt = Object.fromEntries([['b', 'black'], ['w', 'white']].map(([side, set]) =>
-  [side, Object.fromEntries(Object.entries(art.sideSets[set].pieces).map(([name, { file }]) => [name, file]))]));
-const shogiArtwork = [art.board.file, art.frame.file, ...Object.values(art.pieces).map(({ file }) => file),
-  ...Object.values(sideArt).flatMap(Object.values)];
-const shogiLibraryAsset = 'assets/shogi-library.js';
+const pieceFiles = entries => Object.fromEntries(Object.entries(entries).map(([name, { file }]) => [name, file]));
+const kenzanPieces = pieceFiles(art.pieces);
+const assetDirectory = id => `assets/shogi/artwork/${id}`;
+const faceSet = (directory, variant) => Object.fromEntries(Object.keys(kenzanPieces)
+  .map(name => [name, `${directory}/${variant}/${name}.webp`]));
+const facesIn = (directory, oriented) => ({
+  labeled: faceSet(directory, 'labeled'),
+  plain: faceSet(directory, 'plain'),
+  away: oriented ? facesIn(`${directory}/away`, false) : undefined,
+});
+const faceFiles = ({ labeled, plain, away }) =>
+  [...Object.values(labeled), ...Object.values(plain), ...(away ? faceFiles(away) : [])];
+const sides = [['b', 'black'], ['w', 'white']];
+const artwork = Object.fromEntries(artworkSets.map(({ id, paintedGrid, borderlessBoard, orientedPieces, sideFinishes }) => {
+  const directory = assetDirectory(id);
+  const board = id === 'kenzan' ? art.board.file : `${directory}/board.webp`;
+  const frame = id === 'kenzan' ? art.frame.file : `${directory}/board-frame.webp`;
+  const hand = borderlessBoard ? board : paintedGrid ? `${directory}/hand.webp` : undefined;
+  const faces = id === 'kenzan'
+    ? { labeled: kenzanPieces, plain: pieceFiles(art.plainPieces),
+        away: { labeled: pieceFiles(art.awayPieces.labeled), plain: pieceFiles(art.awayPieces.plain) } }
+    : facesIn(directory, orientedPieces);
+  const byType = facesIn(`${directory}/by-type`, Boolean(faces.away));
+  const bySide = sideFinishes ? Object.fromEntries(sides.map(([side, name]) => [side, id === 'kenzan'
+    ? { labeled: pieceFiles(art.sideSets[name].pieces), plain: faceSet(directory, `plain-sides/${name}`) }
+    : facesIn(`${directory}/sides/${name}`, orientedPieces)])) : undefined;
+  return [id, { board, frame, hand, ...faces, byType, bySide }];
+}));
+const shogiArtwork = Object.values(artwork).flatMap(set =>
+  [set.board, set.frame, ...(set.hand && set.hand !== set.board ? [set.hand] : []), ...faceFiles(set), ...faceFiles(set.byType),
+    ...Object.values(set.bySide ?? {}).flatMap(faceFiles)]);
+const shogiYakuza2Mesh = 'assets/shogi-yakuza2-3d-data.js';
 const shogiNativeClient = 'assets/shogi-native-client.js';
 const shogiNativePayload = 'assets/shogi-native-payload.js';
 const shogiLishogiAssets = ['yaneuraou.k-p.js', 'yaneuraou.k-p.wasm', 'COPYING.txt', 'PROVENANCE.md']
@@ -59,8 +89,8 @@ function writeShogiBoard() {
     ...common, entryPoints: [entry], ...options,
   }).outputFiles[0].text;
   const worker = bundle('src/shogi-game/practice-worker.mjs');
-  const pieces = Object.fromEntries(Object.entries(art.pieces).map(([name, { file }]) => [name, file]));
   if (!shogiArtwork.every(file => fs.statSync(path.join(root, file)).isFile())) throw new Error('Missing Shogi artwork');
+  if (!fs.statSync(path.join(root, shogiYakuza2Mesh), { throwIfNoEntry: false })?.isFile()) throw new Error('Missing Yakuza 2 Shogi meshes');
   if (!fs.existsSync(path.join(root, shogiNativePayload))) throw new Error('Build the original Kenzan CPU payload before the guide');
   writeWorker(petiteDirectory, 'yaneuraou.k-p', 'petite-worker.js');
   writeFairyWorker();
@@ -71,23 +101,31 @@ function writeShogiBoard() {
   }
   writeExecutableAsset(lesserpyonWorker, fs.readFileSync(path.join(__dirname, 'lesserpyon-worker.js'), 'utf8'));
   writeExecutableAsset(shogiNativeClient, bundle('src/shogi-game/native/client.mjs'));
-  const board = bundle('src/shogi-game/game.mjs', {
-    charset: 'utf8', minifySyntax: true, minifyWhitespace: true,
-    define: {
-      SHOGI_PRACTICE_WORKER: JSON.stringify(worker), SHOGI_PIECE_ART: JSON.stringify(pieces),
-      SHOGI_PIECE_SIDE_ART: JSON.stringify(sideArt),
-      SHOGI_GUIDE_VERSION: JSON.stringify(fs.readFileSync(path.join(root, 'VERSION'), 'utf8').trim()),
-    },
+  const boardDefine = {
+    SHOGI_PRACTICE_WORKER: JSON.stringify(worker), SHOGI_ARTWORK_ASSETS: JSON.stringify(artwork),
+    SHOGI_GUIDE_VERSION: JSON.stringify(fs.readFileSync(path.join(root, 'VERSION'), 'utf8').trim()),
+  };
+  const boardBundle = build => bundle('src/shogi-game/game.mjs', {
+    charset: 'utf8', minifySyntax: true, minifyWhitespace: true, define: { ...boardDefine, SHOGI_LIBRARY_BUILD: build },
   });
-  const library = esbuild.buildSync({ ...common, entryPoints: ['src/shogi-game/dojo/library-entry.mjs'],
-    minify: true, charset: 'utf8' }).outputFiles[0].text;
-  for (const [asset, source, cap] of [[shogiBoardAsset, board, 2129772], [shogiLibraryAsset, library, 600000]]) {
+  const libraryBundle = build => bundle('src/shogi-game/dojo/library-entry.mjs', {
+    minify: true, charset: 'utf8', define: { SHOGI_LIBRARY_BUILD: build },
+  });
+  // The board hands the Library its components, data and services, so a pair only works together.
+  // Both carry one ID derived from their unstamped code; the board refuses a Library with another ID.
+  const libraryBuild = JSON.stringify(crypto.createHash('sha256')
+    .update(boardBundle('undefined')).update('|').update(libraryBundle('undefined')).digest('hex').slice(0, 16));
+  const board = boardBundle(libraryBuild);
+  const library = libraryBundle(libraryBuild);
+  const pair = [[shogiBoardAsset, board, 2129772], [shogiLibraryAsset, library, 990000]];
+  // Check the whole pair first, so a failed build never leaves a new board beside an old Library.
+  for (const [asset, source, cap] of pair) {
     const size = Buffer.byteLength(source) + 1;
     if (size > cap) throw new Error(`${asset} is ${size} bytes (cap ${cap})`);
-    writeExecutableAsset(asset, source);
   }
+  for (const [asset, source] of pair) writeExecutableAsset(asset, source);
   return shogiBoardAsset;
 }
 
-module.exports = { shogiStyleFiles, shogiArtwork, shogiLibraryAsset, shogiNativeClient, shogiNativePayload, shogiLishogiAssets,
+module.exports = { pointBoardAtLibrary, shogiStyleFiles, shogiArtwork, shogiYakuza2Mesh, shogiLibraryAsset, shogiNativeClient, shogiNativePayload, shogiLishogiAssets,
   shogiPetiteAssets, shogiFairyAssets, shogiFairyPayload, shogiLesserpyonAssets, writeShogiBoard };

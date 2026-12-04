@@ -51,7 +51,8 @@
   display: grid;
   gap: .5rem;
 }
-#shogi-game [data-dojo-moment-card] button {
+/* Action buttons only: square references in the card’s text keep their inline link style. */
+#shogi-game [data-dojo-moment-card] button:where(:not([data-shogi-square-reference])) {
   display: flex;
   align-items: center;
   justify-content: center;

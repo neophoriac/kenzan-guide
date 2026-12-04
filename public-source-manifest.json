@@ -1,5 +1,5 @@
 {
-  "version": "0.3.0",
+  "version": "0.3.1",
   "scope": "readable-guide-source",
   "files": [
     {
@@ -153,9 +153,24 @@
       "sha256": "3118438a3b375acec1eec642b7b1ff4a383df84dc1ddc89aadadea23783ed456"
     },
     {
+      "file": "data/shogi/artwork-sets.json",
+      "bytes": 530,
+      "sha256": "9e3436535bd6edeee48667322ffeaa225189a4c0cebc1ed4058e8b9251e9427a"
+    },
+    {
       "file": "data/shogi/board-art.json",
-      "bytes": 27044,
-      "sha256": "ac2e2326c1e052434798954ebc5d2b7e0448cc2b1478bc328e8e88f076581dd1"
+      "bytes": 66849,
+      "sha256": "be041bc229d38d32e99472a7453fe40ea05f4d12e054a4807da7b1d635f27bb6"
+    },
+    {
+      "file": "data/shogi/piece-side-finishes.json",
+      "bytes": 129,
+      "sha256": "09ce92bf3e0fdb735ceb78267a8cc8f93b9e87d9ae5322eb170e372a820e9c59"
+    },
+    {
+      "file": "data/shogi/piece-type-palette.json",
+      "bytes": 191,
+      "sha256": "f0e3076083d4714949fe6b748174527588f25a844079224ac7969725487cc04a"
     },
     {
       "file": "data/shogi/ranked-learn-comparison.json",
@@ -164,8 +179,8 @@
     },
     {
       "file": "data/shogi/routes.json",
-      "bytes": 127311,
-      "sha256": "4a177f50ebdb49197c91099047aa6ae08a228e330e88a516220c9bb7d7ab7621"
+      "bytes": 127519,
+      "sha256": "fb063dcddce41a1996f734a33a3644b3efb85c21baaedb6a5ae0e6fd8cbb478f"
     },
     {
       "file": "data/story/save-story-windows.json",
@@ -629,8 +644,8 @@
     },
     {
       "file": "src/guide/lazy-details.cjs",
-      "bytes": 2273,
-      "sha256": "4ce929a780f77647c28c065d9c10e01bbf4e7d8a8ded74b0650b178809b77b9f"
+      "bytes": 2379,
+      "sha256": "faceb68850d8443a4a53d74694e367de941fe3496630f92a982bb2e8bd5b2af3"
     },
     {
       "file": "src/guide/native-text.cjs",
@@ -644,13 +659,13 @@
     },
     {
       "file": "src/guide/public-script-assets.cjs",
-      "bytes": 1417,
-      "sha256": "397a25b2682a7b74e9c8cc27a78b9210212605774cd3e48a2b0da7a7b54c2efd"
+      "bytes": 1523,
+      "sha256": "a1bf4f2c2d1baaa72fc5befa3cd330c1213f1a8a93950085124350460619296c"
     },
     {
       "file": "src/guide/public-source.cjs",
-      "bytes": 6330,
-      "sha256": "4ea00ce339cccbf722cdef78e0fcd5c2db40672fbcf622c946efaa52f4bcbc65"
+      "bytes": 6604,
+      "sha256": "76f43964a436e1fd70fb83a46ead223289a3e8c0884de0fb14031d3dfd9dcdfa"
     },
     {
       "file": "src/guide/render-appearance.cjs",
@@ -838,9 +853,29 @@
       "sha256": "54bdb09dab565106ddb8e4d98981d7df8f98a2cb380f379b1c7dc5fb29dfca72"
     },
     {
+      "file": "src/shogi-game/artwork-view.mjs",
+      "bytes": 6915,
+      "sha256": "758b792215f5b938a3c0c0d3111e1a48cfe35b496f5fcdb9bef880acc9a19a92"
+    },
+    {
+      "file": "src/shogi-game/artwork-window-layout.mjs",
+      "bytes": 2070,
+      "sha256": "83579d420baa7b61f226881aad925f6af1e2f78575c3807321c3d672ac5d5649"
+    },
+    {
+      "file": "src/shogi-game/artwork.css",
+      "bytes": 8232,
+      "sha256": "ed78e57c7243027a0da5ab67482edf1de390ae92d009cd1b4adf3d71919204cf"
+    },
+    {
+      "file": "src/shogi-game/artwork.mjs",
+      "bytes": 3252,
+      "sha256": "26a221fd964fb65e301c3d0522ae825273eab548150e0806373c5e2ebc8e0f44"
+    },
+    {
       "file": "src/shogi-game/board-input.mjs",
-      "bytes": 7517,
-      "sha256": "20d0adeeeb688edb8718fd08c83cdcb11188000ba44ebbd7da62254c2b140ca2"
+      "bytes": 8145,
+      "sha256": "e3c4da2209df61106c6cf83525efe6b342f573c29f9befbac50fcb922db8c410"
     },
     {
       "file": "src/shogi-game/board-layout.css",
@@ -858,19 +893,29 @@
       "sha256": "6b2bb44552c00b8555f23803c353ebb3b22581f5da660f6401051333a2c64806"
     },
     {
+      "file": "src/shogi-game/board-piece-shadows.mjs",
+      "bytes": 4007,
+      "sha256": "03c024cb9adaca50822e5e8585987761a896f1a3a09c1547d021a5999224c1d7"
+    },
+    {
       "file": "src/shogi-game/board-tools.mjs",
       "bytes": 2423,
       "sha256": "6ce608a73e11b86bb65a8d52c266d16fb54e2335f691628d1883dedc1cc07820"
     },
     {
       "file": "src/shogi-game/board-view.mjs",
-      "bytes": 27092,
-      "sha256": "c4fccb388ce58e6acda94fae520a70669dc09dacda91e3eabd2327a082a9c680"
+      "bytes": 27918,
+      "sha256": "03a7a3a6fbae147ef3b205ee05a5c8179bdd967c76434c2e45bc59375f7cbb34"
+    },
+    {
+      "file": "src/shogi-game/board-webgpu.mjs",
+      "bytes": 12191,
+      "sha256": "1b0f730853ca552c23c74afe8a4705196a9abd1f6427b4f90e67a1a626dd6ed5"
     },
     {
       "file": "src/shogi-game/build.cjs",
-      "bytes": 5861,
-      "sha256": "038d2c677086b4ea632811eec46c19d437520849a616970be8b08b60eb16e4bb"
+      "bytes": 8455,
+      "sha256": "1102b1dba180b33075ee713cf02f008132dccd3d4aaf804eb724a721dcd4d4f7"
     },
     {
       "file": "src/shogi-game/dojo/attacks.mjs",
@@ -879,8 +924,8 @@
     },
     {
       "file": "src/shogi-game/dojo/board-moment.css",
-      "bytes": 5200,
-      "sha256": "9454b432a1af0420a3e02c33773b39e87ca0dde1d96c035ea108687f2e8e02ce"
+      "bytes": 5197,
+      "sha256": "ac07c0f95673a115d6c1e4d4bcfe75ee340fb4b87cfe37f90c6962e8b6a414e0"
     },
     {
       "file": "src/shogi-game/dojo/board-moment.mjs",
@@ -909,48 +954,78 @@
     },
     {
       "file": "src/shogi-game/dojo/copy/library/castles.mjs",
-      "bytes": 92702,
-      "sha256": "4e62d9c29880c7ecce8a3a846fc6ef2f215aca0eeeaa942d44ca7cf1108786e5"
+      "bytes": 99196,
+      "sha256": "12e57421ac8a5e9ff5eee239fd10354209df3ed26c3d7518d31ecbbaa2568bea"
     },
     {
       "file": "src/shogi-game/dojo/copy/library/classics.mjs",
-      "bytes": 4588,
-      "sha256": "ead3e9d0930de84ec582f3271a475c170c89a98f1ad79f6b5ddadffe23b0d87a"
+      "bytes": 36660,
+      "sha256": "bc9326738c12a87e858b433dbfcf8008626a4891608a6bde2f1fcd398f664f99"
     },
     {
       "file": "src/shogi-game/dojo/copy/library/endgame.mjs",
-      "bytes": 54904,
-      "sha256": "ff73569fa672afa8f3846720d31e419d3bd7a16e23be68185be0c281e2ee93b0"
+      "bytes": 58142,
+      "sha256": "4e9d7c4b1f347fcbec0f47ef8722a5dc287c9353ccb89a3c4e3aa5eed856e2fd"
     },
     {
       "file": "src/shogi-game/dojo/copy/library/kenzan.mjs",
-      "bytes": 68219,
-      "sha256": "2775466d79733f684e7d7af26151cee1b86a1042e73f4681db356569e5202928"
+      "bytes": 77770,
+      "sha256": "b221fd8ac3b6a413e1fb740822a41018c64693499e7a8ff0a35a68cb077598e0"
+    },
+    {
+      "file": "src/shogi-game/dojo/copy/library/ladder-a.mjs",
+      "bytes": 73565,
+      "sha256": "67881f4bd3a2d1bb0c1272af75be168401334ef6d6e3032254b7cd9e8951470e"
+    },
+    {
+      "file": "src/shogi-game/dojo/copy/library/ladder-b.mjs",
+      "bytes": 85367,
+      "sha256": "c65f7e401157bcad6f15be36ff216749b50b6aae768e5a1618297300ade3b177"
+    },
+    {
+      "file": "src/shogi-game/dojo/copy/library/ladder-c.mjs",
+      "bytes": 84817,
+      "sha256": "bed5c5ca227e3245bde550f0e63b82757a1f0216c9a103d693e328bdf857426e"
+    },
+    {
+      "file": "src/shogi-game/dojo/copy/library/ladder-d.mjs",
+      "bytes": 67400,
+      "sha256": "41d3ce34878e85320725c6ca61eb5c41cbaca3f07388ea26debf3c20aea23643"
+    },
+    {
+      "file": "src/shogi-game/dojo/copy/library/ladder-prep.mjs",
+      "bytes": 55524,
+      "sha256": "7000c7408d691663a3201acf6428bb42148572c524cb257eaf585706b9c5b0b2"
     },
     {
       "file": "src/shogi-game/dojo/copy/library/middle.mjs",
-      "bytes": 63220,
-      "sha256": "db5a5c4afb340e3eab77d8e85a861286a00753bb150f33fd7d81c2e9fc79a37a"
+      "bytes": 71684,
+      "sha256": "e89a9fe768d54d25926ffb53bea374b3796b3d644ff8b6fa83580a4f1819312b"
     },
     {
       "file": "src/shogi-game/dojo/copy/library/openings.mjs",
-      "bytes": 95629,
-      "sha256": "edc684cf873188c1fbf2945cdb31526076c451e7d43685f598983a5098fff5bb"
+      "bytes": 107488,
+      "sha256": "3184a58b8c24d232ff4929fe10cb1091863f17823f64ad74e1088ed5b393648d"
     },
     {
       "file": "src/shogi-game/dojo/copy/library/pieces.mjs",
-      "bytes": 15901,
-      "sha256": "50d025450f7ecd1a49d34948ed474b749ac49148768b7c2b75f2ecc3edc5bf3c"
+      "bytes": 19569,
+      "sha256": "f7fac7a5741edcc55494f7e4f4910f7d497a1323bf5947a1c30c4dbb375432de"
     },
     {
       "file": "src/shogi-game/dojo/copy/library/sources.mjs",
-      "bytes": 4413,
-      "sha256": "74113293a63608f82489fdc71bbf1c9ef67a617969d6ce2892a438b06b451df6"
+      "bytes": 4811,
+      "sha256": "fa585f296fa294235672ce00ad53b2e8edcdbee0251fa2fd3943341ea6a6314a"
+    },
+    {
+      "file": "src/shogi-game/dojo/copy/library/threats.mjs",
+      "bytes": 20838,
+      "sha256": "5ca7a21a11a9f1db927046da7ec9f6f6e785cf5cd2c4e3248278c1920d9d9466"
     },
     {
       "file": "src/shogi-game/dojo/copy/library/ui.mjs",
-      "bytes": 35083,
-      "sha256": "fdf53ab1071ab34834169b89893a320670fcc3400bd7878598f0ad150b58a924"
+      "bytes": 36967,
+      "sha256": "aa7587cf8399afd0ac8166f1310720eda61c9fcdfaa04442cb1e4b36dcb80124"
     },
     {
       "file": "src/shogi-game/dojo/copy/part-1.mjs",
@@ -989,8 +1064,8 @@
     },
     {
       "file": "src/shogi-game/dojo/course-library-links.mjs",
-      "bytes": 3075,
-      "sha256": "3d32baaad888e82b114ddc4536e70d1f4a3972cc66644a71cfe709c912d9834f"
+      "bytes": 3486,
+      "sha256": "263a46e8c16e1fc7ce2a27ca5e21f72dc0bdb31a0eb4e3a7378be9b17218dfc5"
     },
     {
       "file": "src/shogi-game/dojo/course-moments.mjs",
@@ -1028,9 +1103,14 @@
       "sha256": "6fe2c8f22cfcf08567a2d2d7d73fe6e238e8236f392020a93f538677efeb6773"
     },
     {
+      "file": "src/shogi-game/dojo/data/ladder-routes.mjs",
+      "bytes": 46057,
+      "sha256": "1eef346305e64191035635ec6f2e40310a56ca7a72d44afbfbb7c0073c63ac3a"
+    },
+    {
       "file": "src/shogi-game/dojo/dojo.css",
-      "bytes": 42949,
-      "sha256": "8f5aaae7c72baf83f25c90a57d147cc46b1ea4ba0759f1b38aea26c7af732396"
+      "bytes": 43396,
+      "sha256": "d9b862c018e9aa231e498b3fcfc3e8142899f70edc59be5d79b6a8d3458abfbb"
     },
     {
       "file": "src/shogi-game/dojo/exchange.mjs",
@@ -1064,8 +1144,8 @@
     },
     {
       "file": "src/shogi-game/dojo/hint-history.mjs",
-      "bytes": 1789,
-      "sha256": "69f6d54611020817822fb6772afa27fd8663d4fbc93be2f6f5606bc162b7dcce"
+      "bytes": 1815,
+      "sha256": "94d393f2193049e5c538db75d6181a7c87e6859fa115ac19536056ede154719d"
     },
     {
       "file": "src/shogi-game/dojo/icons.mjs",
@@ -1099,68 +1179,78 @@
     },
     {
       "file": "src/shogi-game/dojo/library-browser.mjs",
-      "bytes": 14562,
-      "sha256": "53c1a0148b2a9ff185ddf11a1f94fb9591cba29939f388f5f986c317921071ad"
+      "bytes": 18417,
+      "sha256": "1a902f66eaa4ea908b8d5269f32b3010eca55fa4472216399e7b6c2e45deb6ab"
     },
     {
       "file": "src/shogi-game/dojo/library-copy.mjs",
-      "bytes": 3522,
-      "sha256": "ea326726c6d4a8ce2e5536e2f93f1ff8e058110c5440c2c2a42be53caabee801"
+      "bytes": 6735,
+      "sha256": "e2c3530720c7dc75a5669e94c3d18c8e0e2e840e831584432e11618f3ba298e6"
     },
     {
       "file": "src/shogi-game/dojo/library-entry.mjs",
-      "bytes": 2204,
-      "sha256": "e4d833d03adc5fc71bc5c230976113a422db7b303430316ff29d26c53385d6f9"
+      "bytes": 2521,
+      "sha256": "ee20e04bf9f6ef908f7f14c0a1c722dbcbd9e16cd68abd84c00f6b531c40a734"
     },
     {
       "file": "src/shogi-game/dojo/library-home.css",
-      "bytes": 8422,
-      "sha256": "a73a4f4634408a8ecccae15fdffe6411c91b551126edb518c9d8f807c960a790"
+      "bytes": 10363,
+      "sha256": "a57d99a5b69ebf308b26cd255eeb689e446ac5abcf31b2496f298baf03e9ca60"
     },
     {
       "file": "src/shogi-game/dojo/library-itinerary.mjs",
-      "bytes": 8359,
-      "sha256": "10248f89aa4041fcb80e7f59165c5f830cde50fd0a8215d332ea8883d3194dd2"
+      "bytes": 9059,
+      "sha256": "bf00669f82bbfb357820eb4c986d28ffa9a6cc5ac5819b1ac0c22f973ae8a48e"
     },
     {
       "file": "src/shogi-game/dojo/library-kenzan.mjs",
-      "bytes": 2700,
-      "sha256": "96622e45c60dae7ea9ccab8ea2fddb3d44ab2c3f738b1fdb63de5f16997e6598"
+      "bytes": 2874,
+      "sha256": "1b6b8c9dd4f6f104ce6f16434a33f53fce90cceecf39eb3b6418095f9b84c76a"
+    },
+    {
+      "file": "src/shogi-game/dojo/library-ladder.mjs",
+      "bytes": 6637,
+      "sha256": "828b4b7647ff456c021f56c8bb73d2335f7b7199e954bbcf02eb2d7889bfe8dd"
     },
     {
       "file": "src/shogi-game/dojo/library-lesson-view.mjs",
-      "bytes": 31454,
-      "sha256": "4b8d7a736517045cd3a8f21e7f338f96cd41ef79c7e48837ce783d59a2e7448f"
+      "bytes": 33523,
+      "sha256": "9ffe91fc87bcf071f3c87bb8c80c21c6e6e833b42f82c7d5f783c13ce7ac5ddf"
     },
     {
       "file": "src/shogi-game/dojo/library-lesson.css",
-      "bytes": 9241,
-      "sha256": "073ff4fc17c67d0c1e99b08ec09798a5582597c207bd3f999550f809545d7c51"
+      "bytes": 9267,
+      "sha256": "679b352fbcf04305fb7a8f0347ba310be57c8e517c2f5a2b9d8bbcd1bbcd5e87"
     },
     {
       "file": "src/shogi-game/dojo/library-lesson.mjs",
-      "bytes": 22761,
-      "sha256": "acbdbd2beda2e17d02b00ad375a2cdefe0ba556f63f3d773e08175c07881de58"
+      "bytes": 30982,
+      "sha256": "41c0589881dfe6075419d702483508452d8dcbcd106aab303762afb80e02f987"
     },
     {
       "file": "src/shogi-game/dojo/library-links.mjs",
-      "bytes": 4617,
-      "sha256": "b6b1966d9e9cc90524ec1efdc03ff3075b74fc1d2ddca315eae9d5b5169a3b81"
+      "bytes": 5728,
+      "sha256": "f8f589a6b0fdfe4c36b6e6f6e3959c53d17e3cdef772c372a9f8ee1e1d5dc232"
     },
     {
       "file": "src/shogi-game/dojo/library-loader.mjs",
-      "bytes": 925,
-      "sha256": "9244368c041c5a104bb2c463bca3bed99863238223e39971886d4b916c93adc4"
+      "bytes": 2529,
+      "sha256": "1d6f6695c617ab4f4b011b27c8885bc13cf50007f407b0d00fa3543a33af8cb4"
     },
     {
       "file": "src/shogi-game/dojo/library-manifest.mjs",
-      "bytes": 62409,
-      "sha256": "eb7edee799affb909ab18844e5676604bb59148c581f1aaea9ca35bdc2f8a77a"
+      "bytes": 79459,
+      "sha256": "bba52729e04c5a2d1dd2dbb4540035b9d4f77e131277326325dbb8f146962047"
+    },
+    {
+      "file": "src/shogi-game/dojo/library-match.mjs",
+      "bytes": 1995,
+      "sha256": "e9bd5ab21851acc06a0a72cea72a4444d1e6b6f12cec72479ab28cbd2f125bd7"
     },
     {
       "file": "src/shogi-game/dojo/library-opponents.mjs",
-      "bytes": 2814,
-      "sha256": "daa76d9600648adb5e814b31d135067dba8d02fcc7a60b6386393b8081289357"
+      "bytes": 9889,
+      "sha256": "1b26965d7f739166201f1c0341524286c0ee034f8a28faad58db3cac30675846"
     },
     {
       "file": "src/shogi-game/dojo/library-plans.mjs",
@@ -1168,14 +1258,19 @@
       "sha256": "cb0b2e250bec33426615e6e60ed677bf0aa39e0daecb1a12b6f8adc7f4d4494e"
     },
     {
+      "file": "src/shogi-game/dojo/library-row-status.mjs",
+      "bytes": 474,
+      "sha256": "3541c7dade11dde91e43b2080e6e344260db15bcf2675a5e38a3579856b113ad"
+    },
+    {
       "file": "src/shogi-game/dojo/library-session.mjs",
-      "bytes": 8921,
-      "sha256": "446bcbb425feb3fbafc13bd14317eb1ca42c4df9e6eade4996d7b46a8c9c0053"
+      "bytes": 10415,
+      "sha256": "d062fe2b07926140b627da45a279d9ce3dd3c4e5b57cb55a6383a74eb9900575"
     },
     {
       "file": "src/shogi-game/dojo/library-tactics.mjs",
-      "bytes": 4489,
-      "sha256": "18ffb30b13fd598f0bd51b71a27d3a5eff1e32561d81e2b9abc262fc5f805167"
+      "bytes": 4505,
+      "sha256": "4aa96eba8bd0f5a62b1a6a3314a66b7337e83be13a254dd9d1d5d7779ff6d017"
     },
     {
       "file": "src/shogi-game/dojo/marks.mjs",
@@ -1204,8 +1299,8 @@
     },
     {
       "file": "src/shogi-game/dojo/phone-lesson.mjs",
-      "bytes": 3584,
-      "sha256": "843f5e1d28614b90673ced4f8b5652df286f8e6675848b89fc67c33de014edbc"
+      "bytes": 4000,
+      "sha256": "7fb9f39670cf4f14f2f7a9ff482ab3b247544c5f11eaf0a92ec85caa13df25a6"
     },
     {
       "file": "src/shogi-game/dojo/placement-flow.mjs",
@@ -1214,13 +1309,13 @@
     },
     {
       "file": "src/shogi-game/dojo/progress-store.mjs",
-      "bytes": 6072,
-      "sha256": "c739237bf172260d7c1adfca0d403321829d13973280f39106bbc0e5f74edbd4"
+      "bytes": 6366,
+      "sha256": "83ee463092cbc292f6edb033fc2d8484dc45e82cccf7499b0ca2fbac97afccab"
     },
     {
       "file": "src/shogi-game/dojo/progress.mjs",
-      "bytes": 8229,
-      "sha256": "714a9852543b22da00f61dca008cfd6970fc7914e792bb11c46ecef446b81ad9"
+      "bytes": 8622,
+      "sha256": "479fdbd0e601fe9b21108c669658c41880096f0b75a55ca78e4947bec8ede69d"
     },
     {
       "file": "src/shogi-game/dojo/queues.mjs",
@@ -1269,8 +1364,8 @@
     },
     {
       "file": "src/shogi-game/dojo/workspace.mjs",
-      "bytes": 6777,
-      "sha256": "6966f15d4a8ed4526ea08066cbad2294034c7e909da00c068481201f43fae0c1"
+      "bytes": 7642,
+      "sha256": "224e129e476573cfd102bc9aa21d47981ba52e0b22a9c395d584590d334ced44"
     },
     {
       "file": "src/shogi-game/engine-names.mjs",
@@ -1299,18 +1394,23 @@
     },
     {
       "file": "src/shogi-game/game-page.css",
-      "bytes": 25585,
-      "sha256": "8cdfbb91b483be864207ab1702873ef84efbd39c608bdc995d3ad4951e529257"
+      "bytes": 25693,
+      "sha256": "8f987da5132ee131a7d98e96fd070c174e1da80aeab80fc1584e88fe1a8d5602"
     },
     {
       "file": "src/shogi-game/game.css",
-      "bytes": 29279,
-      "sha256": "6ea7015ea189790823ba2ae0fff285845e2cff9d9614e4b479d2c4a3a0018b87"
+      "bytes": 29720,
+      "sha256": "e6d31c1a5c4b1caff13cd3ce20358278712de0c78c8fbeada5a840a8c1c4f9f2"
     },
     {
       "file": "src/shogi-game/game.mjs",
-      "bytes": 41275,
-      "sha256": "5fdf757e0c73038dc30e680824691223b0020f1e922e949016bc905505b2ca52"
+      "bytes": 41348,
+      "sha256": "ad05118e86ca9e6eac8c9d6b6dcd79ec14f6df89b066d0597243454b89870f2a"
+    },
+    {
+      "file": "src/shogi-game/hand-webgpu.mjs",
+      "bytes": 5393,
+      "sha256": "62c3575d0d62b91cb1ba7a36506870a6e008f6b77e4245b48674908a3d72557d"
     },
     {
       "file": "src/shogi-game/hosting/bootstrap.js",
@@ -1364,43 +1464,43 @@
     },
     {
       "file": "src/shogi-game/learn/catalogue.mjs",
-      "bytes": 3389,
-      "sha256": "fedc2f362f07a3d59744e97f0b862fca8c6a2b44d2699944496c44d59287b57d"
+      "bytes": 3456,
+      "sha256": "484242f22e3a430721eb43411d68392dc50b3d6a54568ab6e1e4351b5fa2a4e6"
     },
     {
       "file": "src/shogi-game/learn/classic-tsume.mjs",
-      "bytes": 3521,
-      "sha256": "4039ac84a1bcca4906f08a118cbf1438a276fb59f794925ac357f78795f7887d"
+      "bytes": 28016,
+      "sha256": "7b1be4f87faef32233faf34d8b82c1bc34e40c6ba38201fc5fec9874412ee9f2"
     },
     {
       "file": "src/shogi-game/learn/climbing-silver-replies.mjs",
-      "bytes": 7364,
-      "sha256": "d4dacd6ad87cbe073bf470171632ef5cfdf37d0a7bcf7fe0779e4a0f46027880"
+      "bytes": 7407,
+      "sha256": "b0a0f3192e47c64613df8b989437aafcc3f559ee2b78859ac2016ce4acd6d5cc"
     },
     {
       "file": "src/shogi-game/learn/climbing-silver.mjs",
-      "bytes": 12292,
-      "sha256": "1ccd91c80641c2e7d6ec2424e4aca1801963d4dffc0a205b26149afe8cca18b6"
+      "bytes": 13300,
+      "sha256": "dc339dee7a9b2cc647dbd1e93496d372c501d45268ed55f012d6abc5d01fbbbf"
     },
     {
       "file": "src/shogi-game/learn/endgames-defense.mjs",
-      "bytes": 13908,
-      "sha256": "d00e971809c7cc866a21625bd3aa082ff6762b65e690455c37f75341d129abe8"
+      "bytes": 12046,
+      "sha256": "99912e96ebdf4e6891aea15b0cd94ee9aa5fb896b861f78d2515d451e97652da"
     },
     {
       "file": "src/shogi-game/learn/endgames-mating.mjs",
-      "bytes": 13813,
-      "sha256": "37fe7b24a81774c5802cb50d134d7391226148331dcf624ec9e02948a6b96740"
+      "bytes": 13814,
+      "sha256": "d858abb7630b4cea77be223fae1b37a0984dacf84a24195cfbc9abb356d4ad65"
     },
     {
       "file": "src/shogi-game/learn/endgames-tempo.mjs",
-      "bytes": 14709,
-      "sha256": "45b8a4930fd81aafb05f29495e37fa72d1bdeb27478bdf14d2328168499e8e10"
+      "bytes": 14098,
+      "sha256": "ef4285423bb86bf0c86f6bb249e2ce34fabece8147f444429c6a862543af8b38"
     },
     {
       "file": "src/shogi-game/learn/endgames.mjs",
-      "bytes": 15453,
-      "sha256": "17f56cc6edce363e709943245fdfde6cd312309f5feafdf569ee1d162f628f52"
+      "bytes": 15290,
+      "sha256": "5f4bf0d32ca7ea9b34e606c1cf705c8938956c0ab5f69667883af44e6f58dcbf"
     },
     {
       "file": "src/shogi-game/learn/formation-counterexamples.mjs",
@@ -1409,8 +1509,8 @@
     },
     {
       "file": "src/shogi-game/learn/formations-classic.mjs",
-      "bytes": 37511,
-      "sha256": "cd29b6579ca2d1c32f8240fa993d83e426195bb60946b29e5c630d4ed009061d"
+      "bytes": 38051,
+      "sha256": "236302e8220d2a632c6c0002acb96056da429c59ae431f790a4f4136bca32d36"
     },
     {
       "file": "src/shogi-game/learn/formations-extra.mjs",
@@ -1439,28 +1539,28 @@
     },
     {
       "file": "src/shogi-game/learn/history-first.mjs",
-      "bytes": 11537,
-      "sha256": "af4366b40b126623c387e366e1dc89d599bd8a0a5f5742bf0056d5ccd40be3d0"
+      "bytes": 10815,
+      "sha256": "a592dfa56f946ab5581e39cca713e7e80aedd44e06358a880156156d9a77decf"
     },
     {
       "file": "src/shogi-game/learn/history-late.mjs",
-      "bytes": 7901,
-      "sha256": "00ce0966668f60acef790491bb214e4dfd0aea393f186fc1f3c72f2fa3e6d371"
+      "bytes": 6957,
+      "sha256": "ff8db5df4c9f5e87544d20acc7deb689b5edaa5cc5a7e5a4e85a5c9980221293"
     },
     {
       "file": "src/shogi-game/learn/history-middle.mjs",
-      "bytes": 8047,
-      "sha256": "cd8781d3b16872f1fdc2a39777cddc56bf80381d80842562c22d0e898e430c6b"
+      "bytes": 7952,
+      "sha256": "d8fbd8125ac7c59071d183bb4e8a14da9e37691acdd8b37acd9c094213347a69"
     },
     {
       "file": "src/shogi-game/learn/intro-endgame.mjs",
-      "bytes": 7289,
-      "sha256": "42db8b1e964232e17d3ed3c4789378d14bea9a7eac68955d2e9ae2b951b532aa"
+      "bytes": 10196,
+      "sha256": "dc8be2643fe075bd4b598f78eee4b4995be4ccbbca33feae648d8a2a9cc56ba3"
     },
     {
       "file": "src/shogi-game/learn/intro-midgame.mjs",
-      "bytes": 8535,
-      "sha256": "1f8809b175ec821a99eea79cfeccc0b1de24d34f6b44ca2eb7129842f017fa1e"
+      "bytes": 8596,
+      "sha256": "f5dd98032dd1ab4c802d64a6e5578f7d3dad189dbbbf1d691dd5ca96b70d87b1"
     },
     {
       "file": "src/shogi-game/learn/intro-opening-formation.mjs",
@@ -1469,28 +1569,28 @@
     },
     {
       "file": "src/shogi-game/learn/intros.mjs",
-      "bytes": 1209,
-      "sha256": "876148d410782eba882d8202ff745c407cbd9d7d72cf3ace92e89d0092196116"
+      "bytes": 1277,
+      "sha256": "8d9318c02c8f8912e11d73bb3c9fe48ffb1c280c838173ab3eb14903c5de63e1"
     },
     {
       "file": "src/shogi-game/learn/middlegames-attacks.mjs",
-      "bytes": 16163,
-      "sha256": "0da72a1eb4b399db41e89715e9c0e87be69c7d28f6deac26c089e6245f89cf16"
+      "bytes": 17455,
+      "sha256": "a4224152b2fede76f5c434b3e0e6dea33e393519d60ba5a14ee417e77d7cae0c"
     },
     {
       "file": "src/shogi-game/learn/middlegames-defense.mjs",
-      "bytes": 12824,
-      "sha256": "a45d45cd6ccc6ac935ae9ec4ff9e3ff36a6325159c47a9f5cd75a6f03fdaab30"
+      "bytes": 10705,
+      "sha256": "0912491b8f2d8b85acbfe9a1e63c2d411503b250b2524d86b595a1067fcc294a"
     },
     {
       "file": "src/shogi-game/learn/middlegames-pawns.mjs",
-      "bytes": 11969,
-      "sha256": "2c04ca8a16ad7c2e6290e9f34f41e60c50f0e404aba3655b1f4ba0366dc6e3ac"
+      "bytes": 11810,
+      "sha256": "da21fdb113043468d1995323854f19fadf3f5f1883612e3da4620ab01e9ce771"
     },
     {
       "file": "src/shogi-game/learn/middlegames.mjs",
-      "bytes": 25106,
-      "sha256": "959c26e486a1dc7311c0771b2e1aa45a1e98fa3c3b8bc8e53d506b5a67122d17"
+      "bytes": 27698,
+      "sha256": "21a24e27adae05913bc62c773d3236636cc21ffcfa700d63f6ffac0efbe16131"
     },
     {
       "file": "src/shogi-game/learn/opening-counterexamples.mjs",
@@ -1519,23 +1619,23 @@
     },
     {
       "file": "src/shogi-game/learn/openings.mjs",
-      "bytes": 14893,
-      "sha256": "37f923387554b367add1d3b762788bdf567fda5d848cd997256e2a70eeee003b"
+      "bytes": 14922,
+      "sha256": "e3afbd351c41061a71fbb85922a5b8e8b47706df5f487f7b6d08cf64174861c2"
     },
     {
       "file": "src/shogi-game/learn/piece-counterexamples.mjs",
-      "bytes": 1996,
-      "sha256": "60b68a974b47ed39974e1f4f62025cdc8f409ded583cebd482c7582bff84dd71"
+      "bytes": 1988,
+      "sha256": "8953b70befb0d1a773defb2108175e4e22fa4e85924b4c8a9f641111bd2ec7e7"
     },
     {
       "file": "src/shogi-game/learn/pieces.mjs",
-      "bytes": 17384,
-      "sha256": "61c81adf91b7b4c1ca7f6a3dc795bce06c5c7473559080f5e67860d929a6f3af"
+      "bytes": 20405,
+      "sha256": "52dc9ba02dfceefff8fd7ef0d5bae284a5125b1516aaa8241fa730898acdf660"
     },
     {
       "file": "src/shogi-game/learn/practice-reply.mjs",
-      "bytes": 4788,
-      "sha256": "dc2160d2ef2dce7a210f056452bd013f01f5d911eba29335ef530a4aed23008a"
+      "bytes": 4983,
+      "sha256": "71b6ce74601d2f4212d97e356422b2903d3c1f671c5bad2a569de2165e1cc4d1"
     },
     {
       "file": "src/shogi-game/learn/related-lessons.mjs",
@@ -1549,13 +1649,18 @@
     },
     {
       "file": "src/shogi-game/learn/tactic-replies.mjs",
-      "bytes": 8214,
-      "sha256": "2dbb7db28bf8860c25351bc202e7fd290ff965e9908efc5155666d0eaa6dd23a"
+      "bytes": 8561,
+      "sha256": "c869972b95d863633f1ecf4f7b5ebbe10b171064184fc381cceb347d3f5e32de"
     },
     {
       "file": "src/shogi-game/learn/tanigawa-tactics.mjs",
-      "bytes": 22337,
-      "sha256": "47c54a8de8345ccb337a1c98cc69c574173049c8293a92cb959e534c9ceedf25"
+      "bytes": 20714,
+      "sha256": "a6c3029631cd226d8f11d2716ba6274eceb685f10b1fe8d84698b5362fdb4166"
+    },
+    {
+      "file": "src/shogi-game/learn/threat-games.mjs",
+      "bytes": 22791,
+      "sha256": "f8d356127d2eccca429b3cf341114ab745953dc58b8220069212d1dd764b7e7a"
     },
     {
       "file": "src/shogi-game/lesserpyon-engine.mjs",
@@ -1568,14 +1673,19 @@
       "sha256": "1d06a9b16abea8cfacdc7104c515c5dac3789767c84124fbf3897c5e953a2104"
     },
     {
+      "file": "src/shogi-game/library-pairing.cjs",
+      "bytes": 2922,
+      "sha256": "e2772edba0cf8928a629d8eb7b9d7879aa417f8d6aac5550627184b382c51a7e"
+    },
+    {
       "file": "src/shogi-game/lishogi-engine.mjs",
       "bytes": 6002,
       "sha256": "f0666f7cd595f01e6119e749b49aaca4df8f21805b32e0ac1ebd2b2dc575cb32"
     },
     {
       "file": "src/shogi-game/load.js",
-      "bytes": 4515,
-      "sha256": "72978baa1814b9f5c2ec63defc712e095ccc445ba37bcf4a2cd1a266be338f51"
+      "bytes": 5661,
+      "sha256": "49fe8ce0c800e7bd88ecfab0fefcc7c37bd232d64f6865039526c837af53dfdd"
     },
     {
       "file": "src/shogi-game/match.mjs",
@@ -1614,13 +1724,13 @@
     },
     {
       "file": "src/shogi-game/phone-card.css",
-      "bytes": 11860,
-      "sha256": "0f59baf78ed75075872e40653f9450bea80f2c012c71243e01fa6492d2c14f3f"
+      "bytes": 12498,
+      "sha256": "9439c1b9417d29cf0a617de4127335f8bf00171974aacf89efff6b24d33c221b"
     },
     {
       "file": "src/shogi-game/phone-card.mjs",
-      "bytes": 26499,
-      "sha256": "3d5bbbbd5d5a995691fa4b7e82585db02dc9f6a6e8f299cbebc400fdb3bf5d36"
+      "bytes": 27201,
+      "sha256": "562547902f7fcbe2725ae7725c9ec31edbf90baa24e2efa9a01e0ff9a104060d"
     },
     {
       "file": "src/shogi-game/phone-layout.mjs",
@@ -1644,13 +1754,13 @@
     },
     {
       "file": "src/shogi-game/preferences-view.mjs",
-      "bytes": 1378,
-      "sha256": "8f7b41342a0c552eb94fc2be5afbc8b9195b52bb9f0d746cc4c81d3a38091b46"
+      "bytes": 2105,
+      "sha256": "d1a7416f50824d26774a9de91760bda9e763ce52eb489be5b92070a80a87d2af"
     },
     {
       "file": "src/shogi-game/preferences.mjs",
-      "bytes": 4748,
-      "sha256": "d2024ff2c5b0c61b8181223d493c6505bb99641ff3c2005720bc55ca50b4521c"
+      "bytes": 5006,
+      "sha256": "4989fcdbfbc0da55f3fab66a4068b79145f3564f89c2dfa45b0d65c7b73cb47e"
     },
     {
       "file": "src/shogi-game/progress-line.css",
@@ -1674,8 +1784,8 @@
     },
     {
       "file": "src/shogi-game/render.cjs",
-      "bytes": 13592,
-      "sha256": "3f6baafde328c8fccae96b2593c49db625d48ff1c2eadc74ef80a1bb5f68f17c"
+      "bytes": 16459,
+      "sha256": "c7aadc197eb35ee2cd49d144243b3f714ec24371854d7817e661e651c9e0d4df"
     },
     {
       "file": "src/shogi-game/rules.mjs",
@@ -1694,8 +1804,8 @@
     },
     {
       "file": "src/shogi-game/square-reference.mjs",
-      "bytes": 3977,
-      "sha256": "d55b66182c5edcbd78021f6f4f40733b106b53c51caa9151ba293f80bcb95511"
+      "bytes": 4508,
+      "sha256": "00c32a928de0acbad4818f56a00ff34ecc7eea2445728329b29e726445821d1f"
     },
     {
       "file": "src/shogi-game/task-card-choices.mjs",
@@ -1719,8 +1829,8 @@
     },
     {
       "file": "src/shogi-game/toolbar.mjs",
-      "bytes": 1899,
-      "sha256": "608cc002feb9c8bfdf7067e396382b1f4893cb077a4c3d3e425a8f70f577213e"
+      "bytes": 2275,
+      "sha256": "ff745447a8c22305e363bf239dc56b0838e9ba9e9088bae35a19cd9346390a19"
     },
     {
       "file": "src/shogi-game/usi-analysis.mjs",
@@ -1731,6 +1841,11 @@
       "file": "src/shogi-game/worker-engine.mjs",
       "bytes": 3522,
       "sha256": "273e6bdedbc468e0332ea974f7c0a362f505796c4326216aaff2a768bebe2e03"
+    },
+    {
+      "file": "src/shogi-game/yakuza2-gpu.mjs",
+      "bytes": 19847,
+      "sha256": "38d06099fac5decaf7f8ea597d2a03b16ec08b98218e2336356956ad16f4be29"
     },
     {
       "file": "src/tracker/completion-classic-theme.css",
@@ -1955,7 +2070,7 @@
     {
       "file": "VERSION",
       "bytes": 6,
-      "sha256": "d915cc95d6ca8f47ae297713ed46d4e5c5d99ddd29fc3c61e263bdf305f2b5b0"
+      "sha256": "79e3f22ca37c7fdf4c29ae3648d6b008c3cb6547260a453409275470919dc674"
     }
   ]
 }

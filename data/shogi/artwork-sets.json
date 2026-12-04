@@ -1,0 +1,7 @@
+[
+  { "id": "kenzan", "name": "Kenzan", "sideFinishes": true },
+  { "id": "yakuza-2", "name": "Yakuza 2", "paintedGrid": true, "sideFinishes": true },
+  { "id": "yakuza-3", "name": "Yakuza 3 Remastered", "orientedPieces": true, "paintedGrid": true, "sideFinishes": true },
+  { "id": "ishin", "name": "Ishin! Remake", "orientedPieces": true, "paintedGrid": true, "borderlessBoard": true, "sideFinishes": true },
+  { "id": "kiwami-3", "name": "Yakuza Kiwami 3", "orientedPieces": true, "paintedGrid": true, "sideFinishes": true }
+]

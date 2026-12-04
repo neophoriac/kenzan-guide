@@ -434,9 +434,9 @@
   margin: 0;
   padding: 6px;
   border-radius: 6px;
-  /* The playable wood, not the frame: the frame's bevel edges showed as lines when a tall hand repeated it. */
+  /* Use the borderless board wood as one continuous texture across the tray. */
   background: linear-gradient(rgb(0 0 0 / .08), rgb(0 0 0 / .08)),
-    url("assets/shogi/board.webp") center / cover no-repeat;
+    var(--shogi-hand-artwork, var(--shogi-board-artwork, url("assets/shogi/board.webp"))) center / cover no-repeat;
   box-shadow: 0 8px 18px rgb(0 0 0 / .3);
   color: #38281a;
 }
@@ -614,6 +614,12 @@
     gap: 0;
     padding: env(safe-area-inset-top) 0 0;
     overflow: clip;
+    /* The phone card keeps 88px for a text line plus the bottom safe-area inset it pads by. When the screen
+       is shorter than the board, stands and that card, the page scrolls instead of squeezing the bezel. */
+    --shogi-phone-card-min: calc(88px + env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
     background: #fbf8f2;
   }
   :root[data-guide-theme='dark'] .shogi-page-game { background: #1a1819; }
@@ -681,12 +687,3 @@
   .shogi-page-game :is(.shogi-tools button, .shogi-phone-mode select) { touch-action: manipulation; }
 }
 
-/* Preserve the bezel when the screen is shorter than the board and controls. */
-@media (max-width: 700px) and (height < calc(132vw + 144px)) {
-  .shogi-page-game {
-    --shogi-phone-card-min: 88px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: none;
-  }
-}

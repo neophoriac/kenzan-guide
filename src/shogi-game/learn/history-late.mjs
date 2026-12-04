@@ -35,11 +35,6 @@ export const lateHistoricalLessons = [
     ],
     historical: {
       players: 'Tatsuya Sugai – Sōta Fujii', event: '8th Eiō, Game 4, second replay · 28 May 2023', learnerSide: 'w',
-      setup: [
-        '7g7f 8c8d 1g1f 1c1d 2h7h 8d8e 8h7g 3c3d 6g6f 7a6b 7i6h 5a4b 5i4h 4b3b 4h3h 6a5b 3h2h',
-        '5c5d 6i5h 6b5c 5g5f 2b3c 6h5g 3b2b 5g4f 4c4d 1i1h 1a1b 2h1i 2b1a 3i2h 3a2b 4i3i 5b4c',
-        '3g3f 4a3b 5h4h 5c4b 4f3g 4b3a 4g4f 7c7d 4h3h 8b7b 7h5h',
-      ].join(' '),
       sources: [
         { title: 'Official replay, moves 45–52', url: 'http://live.shogi.or.jp/eiou/kifu/8/eiou202305280103.html' },
         { title: 'Japan Shogi Association on the two castles and the pawn break', url: 'https://kifulog.shogi.or.jp/eiou/2023/05/20-c2a0.html' },
@@ -79,18 +74,8 @@ export const lateHistoricalLessons = [
     ],
     historical: {
       players: 'Takuya Nagase – Sōta Fujii', event: '71st Ōza, Game 4 · 11 October 2023', learnerSide: 'w',
-      setup: [
-        '2g2f 8c8d 2f2e 8d8e 7g7f 4a3b 8h7g 3c3d 7i8h 2b7g+ 8h7g 3a2b 1g1f 1c1d 3i3h 2b3c 3g3f',
-        '7a6b 2i3g 7c7d 4g4f 8a7c 3g4e 3c4d 2e2d 2c2d 2h2d P*2b 3h3g 8e8f 7g8f 4d4e 4f4e B*5e',
-        '2d2g 5e9i+ B*7g 9i7g 8i7g 6a5b 7f7e 8b8d 7e7d 8d7d B*3h 7d5d P*7d 5d5g+ S*5h 5g5e',
-        '7d7c+ 6b7c 3h8c+ 7c6d N*7f 5a4b 7f6d 6c6d S*4f 5e5d 8c7d 6d6e 7d6e 5d6c 4f5e 6c6b',
-        '3g4f N*5d 5e5d 5c5d P*7d P*7b 6e5d 4b3a 5d5e S*6d 5e5f N*5d 4f5e 6d5e 5f5e B*4f 5e5d',
-        'L*5c 5d7f P*5g P*5d 5g5h+ 6i5h P*5g 5h5g 5c5d 7f5d 4f5g+ 2g5g P*5f B*7e 5b4b 5g5h',
-        'S*5g S*6c 5g5h 5i5h S*5g 7e5g 5f5g+ 5h5g 6b5a P*5b 5a8a L*8e 8a6a S*6b 6a6b 6c6b+',
-        '2b2c 5b5a+ B*3g 5a5b 4b5b 6b5b S*5e 5d5c',
-      ].join(' '),
       sources: [
-        { title: 'Official replay, moves 123–130', url: 'http://live.shogi.or.jp/ouza/kifu/71/ouza202310110101.html' },
+        { title: 'Official replay, moves 123–130 · 第71期王座戦五番勝負 第4局 · 主催：日本経済新聞社、日本将棋連盟', url:'http://live.shogi.or.jp/ouza/kifu/71/ouza202310110101.html' },
         { title: 'Professional analysis of the horse check and gold drop', url: 'https://kifulog.shogi.or.jp/ouza/2023/10/post-8041.html' },
         { title: 'Nagase and Fujii on the turning point', url: 'https://kifulog.shogi.or.jp/ouza/2023/10/post-bb10.html' },
       ],

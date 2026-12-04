@@ -14,18 +14,6 @@ const sasakiSaitoVideo = {
   title: 'JT Cup · Official Sasaki–Saitō game video',
   url: 'https://www.youtube.com/watch?v=wnCI2zq4D3k',
 };
-const sasakiSaitoSetup = [
-  '2g2f 8c8d 2f2e 8d8e 7g7f 4a3b 8h7g 3c3d 7i8h 2b7g+ 8h7g 3a2b',
-  '1g1f 9c9d 1f1e 9d9e 3i4h 2b3c 4g4f 7a6b 3g3f 6c6d 2i3g 6a5b',
-  '4h4g 7c7d 6i7h 6b6c 2h2i 8a7c 4i5h 4c4d 5i4h 5a4b 5g5f 4b3a',
-  '4h3h 8b8a 5h4h 5c5d 7h6h 3a4b 7f7e 7d7e 7g6f 7e7f 4f4e 7c6e',
-  '4e4d 3c4d 2e2d 2c2d 5f5e B*9b P*4f 5d5e 2i2d P*2c 2d2i 3d3e',
-  'B*3d 3e3f 3g4e 4d4e 3d4e N*3e 4e3f P*4e 6f5e P*5d 5e4d 3e4g+',
-  '4h4g 4e4f 4g4f 6e5g+ P*4g P*3g 3h3g S*4h 3g2f P*4c P*5c 4c4d',
-  '5c5b+ 4b5b N*7e S*3g 2f1g 5g6h P*5c 5b5c 4f5e 9b7d 7e6c+ 7d6c',
-  'G*7c N*2d 7c6c 5c6c',
-].join(' ');
-
 const leftEscape = {
   usi: '7c8b',
   hint: 'Your rook protects the row just in front of the king. Which square on that row lets the promoted pawn check and cover the king’s only sideways exit?',
@@ -66,7 +54,7 @@ function quietRookReplies(file) {
     why: 'The knight moves toward your side of the board. It has left the king on 8a, so now the check must hit that square and cover both sides of it.',
     continuation: [{
       ...cornerMate,
-      hint: 'The king stayed put. Which square lets your promoted pawn check from directly in front and guard both sideways exits?',
+      hint: 'The king stayed put. Where can your promoted pawn check from directly in front and cover both neighboring back-rank squares?',
       why: 'Move the promoted pawn to 8b, directly in front of the king. It guards both diagonals, and the rook keeps White from capturing it.',
       alternatives: [{
         usi: `${file}b8b+`,
@@ -81,11 +69,11 @@ function quietRookReplies(file) {
     why: 'White tries the other direction. Your attack must shift with the king and close both sideways exits.',
     continuation: [{
       usi: '7c7b',
-      hint: 'The king can flee sideways on either side. Which square lets your promoted pawn cover both escapes at once?',
+      hint: 'The king stepped toward the center. Where can your promoted pawn check from directly in front and cover both neighboring back-rank squares?',
       why: 'Move the promoted pawn directly in front of the king. From 7b it guards both back-row exits on 6a and 8a, and your rook guards 7b.',
       alternatives: centralMates,
     }],
-    finish: 'The promoted pawn followed the king toward the center. The rook protected the landing square without having to move first.',
+    finish: 'Checkmate. Your rook and promoted pawn covered the king’s escape squares.',
   });
   return replies;
 }
@@ -162,15 +150,15 @@ export const tempoEndgames = [
     level: 'intermediate',
     guidedReplies: true,
     mainTitle: 'Hisshi practice position',
-    start: '1k7/9/1n+P6/9/9/+B8/9/9/7K1 b R 1',
+    start: '1k7/9/1n+P6/9/9/9/9/9/7K1 b R 1',
     goal: 'Keep your rook in line with the squares your promoted pawn can reach, and give White a turn. Can you arrange a mate against every escape?',
     finish: 'You left White a turn but no way out. Shogi players call an unavoidable threat of mate hisshi. Here, every legal defence leaves a mate in one.',
     sources: [matePreparation],
     moves: [
       {
         usi: 'R*5b',
-        hint: 'An early check from directly in front of the king gives it room to run. Find a safe drop that lets the rook guard several landing squares for your promoted pawn at once.',
-        why: 'Drop the rook on the second rank, for example on 5b. It guards the squares your promoted pawn can reach from 7c. An immediate check from 8b lets the king slip to 9a, where you have no mate next turn. A rook on 9b would be within reach of the king.',
+        hint: 'An early check from directly in front of the king gives it room to run. Find a quiet, safe rook drop that guards all three squares directly ahead of your promoted pawn.',
+        why: 'Drop the rook on the second rank, for example on 5b. It guards all three squares your promoted pawn can reach on the rank ahead of it. An immediate check from 8b lets the king slip to 9a, where you have no mate next turn. A rook on 9b would be within reach of the king.',
         alternatives: [1, 2, 3, 4, 6, 7].map(file => ({
           usi: `R*${file}b`,
           why: file === 7
@@ -220,7 +208,6 @@ export const tempoEndgames = [
       players: 'Yūki Sasaki – Shintarō Saitō',
       event: '47th JT Cup semifinal · 26 September 2026',
       learnerSide: 'b',
-      setup: sasakiSaitoSetup,
       sources: [sasakiSaitoRecord, sasakiSaitoVideo],
     },
     moves: [

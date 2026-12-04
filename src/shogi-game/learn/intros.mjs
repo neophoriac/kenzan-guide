@@ -4,9 +4,10 @@ import { openingFormationIntros } from './intro-opening-formation.mjs';
 import { pieceIntros } from './pieces.mjs';
 import { advancedTacticIntros } from './tanigawa-tactics.mjs';
 import { boatRankedIntro } from './boat-ranked.mjs';
+import { threatIntros } from './threat-games.mjs';
 
 export const lessonIntros = {
-  ...pieceIntros, ...openingFormationIntros, ...midgameIntros, ...endgameIntros, ...advancedTacticIntros,
+  ...pieceIntros, ...openingFormationIntros, ...midgameIntros, ...endgameIntros, ...advancedTacticIntros, ...threatIntros,
   M23: boatRankedIntro,
   F12: {
     benefit: 'The king can take one step into a light shelter while both wings develop.',

@@ -1,5 +1,12 @@
 import { hasLibraryPrefix } from './library-itinerary.mjs';
 
+// The learner's move matches the expected move except for the promotion choice:
+// 'promote' when the line promotes there, 'keep' when it stays unpromoted.
+export function libraryPromotionChoice(move, expected) {
+  if (!expected || move === expected || move.replace(/\+$/, '') !== expected.replace(/\+$/, '')) return undefined;
+  return expected.endsWith('+') ? 'promote' : 'keep';
+}
+
 // The record owns credit. A demonstrated mistake or engine trial borrows its
 // positions through a separate match, which can be discarded without rewinding.
 export function createLibrarySession(lesson, { ShogiMatch, onComplete = () => {} }) {
@@ -121,8 +128,10 @@ export function createLibrarySession(lesson, { ShogiMatch, onComplete = () => {}
       commit(move);
       return 'accepted';
     }
+    // An accepted path forks here, or, rewound on a path nested in an earlier one, the learner
+    // rejoins that earlier path (its fork lies before this ply, so it shares the history).
     const alternativePath = line.type === 'teaching' && lesson.accepted.find(candidate =>
-      candidate.ply === nextPly && candidate.moves[nextPly - 1] === move &&
+      candidate.ply <= nextPly && candidate.moves[nextPly - 1] === move &&
       lesson.lines[candidate.rowId].familyRowId === line.familyRowId && hasLibraryPrefix(candidate.moves, history));
     if (alternativePath) {
       path = alternativePath;
@@ -134,10 +143,11 @@ export function createLibrarySession(lesson, { ShogiMatch, onComplete = () => {}
 
     const alternative = findBinding(lesson.alsoWorks, move, history);
     const punishment = alternative ? undefined : findBinding(lesson.punishments, move, history);
-    const kind = alternative ? 'alsoWorks' : punishment ? 'punishment' : 'offLine';
+    const promotion = alternative || punishment ? undefined : libraryPromotionChoice(move, expected());
+    const kind = alternative ? 'alsoWorks' : punishment ? 'punishment' : promotion ? 'promotion' : 'offLine';
     branchMatch = record.forkAt(record.moves.length);
     branchMatch.play(move);
-    branch = { kind, rowId: line.rowId, ply: nextPly, move, alternative, punishment, shown: 0 };
+    branch = { kind, rowId: line.rowId, ply: nextPly, move, alternative, punishment, promotion, shown: 0 };
     return kind;
   }
 
@@ -195,9 +205,15 @@ export function createLibrarySession(lesson, { ShogiMatch, onComplete = () => {}
     return true;
   }
 
-  function startTrial() {
+  // A trial forks from the current position; a game from the start forks from the line's first move.
+  // `retail` adjudicates like the ranked game: no repetition draw, and the 500-move limit.
+  function startTrial({ fromStart = false, retail = false } = {}) {
     if (trial || branch || !record.legal.length) return false;
-    trial = record.forkAt(record.moves.length);
+    const ply = fromStart ? line.leadIn.length : record.moves.length;
+    if (retail) {
+      trial = new ShogiMatch(line.rootSfen, { capturesToHand: line.capturesToHand, retailRepetition: true });
+      for (const move of record.moves.slice(0, ply)) trial.play(move);
+    } else trial = record.forkAt(ply);
     trial.resigned = false;
     return true;
   }

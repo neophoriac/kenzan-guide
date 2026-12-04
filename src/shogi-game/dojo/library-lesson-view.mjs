@@ -1,7 +1,7 @@
 import { mountBoardMoment } from './board-moment.mjs';
 import libraryUi from './copy/library/ui.mjs';
 import { createShogiMarkLegend } from '../board-mark-legend.mjs';
-import { libraryCopy, libraryRecordYear, librarySourceTitle } from './library-copy.mjs';
+import { libraryCopy, libraryLineGoal, libraryRecordYear, librarySourceTitle } from './library-copy.mjs';
 import { mountDojoHintHistory } from './hint-history.mjs';
 import { canFocus, focusLessonControl, lessonScrollDelta } from './focus.mjs';
 import { isShogiGamePage } from './lesson-layout.mjs';
@@ -272,7 +272,7 @@ export function renderLibrarySources(sourceList, line) {
     item.append(label);
     if (native) {
       const title = document.createElement('span');
-      title.textContent = source.archive ? receiptTitle
+      title.textContent = source.archive ? receiptTitle({ opponent: source.opponent, first: source.opponent && line.startTurn })
         : ledgerTitle({ challenge: source.challenge, first: line.startTurn, game: source.line });
       item.append(title);
     } else {
@@ -373,6 +373,7 @@ export function mountLibraryLessonView(host, { tableTemplate, signal, onAction, 
     <div data-dojo-instruction>
       <div data-dojo-library-meta><p data-dojo-library-line-type></p><span data-dojo-library-proof hidden></span></div>
       <div data-dojo-library-goal><strong></strong><p data-dojo-prompt></p></div>
+      <div data-dojo-library-plan hidden><strong></strong><p></p></div>
       <div data-dojo-library-disclosures></div>
     </div>
   </div>
@@ -418,7 +419,11 @@ export function mountLibraryLessonView(host, { tableTemplate, signal, onAction, 
   const proof = lib('proof');
   proof.textContent = rowUi.proof;
   proof.title = rowUi.proofHelp;
-  lib('goal').querySelector('strong').textContent = lessonUi.card.goal;
+  // The prompt is the card's task: the current move's ask, with the goal below it as the plan, or
+  // the goal alone in Watch and once the line ends. On the Shogi page the plan opens the side panel.
+  const taskLabel = lib('goal').querySelector('strong');
+  const plan = lib('plan');
+  plan.querySelector('strong').textContent = lessonUi.card.goal;
   const about = disclosure(document, 'about', lessonUi.card.about);
   const whyLabel = document.createElement('strong');
   const why = document.createElement('p');
@@ -509,7 +514,7 @@ export function mountLibraryLessonView(host, { tableTemplate, signal, onAction, 
   const live = get('lesson-live');
   const title = get('title');
   const breadcrumb = get('breadcrumb');
-  let currentLesson, currentLine, stepperModel, completedLines;
+  let currentLesson, currentLine, currentTask, currentPlan, stepperModel, completedLines;
   let timelineInputs = [];
   let timelineButtons = [];
   let doneGroupLabels = [];
@@ -635,10 +640,26 @@ export function mountLibraryLessonView(host, { tableTemplate, signal, onAction, 
       boardWords.open = false;
       legendPanel.open = false;
       title.textContent = copy.title;
-      setDojoSquareText(get('prompt'), copy.goal);
       setDojoSquareText(why, copy.about.why);
       setDojoSquareText(watch, copy.about.watch);
       renderLibraryRecord(recordLine, copy.record);
+    }
+    const text = copy.lines[line.rowId];
+    // A line that teaches a different plan than the lesson's main idea has its own goal.
+    const goal = libraryLineGoal(copy, lesson, line);
+    const task = model.step ?? goal;
+    if (currentTask !== task) {
+      currentTask = task;
+      setDojoSquareText(get('prompt'), task);
+    }
+    taskLabel.textContent = model.step ? lessonUi.card.step : lessonUi.card.goal;
+    // The phone card keeps a line for a step, which says what to play, even when a reply needs room.
+    get('prompt').toggleAttribute('data-dojo-library-step', Boolean(model.step));
+    const planned = model.step ? goal : undefined;
+    if (currentPlan !== planned) {
+      currentPlan = planned;
+      plan.hidden = !planned;
+      setDojoSquareText(plan.querySelector('p'), planned ?? '');
     }
     if (currentLine !== line) {
       currentLine = line;
@@ -646,7 +667,6 @@ export function mountLibraryLessonView(host, { tableTemplate, signal, onAction, 
       side.textContent = lessonUi.card.side[line.learnerSide];
       renderLibrarySources(sourceList, line);
     }
-    const text = copy.lines[line.rowId];
     const caption = context ?? text.context ?? text.name;
     setDojoSquareText(breadcrumb, caption);
     breadcrumb.toggleAttribute('data-dojo-library-duplicate-context', caption === text.name);
@@ -673,13 +693,14 @@ export function mountLibraryLessonView(host, { tableTemplate, signal, onAction, 
     feedbackHeading.hidden = !heading;
     if (renderHintHistory) renderHintHistory(hints);
     else {
-      listProse(document, hintHistory, hints);
+      listProse(document, hintHistory, hints.map(hint => hint.text));
       hintHistory.hidden = !hints.length;
       earlierHints.forEach((details, index) => {
         details.hidden = index >= hints.length - 1;
         if (details.hidden) details.open = false;
-        else if (details.lastElementChild.textContent !== hints[index]) {
-          setDojoSquareText(details.lastElementChild, hints[index]);
+        else {
+          details.firstElementChild.textContent = libraryUi.hint.tier(hints[index].tier, hints[index].total);
+          if (details.lastElementChild.textContent !== hints[index].text) setDojoSquareText(details.lastElementChild, hints[index].text);
         }
       });
     }

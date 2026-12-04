@@ -22,17 +22,17 @@ function captureTheExposedRook(from, alreadyPromoted = false) {
 }
 
 const kingLeavesTheFile = {
-  usi: '6e5f',
+  usi: '6e5d',
   hint: 'White steps its king off the lance’s column. This ends the check but leaves the line open.',
-  why: 'White steps off the sixth column. The king is too far from 6c to take back there, so your lance has a clear run to the rook.',
+  why: 'White steps off the sixth column to 5d. From there the king can take back on 6c, but the rook is left alone on the open line.',
 };
 
 function captureTheSkeweredRook(from) {
   return {
     usi: `${from}6c+`,
     hint: 'Follow the open column past the square the king just left. What is now within reach of your lance?',
-    why: 'Take the rook at the far end of the open column. Promoting gives the lance short moves sideways and backward, useful this far up the board.',
-    alternatives: [{ usi: `${from}6c`, why: 'The capture also works without promotion. Your lance can still move straight ahead from 6c.' }],
+    why: 'Take the rook at the far end of the open column. The king can take your lance back, but a lance for a rook is a good trade.',
+    alternatives: [{ usi: `${from}6c`, why: 'The capture also works without promotion. The king can take back either way, and you still win a rook for a lance.' }],
   };
 }
 
@@ -142,9 +142,9 @@ export const middlegameLessons = [
     guidedReplies: true,
     sources: [{ title: 'Shogi teaching study · Striking-pawn example', url: 'https://www.ihpc.se.ritsumei.ac.jp/hpc/papers/m14/nakagawa.pdf' }],
     level: 'intermediate',
-    start: '7k1/9/3bg4/9/9/9/9/3R5/K8 b P 1',
-    goal: 'Win the bishop without letting the gold take your rook in return.',
-    finish: 'The pawn drew the gold one square too far forward. Your rook survived the capture, and the bishop is yours to drop later.',
+    start: '3k5/4p4/3bg4/9/9/9/9/3R5/K8 b P 1',
+    goal: 'Offer a pawn to the gold guarding the bishop. After White replies, take the piece you can win safely.',
+    finish: 'The pawn drew the gold one square too far forward. Your rook took the bishop with check, and the bishop is yours to drop later.',
     moves: [
       {
         usi: 'P*5d',
@@ -156,16 +156,16 @@ export const middlegameLessons = [
         replyTitle: 'The gold takes the pawn',
         why: 'White takes the pawn. Look back at the bishop. The gold would now have to step diagonally backward to defend it, a move a gold cannot make.',
         alternatives: [{
-          usi: '6c7b',
-          replyTitle: 'The bishop gets out of the way',
-          why: 'White saves the bishop by moving it out of the rook’s column. The gold stays where your pawn can take it.',
+          usi: '6a7b',
+          replyTitle: 'The king guards the bishop',
+          why: 'White steps the king off the rook’s column to 7b, where it guards the bishop too. The gold stays where your pawn can take it.',
           continuation: [{
             usi: '5d5c+',
-            hint: 'The bishop escaped. Which piece did White leave within reach of your pawn?',
-            why: 'Take the gold with your pawn. The bishop on 7b can take on 5d along its diagonal, but it cannot reach the pawn once it moves to 5c.',
+            hint: 'The bishop has a second defender now. Which piece did White leave within reach of your pawn?',
+            why: 'Take the gold with your pawn. White’s pawn on 5b can take back, but a gold for a pawn is still a good trade.',
             alternatives: [{ usi: '5d5c', why: 'The pawn wins the gold on the same square without promoting.' }],
           }],
-          finish: 'White saved the bishop, so your pawn took the gold instead. After a sacrifice is declined, check what the opponent left behind.',
+          finish: 'White defended the bishop with its king, so your pawn took the gold instead. After a sacrifice is declined, check what the opponent left behind.',
         }],
       },
       {
@@ -183,9 +183,9 @@ export const middlegameLessons = [
     guidedReplies: true,
     sources: [{ title: 'Japan Shogi Association · Piece-by-piece tactics and the split silver', url: 'https://store.shogi.or.jp/view/item/000000002630' }],
     level: 'beginner',
-    start: '7k1/9/9/9/4g1r2/9/9/9/K8 b S 1',
+    start: '7k1/9/9/9/4g1r2/9/P8/9/KN7 b S 1',
     goal: 'Give White two pieces to save and only one turn to do it.',
-    finish: 'An attack on two targets at once is called a fork. White saved the rook and you took the gold. Try the other reply to see how White can protect both.',
+    finish: 'An attack on two targets at once is called a fork. White’s rook escaped and guarded the gold, but you still won the gold. If the rook takes back, you have traded your silver for it. Try the other replies to see what happens when White saves only one piece.',
     moves: [
       {
         usi: 'S*4d',
@@ -193,29 +193,33 @@ export const middlegameLessons = [
         why: 'Drop the silver on 4d. Its two backward diagonals reach the rook on 3e and the gold on 5e. From 4f it could attack both pieces too, but White’s gold could take it immediately.',
       },
       {
-        usi: '3e3b',
-        replyTitle: 'White retreats the rook',
-        hint: 'White saves the rook by pulling it back along its column.',
-        why: 'White pulls the rook clear. That saves the piece that can travel the length of the board, but the gold is still within your silver’s reach.',
+        usi: '3e4e',
+        replyTitle: 'The rook guards the gold',
+        why: 'White’s best defence moves the rook beside the gold. On 4e the rook is out of the silver’s reach, guards the gold and attacks your silver.',
         alternatives: [{
-          usi: '5e4e',
-          replyTitle: 'The gold guards the rook',
-          why: 'White’s gold moves out of the silver’s reach and guards the rook from beside it. The gold now threatens your silver too.',
+          usi: '3e3b',
+          replyTitle: 'What if White retreats the rook?',
+          why: 'A mistake: White pulls the rook clear. That saves the piece that can travel the length of the board, but the gold is left unguarded within your silver’s reach.',
           continuation: [{
-            usi: '4d4c+',
-            hint: 'The gold can take back if you capture the rook. The silver is under attack. Find a safe retreat and check the rook’s column before you move.',
-            why: 'Withdraw to 4c, outside the gold’s reach and off the rook’s column. Moving diagonally to 3c would put the silver in the rook’s path.',
-            alternatives: [
-              { usi: '4d4c', why: 'The silver is just as safe on 4c without promotion.' },
-              { usi: '4d5c', why: 'The diagonal retreat to 5c also takes the silver beyond the gold’s reach and away from the rook.' },
-              { usi: '4d5c+', why: 'The silver can promote on the safe retreat to 5c.' },
-            ],
+            usi: '4d5e',
+            hint: 'White saved one of the two pieces you attacked. Which one is still within reach?',
+            why: 'The rook has escaped, and the gold is still on 5e. Take it before it can escape too. A captured piece goes into your hand, ready to drop on a later turn.',
           }],
-          finish: 'White kept both pieces and you saved your silver. After a fork, see whether the two targets can protect each other before taking.',
+          finish: 'The rook escaped, but nothing guarded the gold, so the fork won it for free.',
+        }, {
+          usi: '5e4e',
+          replyTitle: 'What if the gold guards the rook?',
+          why: 'A mistake: White’s gold moves out of the silver’s reach and guards the rook from beside it. The gold now threatens your silver too, but the rook is still in reach.',
+          continuation: [{
+            usi: '4d3e',
+            hint: 'Your silver is attacked, and the gold can take back on the rook’s square. Compare what each side would lose.',
+            why: 'Take the rook anyway. The gold can take your silver back, but a rook for a silver is still a good trade.',
+          }],
+          finish: 'White guarded the rook, but you took it anyway. If the gold takes back, you have traded a silver for a rook. After a fork, compare the values before you decide the guard has saved the piece.',
         }, {
           usi: '5e5f',
-          replyTitle: 'The gold leaves the rook unguarded',
-          why: 'White moves the gold forward to save it. From there the gold is too far away to take back on the rook’s square.',
+          replyTitle: 'What if the gold runs forward?',
+          why: 'A mistake: White moves the gold forward to save it. From there the gold is too far away to take back on the rook’s square.',
           continuation: [{
             usi: '4d3e',
             hint: 'The gold got away. Use the silver’s backward diagonal to take the other target.',
@@ -226,8 +230,8 @@ export const middlegameLessons = [
       },
       {
         usi: '4d5e',
-        hint: 'White saved one of the two pieces you attacked. Which one is still within reach?',
-        why: 'The rook has escaped, and the gold is still on 5e. Take it before it can escape too. A captured piece goes into your hand, ready to drop on a later turn.',
+        hint: 'Your silver is attacked, and the rook now guards the gold. Compare what each side would lose.',
+        why: 'Take the gold. The rook can take your silver back, but you still trade a silver for a more valuable gold.',
       },
     ],
   },
@@ -265,16 +269,16 @@ export const middlegameLessons = [
     title: 'Turn a spare pawn into a threat',
     category: 'midgame',
     level: 'beginner',
-    start: '7k1/4g4/8p/9/9/B8/9/9/K8 b Pp 1',
-    goal: 'Turn a pawn from your hand into a protected attacker near White’s gold.',
+    start: '7k1/4g4/8p/9/9/6B2/9/9/K8 b Pp 1',
+    goal: 'Turn a pawn from your hand into a protected attacker on White’s gold.',
     finish: 'A promoted pawn is called a tokin. Your bishop protects it, so White would lose the gold by capturing it here.',
     moves: [
       {
         usi: 'P*6d',
-        hint: 'A pawn must move to promote. Find a square the bishop guards near the gold, then look for a drop one pawn move away.',
+        hint: 'A pawn must move to promote. Where can you drop one so it can promote next move on a square your bishop guards, and attack the gold from there?',
         why: 'Drop on 6d to set up the next move to 6c, where the pawn can promote. The bishop guards 6c, and the promoted pawn can attack the gold from that square. A drop straight onto 6c would stay unpromoted.',
       },
-      { usi: '1c1d', why: 'White pushes a pawn at the far edge. That spends the one turn White had to interfere with your pawn before it advances.' },
+      { usi: '2a1b', why: 'White steps its king toward the corner. That spends the one turn White had to interfere with your pawn before it advances.' },
       {
         usi: '6d6c+',
         hint: 'Your pawn can advance onto the bishop’s diagonal. Which version of the pawn would threaten the gold from there?',
@@ -286,10 +290,11 @@ export const middlegameLessons = [
     id: 'M5',
     title: 'Drive the king away from its rook',
     category: 'midgame',
+    guidedReplies: true,
     level: 'beginner',
     start: '9/9/3r5/9/3k5/9/9/9/K8 b L 1',
     goal: 'Use a lance to reach a rook hiding behind its king.',
-    finish: 'This is a skewer. The king had to leave the line of attack, uncovering the rook behind it.',
+    finish: 'This is a skewer. The king had to leave the line of attack, uncovering the rook behind it. Even if the king takes your lance back, you have traded a lance for a rook.',
     moves: [
       {
         usi: 'L*6g',
@@ -304,7 +309,20 @@ export const middlegameLessons = [
             continuation: [kingLeavesTheFile, captureTheSkeweredRook('6i')] },
         ],
       },
-      kingLeavesTheFile,
+      {
+        ...kingLeavesTheFile, replyTitle: 'The king steps to 5d',
+        alternatives: [{
+          usi: '6e5f', replyTitle: 'What if the king steps to 5f?',
+          why: 'A mistake: the king steps off the column, away from its rook. From 5f it is too far away to take back on 6c.',
+          continuation: [{
+            usi: '6g6c+',
+            hint: 'Follow the open column past the square the king just left. What is now within reach of your lance?',
+            why: 'Take the rook at the far end of the open column. The king on 5f cannot reach 6c, so the rook is yours for nothing.',
+            alternatives: [{ usi: '6g6c', why: 'The capture also works without promotion. The king cannot take back either way.' }],
+          }],
+          finish: 'The king stepped too far from its rook to take back, so the skewer won the rook outright.',
+        }],
+      },
       captureTheSkeweredRook('6g'),
     ],
   },
@@ -313,34 +331,28 @@ export const middlegameLessons = [
     title: 'Block a check with a defended pawn',
     category: 'midgame',
     level: 'intermediate',
-    start: '8k/9/9/9/9/9/9/3G5/1K4+r2 b P 1',
+    start: '8k/9/9/9/9/9/9/PPPG5/1K4+r2 b P 1',
     goal: 'Block the check with a pawn on a square you can defend.',
-    finish: 'You stopped the check and captured the dragon. Captured pieces lose their promotion, so you now hold a rook.',
+    finish: 'You stopped the check with a pawn your gold defends, and the pawn guards the gold in turn. White pulled the dragon back rather than lose it on 6i.',
     moves: [
       {
         usi: 'P*6i',
         hint: 'Put a piece between the promoted rook and your king. Find a blocking square where one of your pieces could take the rook if it captures.',
-        why: 'The dragon, a promoted rook, attacks along the back row. Drop the pawn on 6i where your gold can step straight back to take the dragon. A pawn on 5i or 4i would block the first check but leave no way to take back.',
-        alternatives: [
-          {
-            usi: 'P*7i',
-            why: 'On 7i the pawn is next to your king. It blocks the attack, and your king can take the dragon if it captures there. Check that no white piece guards the landing square.',
-            continuation: [
-              { usi: '3i7i', why: 'White tests your block by taking the pawn with the dragon. The king is in check again, but the dragon is now directly beside it and has no defender.' },
-              {
-                usi: '8i7i',
-                hint: 'The attacker is beside your king. Is its square guarded by any other White piece?',
-                why: 'Step onto 7i with the king to capture the dragon. No white piece attacks the square, so your king is safe after the capture.',
-              },
-            ],
-          },
-        ],
+        why: 'The dragon, a promoted rook, attacks along the back row. Drop the pawn on 6i where your gold can step straight back to take the dragon. A pawn on 5i or 4i would block the first check but leave no way to take back. Stepping the gold down to 6i would leave it unguarded, and your pawns on files 7 to 9 rule out a second pawn on 7i.',
       },
-      { usi: '3i6i', why: 'White tries to break through by taking the pawn and giving check again. The dragon has landed on the very square your gold guards.' },
       {
-        usi: '6h6i',
-        hint: 'Find the piece that can remove the attacker while your king stays put.',
-        why: 'Step the gold straight back to take the dragon. This removes the piece attacking your king, so there is no need to move the king itself.',
+        usi: '3i2i', replyTitle: 'Pull the dragon back',
+        why: 'White keeps the dragon and pulls it back along the row. Taking the pawn would put it on 6i, where your gold on 6h could take it.',
+        alternatives: [{
+          usi: '3i6i', replyTitle: 'What if the dragon takes the pawn?',
+          why: 'A mistake: White tries to break through by taking the pawn and giving check again. The dragon has landed on the very square your gold guards.',
+          continuation: [{
+            usi: '6h6i',
+            hint: 'Find the piece that can remove the attacker while your king stays put.',
+            why: 'Step the gold straight back to take the dragon. This removes the piece attacking your king, so there is no need to move the king itself.',
+          }],
+          finish: 'You stopped the check and captured the dragon. Captured pieces lose their promotion, so you now hold a rook.',
+        }],
       },
     ],
   },
@@ -348,21 +360,35 @@ export const middlegameLessons = [
     id: 'M7',
     title: 'Keep the knight’s jump',
     category: 'midgame',
+    guidedReplies: true,
     level: 'advanced',
     start: '3r1k3/9/9/9/3N5/9/9/9/K8 b - 1',
     goal: 'Use the knight’s original jump to threaten the king and rook together.',
-    finish: 'Waiting one turn to promote made the fork possible. What mattered was which squares the knight could reach after its first jump.',
+    finish: 'Waiting one turn to promote made the fork possible. Even if the king takes back, you have traded a knight for a rook. What mattered was which squares the knight could reach after its first jump.',
     moves: [
       {
         usi: '6e5c',
         hint: 'Picture the knight’s next jump from each possible landing square. Can you reach a spot where its two jumps threaten the king and rook at once?',
         why: 'Jump to 5c and choose Keep. From there the knight can jump again to 4a or 6a, where the king and rook stand. The other landing square, 7c, misses the king. Promoting now would lose both jumps.',
       },
-      { usi: '4a3a', why: 'White moves the king out of check. Your knight can still reach its other target, the rook, with the second of those two jumps.' },
+      {
+        usi: '4a5a', replyTitle: 'The king steps beside its rook',
+        why: 'White moves the king out of check to 5a, beside the rook, so it can take back on 6a. Your knight can still reach the rook with the second of its two jumps.',
+        alternatives: [{
+          usi: '4a3a', replyTitle: 'What if the king steps to 3a?',
+          why: 'A mistake: the king escapes the check on the side away from its rook. From 3a it cannot take back on 6a.',
+          continuation: [{
+            usi: '5c6a+',
+            hint: 'The king has moved away. Use the jump you kept to collect the other piece.',
+            why: 'Capture the rook. Promotion is required on the last row because an ordinary knight there would never have another move. Nothing can take the knight back.',
+          }],
+          finish: 'The king stepped away from its rook, so the fork won the rook outright.',
+        }],
+      },
       {
         usi: '5c6a+',
         hint: 'The king has moved. Use the jump you kept to collect the other piece.',
-        why: 'Use the jump to capture the rook. Promotion is required on the last row because an ordinary knight there would never have another move.',
+        why: 'Use the jump to capture the rook. Promotion is required on the last row because an ordinary knight there would never have another move. The king can take back, but a knight for a rook is a good trade.',
       },
     ],
   },
@@ -430,6 +456,11 @@ export const middlegameLessons = [
         usi: '5b6a',
         hint: 'What can the silver take now? After the capture, keep in mind which version of the silver can step diagonally backward toward the king.',
         why: 'Capture the gold on 6a and choose Keep, as Habu did. An ordinary silver there can step diagonally back to 5b, toward Kato’s king. Promoting gives up that backward diagonal.',
+        alternatives: [{
+          usi: '5b6a+',
+          why: 'Promoting wins the gold too. Habu chose Keep so the silver could still step diagonally back toward the king.',
+          finish: 'You won the gold as Habu did, with a promoted silver where he kept his unpromoted. Habu went on to win. Try the capture replies to see why Kato chose to move his king.',
+        }],
       },
     ],
     variations: [habuRookVariation],

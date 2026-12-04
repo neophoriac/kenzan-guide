@@ -136,11 +136,11 @@ export const climbingSilverReplies = {
         {
           usi: '3a2b',
           replyTitle: 'Add a defender and leave the pawn',
-          why: 'White adds the silver to the defense instead of taking the pawn. The square behind the pawn now has several defenders.',
+          why: 'White adds the silver to the defense instead of taking the pawn. Together with the gold, it now guards White’s pawn on 2c, just in front of yours.',
           continuation: [
             {
               usi: '7g7f',
-              hint: 'The rook and silver face more defenders now. Which pawn move can get another long-range piece involved?',
+              hint: 'The rook and silver face more defenders now. Which pawn move opens your bishop’s diagonal toward White’s bishop?',
               why: 'Open your own bishop’s diagonal by pushing the pawn on 7g. The bishop now points toward White’s bishop on 3c, giving you another way to challenge the defense.',
             },
           ],

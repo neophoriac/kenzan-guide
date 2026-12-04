@@ -120,6 +120,58 @@ export const endgameIntros = {
   },
   T2: {
     benefit: 'Dropping golds that will be captured can draw the defenders and the king onto the squares you need.',
+    watch: 'Every move must be check. White holds every piece that is neither on the board nor in your hand.',
+  },
+  T3: {
+    benefit: 'Sacrifices can drag a defender onto the very square its own king needs.',
+    watch: 'Every move must be check. White holds every piece that is neither on the board nor in your hand, and can block a long check with a drop.',
+  },
+  T4: {
+    benefit: 'Moving a piece out of the way can let the long piece behind it give check.',
+    watch: 'Every move must be check. White holds every piece that is neither on the board nor in your hand.',
+  },
+  T5: {
+    benefit: 'A mate can start with nothing in hand: give up board pieces and use what you capture.',
     watch: 'Every move must be check. White holds every piece not on the board.',
+  },
+  T6: {
+    benefit: 'Sacrifices can remove the pieces guarding the king one at a time.',
+    watch: 'Every move must be check. White holds every piece that is neither on the board nor in your hand.',
+  },
+  T7: {
+    benefit: 'Giving up rooks and golds can pull defenders out of the path of a long piece.',
+    watch: 'Every move must be check. White holds every piece that is neither on the board nor in your hand.',
+  },
+  T8: {
+    benefit: 'One defender can be lured again and again until it stands where it no longer helps.',
+    watch: 'Every move must be check. White holds every piece that is neither on the board nor in your hand.',
+  },
+  T9: {
+    benefit: 'Sacrifices can draw defenders off the squares they guard.',
+    watch: 'Every move must be check. White holds every piece that is neither on the board nor in your hand.',
+  },
+  T10: {
+    benefit: 'A silver’s diagonal step backward can give check where a gold could not.',
+    watch: 'Every move must be check. White holds every piece that is neither on the board nor in your hand.',
+  },
+  T11: {
+    benefit: 'A series of checks can walk the king off the edge into a mating net.',
+    watch: 'Every move must be check. White holds every piece that is neither on the board nor in your hand.',
+  },
+  T12: {
+    benefit: 'A long series of checks can walk a cornered king out into the open.',
+    watch: 'Every move must be check. White holds every piece that is neither on the board nor in your hand.',
+  },
+  T13: {
+    benefit: 'A long piece can keep checking by stepping after the king.',
+    watch: 'Every move must be check. White holds every piece that is neither on the board nor in your hand.',
+  },
+  T14: {
+    benefit: 'A double check forces the king to move, because no single block or capture stops both checks.',
+    watch: 'Every move must be check. White holds every piece that is neither on the board nor in your hand.',
+  },
+  T15: {
+    benefit: 'Your own pieces can stand in the way of the mate. Giving them up with check clears the squares you need.',
+    watch: 'Every move must be check. White holds every piece that is neither on the board nor in your hand.',
   },
 };

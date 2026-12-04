@@ -76,6 +76,7 @@
 [data-shogi-dojo-mode] .shogi-preference-panel .shogi-engine-preferences,
 [data-shogi-dojo-mode] .shogi-preference-panel label:not(:has(:is(
   [data-shogi-preference='instructions'], [data-shogi-preference='pieceColors'], [data-shogi-preference='pieceNames'],
+  [data-shogi-preference='boardArtwork'], [data-shogi-preference='pieceArtwork'], [data-shogi-preference='pieceLabels'],
   [data-shogi-preference='showLastMove'], [data-shogi-preference='animateMoves']
 ))) { display: none; }
 .shogi-modes {
@@ -235,18 +236,27 @@
   grid-column: 2;
   position: relative;
   aspect-ratio: 498 / 546;
-  background: #b18454 url("assets/shogi/board-frame.webp") center / 100% 100%;
+  background: #b18454 var(--shogi-board-frame, url("assets/shogi/board-frame.webp")) center / 100% 100%;
 }
 .shogi-board {
   position: absolute;
   inset: var(--shogi-bezel-inset-y) var(--shogi-bezel-inset-x);
-  isolation: isolate;
+  /* Keep drop arrows above the hand pieces and counts outside the board. */
+  z-index: 3;
   display: grid;
   grid-template-rows: repeat(9, minmax(0, 1fr));
   min-width: 0;
   color: #1f231e;
 }
 .shogi-rank { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); min-height: 0; }
+.shogi-board > [data-shogi-piece-shadows] {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
 .shogi-rank > div { container-type: size; min-width: 0; min-height: 0; border-right: 1px solid var(--shogi-board-line); }
 .shogi-rank > div:last-child { border-right: 0; }
 .shogi-rank + .shogi-rank > div { border-top: 1px solid var(--shogi-board-line); }
@@ -413,19 +423,19 @@
   [data-shogi-legend-swatch] { background-image: none; outline: 1px solid CanvasText; }
 }
 .shogi-piece { width: 100%; height: 100%; object-fit: contain; user-select: none; pointer-events: none; }
+[data-shogi-webgpu-ready] [data-shogi-webgpu-image]:not([data-shogi-webgpu-origin]),
+[data-shogi-webgpu-hand-ready] [data-shogi-webgpu-hand-image]:not([data-shogi-webgpu-origin]),
+[data-shogi-webgpu-flight-source] { visibility: hidden; }
+[data-shogi-webgpu-board], [data-shogi-webgpu-settling] { position: absolute; z-index: 1; pointer-events: none; }
+[data-shogi-webgpu-board] { inset: 0; width: 100%; height: 100%; }
+.shogi-hand:has(> [data-shogi-webgpu-hand]) { position: relative; }
+[data-shogi-webgpu-hand] { position: absolute; z-index: 1; pointer-events: none; }
+[data-shogi-webgpu-hand-ready] .shogi-hand-piece > .shogi-hand-count { z-index: 2; }
+[data-shogi-webgpu-flight] > img { display: block; }
+[data-shogi-webgpu-actor] { position: absolute; inset: -20%; width: 140%; height: 140%; pointer-events: none; }
 .shogi-piece[data-facing-away] { rotate: 180deg; }
-[data-shogi-piece-colors='types'] .shogi-piece { filter: var(--shogi-type-tint, none); }
-/* Ebony and ivory use the baked artwork selected in board-view.mjs. */
-.shogi-piece[data-type='P'] { --shogi-type-tint: saturate(.7); }
-.shogi-piece[data-type='L'] { --shogi-type-tint: hue-rotate(78deg) saturate(.85); }
-.shogi-piece[data-type='N'] { --shogi-type-tint: hue-rotate(156deg); }
-.shogi-piece[data-type='S'] { --shogi-type-tint: grayscale(.88) brightness(1.13); }
-.shogi-piece[data-type='G'] { --shogi-type-tint: hue-rotate(18deg) saturate(1.65) brightness(1.1); }
-.shogi-piece[data-type='B'] { --shogi-type-tint: hue-rotate(220deg) saturate(1.15); }
-.shogi-piece[data-type='R'] { --shogi-type-tint: hue-rotate(-33deg) saturate(1.3); }
-.shogi-piece[data-type='K'] { --shogi-type-tint: hue-rotate(286deg) saturate(1.25); }
-.shogi-drag-origin > img { opacity: .35; }
-.shogi-drag-returning > img, .shogi-promotion-underlay > img { visibility: hidden; }
+.shogi-drag-origin > .shogi-piece { opacity: .35; }
+:is(.shogi-drag-returning, .shogi-promotion-underlay) > .shogi-piece { visibility: hidden; }
 .shogi-drag-piece { position: fixed; inset: 0 auto auto 0; z-index: 60; }
 .shogi-drag-piece[data-shogi-lifted] { scale: 1.5; }
 .shogi-touch-target {
@@ -571,6 +581,7 @@
   touch-action: manipulation;
 }
 .shogi-game [data-shogi-square-reference]:is(:hover, :focus-visible) { text-decoration-style: solid; }
+[data-shogi-square-word] { white-space: nowrap; }
 .shogi-game button[data-shogi-square-reference]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .shogi-choices, .shogi-actions { display: flex; flex-wrap: wrap; gap: .36rem; align-items: start; margin: .55rem 0; }
 .shogi-actions button, .shogi-choices button, .shogi-load button, .shogi-save-current {

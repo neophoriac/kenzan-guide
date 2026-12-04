@@ -21,6 +21,8 @@ const maintainerNotes = new Set([
 ]);
 // Review named inputs individually. A recursive data export could admit new
 // private research or raw captures without a publication decision.
+// data/shogi/tournament-records.json stays local: it holds tournament game
+// lead-ins kept unpublished as their record-use rules require or as a precaution.
 const referenceData = [
   'data/activities/coliseum-portraits.json',
   'data/activities/locker-key-directions.json',
@@ -44,6 +46,9 @@ const referenceData = [
   'data/quests/quest-milestones-data.json',
   'data/story/save-story-windows.json',
   'data/shogi/board-art.json',
+  'data/shogi/artwork-sets.json',
+  'data/shogi/piece-type-palette.json',
+  'data/shogi/piece-side-finishes.json',
   'data/shogi/ranked-learn-comparison.json',
   'data/shogi/routes.json',
   'data/turtles/turtle-food-sources.json',

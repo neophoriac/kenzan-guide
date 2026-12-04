@@ -39,7 +39,7 @@ export const tacticReplies = [
   },
   {
     id: 'M2', prefix: 'S*4d 5e4e', move: '4d3c', reply: '3e3c',
-    why: 'The gold pushed your silver to retreat. On 3c it lands in the rook’s column, where the rook takes it. A safe retreat leaves the silver outside both pieces’ reach.',
+    why: 'The silver dodged the gold’s attack, but on 3c it stands in the rook’s column, and the rook takes it for nothing. Take the rook on 3e instead: the gold can take back, but a rook for a silver is a good trade.',
   },
   {
     id: 'M5', prefix: '', move: 'L*6f', reply: '6e6f',
@@ -47,11 +47,15 @@ export const tacticReplies = [
   },
   ...['4i', '5i'].map(square => ({
     id: 'M6', prefix: '', move: `P*${square}`, reply: `3i${square}`,
-    why: `The dragon takes the pawn on ${square} and checks again. Your gold and king are too far away to take it. Put a blocker where a second piece can capture the dragon.`,
+    why: `The dragon takes the pawn on ${square} and checks again. Your gold and king are too far away to take it, and blocking with the gold on 6i would only lose it with checkmate. Put a blocker where a second piece can capture the dragon.`,
   })),
+  {
+    id: 'M6', prefix: '', move: '6h6i', reply: '3i6i',
+    why: 'The dragon takes the gold on 6i, and that is checkmate. Nothing guarded the gold there, and your pawns on files 7 to 9 leave no legal pawn block on 7i.',
+  },
   ...['2d2b', '2d2b+', '2d3d'].map(move => ({
     id: 'M10', prefix: '', move, reply: move === '2d3d' ? '3b3d' : '3b2b',
-    why: 'White’s rook takes back. It can defend the bishop along its row and the silver along its file. Try the pawn drop to make a defender move before you capture.',
+    why: 'White’s rook takes back. It can defend the bishop along its row and the silver along its file. Try the pawn drop first, to disrupt those defenses before you capture.',
   })),
   ...['9e9c', '9e9c+'].map(move => ({
     id: 'M11', prefix: '9f9e 9d9e 9i9e P*9c', move, reply: '9a9c',
@@ -63,7 +67,7 @@ export const tacticReplies = [
   })),
   {
     id: 'M14', prefix: '', move: 'R*7i', reply: '1i7i+',
-    why: 'White takes your blocking rook on 7i and promotes. Your gold can step straight back to 6i, but it cannot step diagonally back to 7i. Drop where the gold can take back.',
+    why: 'White takes your blocking rook on 7i and promotes. Your gold cannot step diagonally back to 7i, and your king is too far away. Drop where your pieces can take back.',
   },
   {
     id: 'M14', prefix: '', move: '8i7g', reply: '1i9i+',

@@ -14,6 +14,8 @@ export function squareMentions(text) {
 }
 
 const defaultLabel = square => `Highlight ${square} on the board`;
+// A reference button is an atomic inline, so a line could break between "5h" and the full stop after it.
+const trailingPunctuation = /^[,.;:!?)”’]+/;
 
 export function squareText(document, value, passive = false, label = defaultLabel) {
   const fragment = document.createDocumentFragment();
@@ -26,8 +28,17 @@ export function squareText(document, value, passive = false, label = defaultLabe
       reference.type = 'button';
       reference.setAttribute('aria-label', label(square));
     }
-    fragment.append(value.slice(end, start), reference);
-    end = start + square.length;
+    const after = start + square.length;
+    const punctuation = value.slice(after).match(trailingPunctuation)?.[0];
+    let token = reference;
+    if (punctuation) {
+      // The word keeps its punctuation on the square's line.
+      token = document.createElement('span');
+      token.dataset.shogiSquareWord = '';
+      token.append(reference, punctuation);
+    }
+    fragment.append(value.slice(end, start), token);
+    end = after + (punctuation?.length ?? 0);
   }
   fragment.append(value.slice(end));
   return fragment;

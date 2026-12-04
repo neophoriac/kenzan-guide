@@ -26,7 +26,9 @@ export function dojoLessonCards(workspace, bar, response, watchTaskIdentity) {
     const feedbackText = copyText(feedback);
     const hintText = copyText(hint);
     if (hintText && (library || !feedbackText)) {
-      return { text: hintText, label: hint.getAttribute('aria-label'), sources: [hint] };
+      const label = hint.getAttribute('aria-label');
+      // The phone card shows plain text, so a Library hint carries its number the way the task card writes it.
+      return { text: hintText, label, sources: [hint], phoneText: library && label ? [label, hintText].join(' · ') : undefined };
     }
 
     if (library) {
@@ -58,6 +60,8 @@ export function dojoLessonCards(workspace, bar, response, watchTaskIdentity) {
     legend,
     taskIdentity: watchTaskIdentity,
     autoRead: () => true,
+    // A Library card's ask says what to play, so its first line outlasts a reply in a short peek.
+    keepTask: () => library && Boolean(workspace.querySelector('[data-dojo-prompt][data-dojo-library-step]')),
     progress,
     onLayout(layout) {
       // The Library's Back control continues to name and reach the Library.

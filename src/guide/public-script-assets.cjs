@@ -5,8 +5,10 @@ const path = require('node:path');
 const scriptAsset = /^assets\/[\w-]+\.js$/;
 
 /** One publication's executable-asset graph. Known literal dependencies are
- * rewritten before hashing their parent. No source code is evaluated. */
-function createPublicScriptStager({ directory, generated, writeFingerprint }) {
+ * rewritten before hashing their parent. No source code is evaluated.
+ * `read(file)` returns a script's text; the publisher can make it stricter. */
+function createPublicScriptStager({ directory, generated, writeFingerprint,
+  read = file => fs.readFileSync(path.join(directory, file), 'utf8') }) {
   const urls = new Map();
   const replaceURLs = (source, entries = urls) => {
     let text = source;
@@ -16,7 +18,7 @@ function createPublicScriptStager({ directory, generated, writeFingerprint }) {
   function stage(file, { contents, rewrite = true } = {}) {
     assert(scriptAsset.test(file), 'Unexpected executable asset: ' + file);
     assert(!urls.has(file), 'Duplicate executable asset: ' + file);
-    const body = contents ?? fs.readFileSync(path.join(directory, file), 'utf8');
+    const body = contents ?? read(file);
     const url = writeFingerprint(generated, file, rewrite ? replaceURLs(body) : body);
     urls.set(file, url);
     return url;

@@ -1,5 +1,6 @@
 import { DEFAULT_KENZAN_TUNING, KENZAN_TUNING_RANGES } from './kenzan-engine.mjs';
 import { resolveShogiMode } from './mode.mjs';
+import { DEFAULT_ARTWORK, shogiArtworkSet } from './artwork.mjs';
 
 export const SHOGI_PREFERENCES_KEY = 'kenzan-guide:shogi:preferences';
 export const KENZAN_PREFERENCE_FIELDS = Object.freeze({
@@ -16,6 +17,9 @@ const previousKenzanDefaults = Object.entries({ kenzanDepth: 3, kenzanProfile: 1
 const defaults = Object.freeze({
   // 'types' color-codes each kind, 'sides' uses ebony and ivory, and 'off' shows plain wood.
   pieceColors: 'types',
+  boardArtwork: DEFAULT_ARTWORK,
+  pieceArtwork: DEFAULT_ARTWORK,
+  pieceLabels: true,
   pieceNames: false,
   instructions: 'top',
   allowUndo: false,
@@ -36,6 +40,7 @@ const fields = Object.entries(defaults);
 function isValid(field, value) {
   if (field === 'instructions') return value === 'top' || value === 'beside';
   if (field === 'pieceColors') return pieceColorChoices.has(value);
+  if (field === 'boardArtwork' || field === 'pieceArtwork') return Boolean(shogiArtworkSet(value));
   if (field === 'kenzanMode') return value === 'difficulty' || value === 'fine';
   const range = KENZAN_TUNING_RANGES[field === 'kenzanLevel' ? 'depth' : KENZAN_PREFERENCE_FIELDS[field]];
   if (range) return Number.isInteger(value) && value >= range.min && value <= range.max;

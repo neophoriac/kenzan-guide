@@ -19,7 +19,7 @@ export const libraryTactics = {
   },
   'checks-time': { background: ['10.3', '10.4'], tags: ['E18:main@1', 'K2:main#route-1-2@4'] },
   'king-escape': {
-    quick: ['4.1'], background: ['10.3'], tags: ['E12:main@1', 'H7:main@1', 'K2:main@2', 'E13:main@3'],
+    quick: ['4.1'], background: ['10.3'], tags: ['E12:main@1', 'H7:main@1', 'K2:main@2', 'E13:main#r2-G*8h-1oh1m52@3'],
   },
   'threat-mate': { quick: ['10.1'], tags: ['K1:main@21', 'E3:main@1'] },
   'defend-threat': { tags: ['E6:main@1'] },

@@ -1,4 +1,5 @@
 import { libraryCopy } from './library-copy.mjs';
+import { ladderOpponents, ladderLessonId } from './library-ladder.mjs';
 
 const chapterStudies = {
   1: ['P1', 'P2', 'P3', 'P4'],
@@ -10,7 +11,7 @@ const chapterStudies = {
   7: ['O1', 'O2', 'O4', 'O3', 'O10'],
   8: ['F1', 'O3', 'F2', 'F4'],
   9: ['M11', 'H5', 'H6', 'F13'],
-  10: ['E3', 'E16', 'E17', 'E18', 'E19', 'E20', 'K1'],
+  10: ['E3', 'E16', 'E17', 'E18', 'E19', 'E20', 'K1', 'Z3', 'Z1'],
   11: ['E4', 'E5', 'E8', 'E19', 'T1', 'T2'],
   12: ['M23', 'K1', 'K2', 'K3', 'K4', 'K5a', 'K5b', 'K5c', 'K6a', 'K6b'],
 };
@@ -118,10 +119,43 @@ const basics = {
   K6b: ['12.1', '2.3'],
   T1: ['11.3', '11.2'],
   T2: ['11.3', '11.2'],
+  T3: ['11.3', '11.2'],
+  T4: ['11.3', '11.2'],
+  T5: ['11.3', '11.2'],
+  T6: ['11.3', '11.2'],
+  T7: ['11.3', '11.2'],
+  T8: ['11.3', '11.2'],
+  T9: ['11.3', '11.2'],
+  T10: ['11.3', '11.2'],
+  T11: ['11.3', '11.2'],
+  T12: ['11.3', '11.2'],
+  T13: ['11.3', '11.2'],
+  T14: ['11.3', '11.2'],
+  T15: ['11.3', '11.2'],
+  Z3: ['10.1', '11.1'],
+  Z7: ['10.1', '11.1'],
+  Z6: ['10.1', '11.1'],
+  Z8: ['10.1', '11.1'],
+  Z12: ['10.1', '11.1'],
+  Z13: ['10.1', '11.1'],
+  Z17: ['10.1', '11.1'],
+  Z4: ['10.1', '11.1'],
+  Z5: ['10.1', '11.1'],
+  Z11: ['10.1', '11.1'],
+  Z1: ['10.1', '11.2'],
+  Z2: ['10.1', '11.2'],
+  Z9: ['10.1', '11.2'],
+  Z10: ['10.1', '11.2'],
+  Z16: ['10.1', '11.2'],
+  Z14: ['10.1', '11.3'],
+  Z15: ['10.1', '11.3'],
 };
 
+// A ranked ladder lesson shares the Course basics of the opening its first route plays.
+const ladderBasics = new Map(ladderOpponents.map(opponent => [ladderLessonId(opponent.id), opponent.routes[0].phases[0].lesson]));
+
 export function courseBasicsFor(lessonId) {
-  return basics[lessonId] ?? [];
+  return basics[lessonId] ?? basics[ladderBasics.get(lessonId)] ?? [];
 }
 
 // Compare the actual replay root and played prefix. A checkpoint is a view

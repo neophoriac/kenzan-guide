@@ -79,7 +79,7 @@ export const midgameIntros = {
   },
   M16: {
     benefit: 'A sacrifice can draw a piece onto a bishop’s diagonal, and a check can buy time to capture it.',
-    watch: 'If the opponent refuses the offer, look again for a safe attack and watch for a bishop drop aimed at your rook.',
+    watch: 'If the opponent refuses the offer, look again for another check. A piece that steps back to guard one square can leave other lines open.',
   },
   M17: {
     benefit: 'A silver placed in front of an enemy knight can defend against jumps in either direction.',
@@ -100,7 +100,7 @@ export const midgameIntros = {
   M20: {
     benefit: 'Choosing which piece captures can leave your gold near the king to answer a second attack.',
     watch: 'Several captures may stop the first check, so look at which squares each defender would leave open afterward.',
-    insight: 'Kubo’s example also turns on which piece the attacker gets in hand, since a silver drop and a gold drop threaten different squares.',
+    insight: 'In Kubo’s game the gold took back instead, so that White got no silver to drop on 8g. Which piece the attacker gets in hand can matter as much as which defender stays.',
   },
   H1: {
     benefit: 'Habu’s silver offer threatens a valuable capture and sets up a bishop check if Kato takes it.',

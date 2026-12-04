@@ -3,7 +3,8 @@
 // Data such as plan steps, tactic tags and route ids comes from the approved manifest (design §5–§7);
 // this file holds only the words, keyed by those ids.
 
-export const libraryHintTier = (n) => `Hint ${n} of 3`;
+// A step-by-step lesson shows the ask on the card, so its hints have two tiers.
+export const libraryHintTier = (n, total = 3) => `Hint ${n} of ${total}`;
 export const librarySquareToken = square => `Highlight ${square} on the board`;
 export const libraryArrowLegend = {
   move: { name: 'Move', text: 'Your move, or the move a hint shows.' },
@@ -26,6 +27,8 @@ export const libraryLoadCopy = {
   loading: 'Loading the Library…',
   failed: 'The Library couldn’t load.',
   retry: 'Retry',
+  outdated: 'The guide was updated after this page opened. Reload the page to open the Library.',
+  reload: 'Reload page',
   lessonMissing: 'This lesson isn’t available in this version of the Library.',
 };
 
@@ -57,8 +60,10 @@ export default /* @__PURE__ */ (() => ({
       castles: { name: 'Castles', blurb: 'Where to shelter your king, and how to build it in time.' },
       middle: { name: 'Middle game', blurb: 'Tactics and plans once the pieces meet, including professional games.' },
       endgame: { name: 'Endgame', blurb: 'Mating patterns, defenses and races to the king.' },
-      classics: { name: 'Classic mate problems', blurb: 'Edo-period tsume from Shōgi Zukō and Shōgi Mujō. Every move you make must be check.' },
+      classics: { name: 'Classic mate problems', blurb: 'Edo-period tsume from Shōgi Zukō and Shōgi Musō. Every move you make must be check.' },
+      threats: { name: 'Threat of mate', blurb: 'Moments from Kisei and Ōza tournament games where the winner threatened mate without giving check. Find the move they played.' },
       kenzan: { name: 'Kenzan games', blurb: 'Recorded wins against Kenzan’s opponents and challenges.' },
+      ladder: { name: 'Ranked opponents', blurb: 'Recorded wins against all 31 ranked opponents, from the first move to the finish.' },
     },
   },
 
@@ -106,6 +111,12 @@ export default /* @__PURE__ */ (() => ({
       started: 'You’ve opened this lesson.',
       new: 'Not opened yet.',
     },
+    // A card that opens one line, such as a ladder route.
+    rowStatusHelp: {
+      played: 'You’ve played this line.',
+      started: 'You’ve opened this line.',
+      new: 'Not opened yet.',
+    },
     label: ({ title, type, outcome, lines, status }) => `${title}. ${type}, ${outcome}. ${lines}. ${status}.`,
   },
 
@@ -122,6 +133,7 @@ export default /* @__PURE__ */ (() => ({
     },
     card: {
       goal: 'Goal',
+      step: 'Your move',
       about: 'About',
       why: 'Why it matters',
       watch: 'What to watch',
@@ -143,13 +155,14 @@ export default /* @__PURE__ */ (() => ({
       evidence: {
         'native-search': 'Played against the game’s own CPU search',
         'recorded-replay': 'Recorded line, confirmed by replay',
+        'original-replay': 'Won against the game’s own CPU, confirmed by a second replay',
       },
       lineType: ({ type, outcome }) => `This line: ${type}, ${outcome}.`,
       // Source span in the record, shown for Game, Analysis and Kenzan lines (plies count as moves).
       span: ({ from, to }) => (from === to ? `Move ${from}` : `Moves ${from}–${to}`),
       // Kenzan route record: `first` is the side to move at the challenge start ('b' you, 'w' the CPU).
       ledgerTitle: ({ challenge, first, game }) => `${challenge}, ${first === 'w' ? 'CPU moves first' : 'you move first'}, recorded game ${game}`,
-      receiptTitle: 'Ranked match against Nukesaku',
+      receiptTitle: ({ opponent = 'Nukesaku', first } = {}) => `Ranked match against ${opponent}${first === 'w' ? ', CPU moves first' : first === 'b' ? ', you move first' : ''}`,
     },
     // Accessible piece names on Library boards. `piece` is the shared lower-case piece name.
     board: {
@@ -193,9 +206,45 @@ export default /* @__PURE__ */ (() => ({
     punishLead: 'Here’s what that move allows.',
     punishBadge: 'Not part of the line',
     punishDone: 'Take back to return to the decision.',
+    // The line's move with the other promotion choice: heading, then the line's choice by line type.
+    promotionHeading: 'Promotion choice',
+    promotionChoice: {
+      promote: { teaching: 'This example promotes here. Take back and choose Promote.',
+        analysis: 'This line promotes here. Take back and choose Promote.',
+        game: 'The game promoted here. Take back and choose Promote.',
+        problem: 'This solution promotes here. Take back and choose Promote.' },
+      keep: { teaching: 'This example keeps the piece unpromoted here. Take back and choose Keep.',
+        analysis: 'This line keeps the piece unpromoted here. Take back and choose Keep.',
+        game: 'The game kept the piece unpromoted here. Take back and choose Keep.',
+        problem: 'This solution keeps the piece unpromoted here. Take back and choose Keep.' },
+    },
   },
 
   // ── Try from here (§4.3) ────────────────────────────────────────────────
+  // ── A game against a ranked opponent (Prepare for an opponent) ────────
+  ladder: {
+    gameBanner: ({ name }) => `Game against ${name} · original CPU`,
+    gameBannerStandIn: ({ name }) => `Game against ${name} · practice engine standing in`,
+    leave: 'Leave the game',
+    playAgain: 'Play again',
+    thinking: ({ name }) => `${name} is thinking…`,
+    standInThinking: 'The practice engine is thinking…',
+    phase: { opening: 'Opening', midgame: 'Middle game', endgame: 'Finish' },
+    onRoute: ({ phase, goal }) => `On the route · ${phase}. ${goal}`,
+    offRoute: ({ name, move, phase, goal }) => `${name} left the route on move ${move}. Play the plan, not the moves. ${phase}: ${goal}`,
+    offRouteYou: ({ move, phase, goal }) => `You left the route on move ${move}. Play the plan, not the moves. ${phase}: ${goal}`,
+    won: ({ name, reason, standIn }) => (reason === 'checkmate'
+      ? (standIn ? 'Checkmate. You won against the practice engine.' : `Checkmate. You beat ${name}.`)
+      : reason === 'no-legal-move' ? 'The opponent has no legal move. You win.'
+      : reason === 'move-limit' ? 'The game reached the 500-move limit, which counts as your win.'
+      : standIn ? 'The practice engine gives up. You win.' : `${name} concedes. You win.`),
+    drawn: 'The game is drawn.',
+    lost: ({ name, standIn }) => `${standIn ? 'The practice engine' : name} wins this one. Rehearse the route again, then try another game.`,
+    standIn: ({ name }) => `The practice engine is now playing for ${name}, because the original CPU couldn’t reply in this browser.`,
+    standInName: 'The practice engine',
+    standInNoCredit: 'The practice engine played part of this game, so it doesn’t count as beating the opponent.',
+  },
+
   tryHere: {
     button: 'Try from here',
     banner: 'Engine replies; not part of the lesson',
@@ -227,6 +276,7 @@ export default /* @__PURE__ */ (() => ({
     nextLine: (name) => `Next line: ${name}`,
     nextInPlan: (lesson) => `Next in plan: ${lesson}`,
     returnToPlan: 'Return to plan',
+    returnToOpponent: (name) => `Back to ${name}`,
     related: 'Related',
     relatedKind: {
       sameStart: (n) => `Starts the same way (first ${n} moves)`,
@@ -464,7 +514,7 @@ export default /* @__PURE__ */ (() => ({
         'E12:main@1': 'The king steps to 6i, out of check and next to the unprotected rook.',
         'H7:main@1': 'The king steps to 2b, out of the horse’s check.',
         'K2:main@2': 'The king steps to 6h, off the back rank the rook attacks.',
-        'E13:main@3': 'The king steps to 9g, its only escape from the gold’s check.',
+        'E13:main#r2-G*8h-1oh1m52@3': 'If White drops the gold anyway, the king steps to 9g, its only escape from the check.',
       },
     },
     'threat-mate': {
@@ -572,71 +622,40 @@ export default /* @__PURE__ */ (() => ({
       challenge: (name) => `Open ${name}`,
     },
     disclaimer: 'Studying a lesson doesn’t mean the CPU will play the same moves.',
+    // A ranked opponent's preparation, built from its connected routes.
+    ladder: {
+      intro: ({ rank }) => `${rank}. Study the lessons each recorded win uses, rehearse the win, then play the original CPU. Studying a lesson doesn’t mean the CPU will play the same moves.`,
+      progress: ({ studied, studies, rehearsed, routes, beaten }) =>
+        `Studied ${studied} of ${studies} · Rehearsed ${rehearsed} of ${routes} · ${beaten ? 'Beaten' : 'Not beaten yet'}`,
+      startStudy: 'Start studying',
+      continueStudy: 'Continue studying',
+      continueRehearse: 'Rehearse the next win',
+      nextOpponent: ({ name }) => `Next opponent: ${name}`,
+      ladderComplete: 'You’ve beaten every ranked opponent.',
+      side: { b: 'If you move first', w: 'If the CPU moves first' },
+      oneSide: {
+        b: 'No recorded route yet for when the CPU moves first.',
+        w: 'This lesson covers the win when the CPU moves first. If you move first, play the same plan; Ranked routes has recorded games for that start.',
+      },
+      rehearse: 'Rehearse',
+      rehearseNote: ({ name }) => `Then play the whole recorded win against ${name}, from the first move to the finish.`,
+      momentsNote: 'Practice one part of the win from the board where it starts.',
+      moment: ({ phase, move }) => `${phase}, from move ${move}`,
+      play: ({ name, first }) => `Play ${name}, ${first === 'w' ? 'CPU moves first' : 'you move first'}`,
+      playHelp: 'A game from the first move against the original CPU with this opponent’s settings. Winning it against the original CPU marks the opponent as beaten.',
+      freePlay: ({ name }) => `Play ${name} in Free play`,
+      also: 'Also in these wins',
+      alsoNote: 'Optional lessons the wins also use along the way.',
+      filter: 'Ranked opening plan',
+      filterAll: (n) => `All ranked opponents (${n})`,
+      filterResults: (n) => (n === 1 ? '1 ranked opponent shown' : `${n} ranked opponents shown`),
+      beatenOption: ({ label }) => `${label} · Beaten`,
+      filterPlan: ({ title, n }) => `${title} (${n})`,
+      beaten: 'Beaten',
+      rank: ({ rank }) => rank,
+    },
   },
   opponents: {
-    'ranked-00': {
-      name: 'Nukesaku',
-      statements: [
-        { label: 'seen', text: 'Trading the rook pawn on 2d while Nukesaku’s bishop guards it loses the rook.' },
-        { label: 'seen', text: 'The recorded Boat castle win declines that trade and attacks on file 3 instead.' },
-        { label: 'suggestion', text: 'Learn the safe pawn trade and the Boat castle, then replay the win.' },
-      ],
-    },
-    'ranked-01': {
-      name: 'Kantaro',
-      statements: [
-        { label: 'seen', text: 'With Kantaro moving first, a recorded win takes four of your moves and ends with a pawn drop on 2c.' },
-        { label: 'tends', text: 'Kantaro leans toward defense.' },
-        { label: 'suggestion', text: 'Learn to read rook support and the new pawn threat before trying the short line.' },
-      ],
-    },
-    'ranked-27': {
-      name: 'Mankichi',
-      statements: [
-        { label: 'seen', text: 'In a recorded game Mankichi’s rook goes to file 3 at move 6.' },
-        { label: 'tends', text: 'Mankichi favors Third-File Rook in the openings where it fits.' },
-        { label: 'suggestion', text: 'Read where White’s rook goes instead of copying a fixed move order.' },
-      ],
-    },
-    'ranked-25+ranked-28': {
-      name: 'Zenzaburo and Eisuke',
-      statements: [
-        { label: 'seen', text: 'Both push the rook pawn early: Zenzaburo plays it to 8d and 8e within the first four moves, and Eisuke opens with it.' },
-        { label: 'tends', text: 'Zenzaburo plays Static Rook, and Eisuke favors attack.' },
-        { label: 'suggestion', text: 'If the pawn trade is already urgent, deal with it before finishing your castle.' },
-      ],
-    },
-    'ranked-15+ranked-21': {
-      name: 'Daian and Yujiro',
-      statements: [
-        { label: 'seen', text: 'Both swing a rook to 3b in recorded games.' },
-        { label: 'tends', text: 'Both like to maneuver their rooks.' },
-        { label: 'suggestion', text: 'Compare the files a shifted rook opens. Their profiles don’t say which castle they build.' },
-      ],
-    },
-    'ranked-23': {
-      name: 'Danji',
-      statements: [
-        { label: 'tends', text: 'Danji specializes in Anaguma.' },
-        { label: 'suggestion', text: '“Nishiyama switches wings” shows a recorded wing switch against a corner castle. It doesn’t predict Danji’s moves.' },
-      ],
-    },
-    'ranked-24+ranked-29': {
-      name: 'Oyuki and Houo',
-      statements: [
-        { label: 'tends', text: 'Both play Left Mino when the position suits it.' },
-        { label: 'seen', text: 'In a recorded game Houo moves a gold to 3b early, and the bishops are traded later.' },
-        { label: 'suggestion', text: 'Match the board before choosing an attack. “Left Mino (Hidari Mino)” teaches the shape, not a fixed move order.' },
-      ],
-    },
-    'ranked-30': {
-      name: 'Seio',
-      statements: [
-        { label: 'setting', text: 'Seio searches six moves deep, with its variety setting at zero.' },
-        { label: 'seen', text: 'In a recorded game Seio puts its rook on 4b after your early rook swing.' },
-        { label: 'suggestion', text: 'Practice timing, defending against a rook and checking the king’s escape squares.' },
-      ],
-    },
     'challenge-01': {
       name: 'Challenge 1',
       statements: [

@@ -1,5 +1,5 @@
 export function mountShogiToolbar(root, signal) {
-  const menus = [...root.querySelectorAll('.shogi-tools details')];
+  const menus = [...root.querySelectorAll('.shogi-tools > details')];
   const opened = () => menus.find(menu => menu.open);
   const preferences = root.querySelector('[data-shogi-preferences]');
   const preferencePanel = preferences.querySelector('.shogi-preference-panel');
@@ -29,8 +29,14 @@ export function mountShogiToolbar(root, signal) {
     const menu = opened();
     if (menu && event.target instanceof Node && !menu.contains(event.target)) menu.open = false;
   }
+  // A window opened from inside a menu (a control with aria-haspopup="dialog" and
+  // aria-expanded="true") takes the first outside press; the next one closes the menu.
+  const innerWindowOpen = menu => Boolean(menu.querySelector('[aria-haspopup="dialog"][aria-expanded="true"]'));
 
-  document.addEventListener('pointerdown', closeOutside, { signal });
+  document.addEventListener('pointerdown', event => {
+    const menu = opened();
+    if (menu && !innerWindowOpen(menu)) closeOutside(event);
+  }, { signal });
   document.addEventListener('focusin', closeOutside, { signal });
   root.addEventListener('keydown', event => {
     const menu = opened();

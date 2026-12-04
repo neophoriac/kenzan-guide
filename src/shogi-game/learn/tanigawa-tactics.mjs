@@ -14,12 +14,6 @@ const chapters = {
   },
 };
 
-const kioSetup = [
-  '7g7f 8c8d 2g2f 8d8e 8h7g 3c3d 7i8h 4a3b 6i7h 2b7g+ 8h7g 3a4b 3i4h 7a7b 3g3f 9c9d',
-  '4g4f 7b8c 4h4g 8c8d 9g9f 5a4a 4i5h 6a5a 5i4h 4b3c 2i3g 5a4b 2h2i 7c7d 7g6f 8d7c',
-  '7f7e 7d7e 6f7e P*7d 7e6f 4a3a 1g1f 1c1d 4h3h 7c6d 5g5f 4c4d 2f2e 3a2b 6f5g 8a7c',
-  '4f4e 4d4e 3g4e 3c4d P*4f 4b4c 5g4h 6d6e 4h3g B*6d 5h4h 6e5d 6g6f 2a3c 4e3c+ 4c3c',
-].join(' ');
 const kioGame = {
   players: 'Koji Tanigawa vs Michio Takahashi',
   event: '13th Kio title match, game 2 (1988)',
@@ -44,12 +38,6 @@ export const advancedMiddlegames = [
       players: 'Michio Takahashi vs Koji Tanigawa',
       event: '28th Oi title match, game 4 (1987)',
       learnerSide: 'w',
-      setup: [
-        '7g7f 8c8d 7i7h 3c3d 6g6f 7a6b 5g5f 5c5d 4i5h 3a4b 5h6g 4a3b 3i4h 5a4a 7h7g 6a5b',
-        '8h7i 6c6d 6i7h 6b5c 5i6i 8b6b 3g3f 6d6e 6f6e 6b6e P*6f 6e6a 3f3e 3d3e 7i3e P*6e',
-        '6f6e 6a6e 3e2f P*6f 6g6h 5c4d P*6g 6f6g+ 6h6g P*3f 4g4f 1c1d P*6f 6e2e P*3g 4d3e',
-        '3g3f 3e3f 6i7i 2b1c 6g5g 3f2g+ 2h2g 1c3e 7i8h 2e2f 2g2f 3e2f 4h3g',
-      ].join(' '),
       sources: [chapters.nine],
     },
     moves: [
@@ -93,7 +81,7 @@ export const advancedMiddlegames = [
     start: 'l7l/1r4gk1/2npp1gp1/p1pbssp1p/1p5P1/P2PPPP1P/1P3SS2/2G2GK2/LN5RL b BNPnp 65',
     goal: 'Your king has a gold and two silvers around it. Improve your least active piece and see how to handle a pawn attack near both kings.',
     finish: 'Your knight was ready to act while the king kept its defenders. White opened a fight near both kings. The position still had chances for both sides.',
-    historical: { ...kioGame, setup: kioSetup },
+    historical: kioGame,
     moves: [
       play('8i7g', 'Most of your pieces have useful jobs already. Which knight is still on its starting square? Look for a jump that brings it closer to the fight.',
         'The knight reaches 7g, where it can jump toward 6e or cover 8e. You can improve it now without moving a piece that already protects your king.'),
@@ -147,14 +135,6 @@ export const advancedEndgames = [
       players: 'Koji Tanigawa vs Teruichi Aono',
       event: 'A-class ranking league (1987)',
       learnerSide: 'b',
-      setup: [
-        '7g7f 8c8d 2g2f 8d8e 8h7g 3c3d 7i8h 4a3b 6i7h 2b7g+ 8h7g 3a4b 3i3h 7a7b 3g3f 4b3c',
-        '4g4f 5a4b 3h4g 7c7d 4i5h 6c6d 4g5f 6a5b 5i6i 7b7c 2f2e 7c8d 2i3g 7d7e 7f7e 8d7e',
-        '3g4e P*7f 7g8h 3c4d 2e2d 2c2d 2h2d P*2c 2d2i 6d6e P*7g 7f7g+ 8i7g 7e6d P*7f 4b3a',
-        '6i7i B*3g 5h4g 3g1e+ 7g6e 1e4b 3f3e P*7e 3e3d 8e8f 8g8f 7e7f P*7d 8b7b B*8c 7b7a',
-        '7d7c+ 8a7c P*7b 7a6a 6e7c+ 6d7c N*3c N*7e 3c2a+ 3a2a 3d3c+ 4d3c 4e3c+ 3b3c 7i6h P*6f',
-        '6g6f N*5d 7b7a+ 5d6f 8c6a+ 6f7h+ 6h5i G*3h',
-      ].join(' '),
       sources: [chapters.thirteen],
     },
     moves: [
@@ -215,14 +195,7 @@ export const advancedEndgames = [
     start: 'l7l/6gk1/3ppg1p1/p1p3p1p/3PPNsP1/P4P2P/2G2+rSK1/2P6/6g1L b R2BS2NLsn4p 103',
     goal: 'Follow the attack that won the game, then test the king step that both players missed.',
     finish: 'Takahashi resigned after the rook drop. This was the game result. Try his earlier king escape to see how much the attack depended on the gold taking the knight.',
-    historical: {
-      ...kioGame,
-      setup: [kioSetup,
-        '7h6g 8e8f N*4e 3c4c 8i7g 8f8g+ 7g6e 8g7g 6g7g 8b8h+ P*7h 7c6e 6f6e 6d7e 5f5e 5d6e',
-        'P*6f N*2f 2i2f 8h9i 6f6e N*3e 3f3e 4d3e 2f2i 7e4h+ 3g4h L*3f N*3g 3f3g+ 4h3g 9i2i',
-        '3h2i R*4i 2i3h G*3i 3h2g 4i4g+',
-      ].join(' '),
-    },
+    historical: kioGame,
     moves: [
       play('S*3c', 'You will test Tanigawa’s attack. Find a silver drop that gives check and draws the gold on 4c toward your knight.',
         'Drop the silver on 3c. It attacks the king on 2b diagonally. When the gold on 4c takes it, your knight can jump in.'),

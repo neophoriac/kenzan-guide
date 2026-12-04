@@ -1,5 +1,6 @@
 import catalogue from '../../data/shogi/routes.json';
-import { createBoardView, moveLabel, setPieceArtMode } from './board-view.mjs';
+import { createBoardView, moveLabel } from './board-view.mjs';
+import { applyShogiArtwork, isArtworkPreference } from './artwork.mjs';
 import { mountShogiAbout } from './about-view.mjs';
 import { mountShogiBoardLayout } from './board-layout.mjs';
 import { mountSquareReferences, setSquareText } from './square-reference.mjs';
@@ -129,6 +130,7 @@ export function mountShogiBoard(root, { signal, state }) {
   const training = () => state.mode === 'dojo';
   const practiceEngine = createPracticeEngine();
   let settings = preferences.get();
+  applyShogiArtwork(root, settings);
   const workspace = get('workspace');
   const table = workspace.querySelector('.shogi-table');
   const progress = { box: progressBox, element: progressBar };
@@ -272,6 +274,10 @@ export function mountShogiBoard(root, { signal, state }) {
 
   function applyPreferences(name, nextSettings) {
     settings = nextSettings;
+    if (isArtworkPreference(name)) {
+      applyShogiArtwork(root, settings);
+      return;
+    }
     if (name === 'instructions') {
       layout.setInstructionPlacement(settings.instructions);
       taskCardExtras.setInstructionPlacement(settings.instructions);
@@ -488,8 +494,6 @@ export function mountShogiBoard(root, { signal, state }) {
   }
 
   function refresh() {
-    root.setAttribute('data-shogi-piece-colors', settings.pieceColors);
-    setPieceArtMode(settings.pieceColors, root);
     root.toggleAttribute('data-shogi-piece-names', settings.pieceNames);
     if (training()) { squareReferences.clear(); dojo.refresh(); return; }
     const generalPlay = practice() && entry === FREE;

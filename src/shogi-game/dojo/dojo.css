@@ -949,7 +949,17 @@
 }
 .shogi-page-game [data-dojo-tools] summary:has(> [data-dojo-icon])::-webkit-details-marker { display: none; }
 .shogi-page-game [data-dojo-rail] [data-dojo-tools] :is(button, summary):hover { background: var(--shogi-page-raised); }
-.shogi-page-game [data-dojo-tools] button[aria-pressed='true'] { outline: 2px solid var(--shogi-page-accent); outline-offset: -2px; }
+/* A pressed toggle, and the Library's chosen Play or Watch mode, carry the page's accent ring. The ring is
+   a border drawn inside the button, so the focus outline still shows around it and forced colors keep it. */
+.shogi-page-game :is([data-dojo-tools], [data-dojo-library-modes]) button[aria-pressed] { position: relative; }
+.shogi-page-game :is([data-dojo-tools], [data-dojo-library-modes]) button[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--shogi-page-accent);
+  border-radius: inherit;
+  pointer-events: none;
+}
 .shogi-page-game [data-dojo-tools] details:has(> summary > [data-dojo-icon]):not([open]) {
   grid-column: auto;
   border: 0;

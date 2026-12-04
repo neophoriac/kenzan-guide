@@ -56,7 +56,7 @@ export const openingLessons = [
               },
               {
                 usi: '7g7f',
-                hint: 'The rook has to wait. Which pawn move can give your other long-range piece a clear path?',
+                hint: 'The rook has to wait. Which pawn move opens your bishop’s diagonal toward White’s bishop?',
                 why: 'Pushing the pawn on 7g opens your bishop’s diagonal. It now faces White’s bishop directly, so you can consider a bishop exchange.',
               },
               {
@@ -71,12 +71,12 @@ export const openingLessons = [
       {
         usi: '2f2e',
         hint: 'Bring your pawn closer to the exchange. Where can it go so that your rook still backs it up?',
-        why: 'Push to 2e. That puts your pawn one push away from 2d, where White’s pawn can take it. Your rook is already watching that square from behind.',
+        why: 'Push to 2e. That puts your pawn one push away from 2d, where White’s pawn can take it, and your rook still backs it up from behind.',
       },
-      { usi: '8d8e', why: 'White advances toward your pawn on 8g. That leaves you time to make the first exchange on your side.' },
+      { usi: '4a3b', why: 'White moves a gold up to 3b, where it guards 2c. That still leaves you time to make the first exchange on your side.' },
       {
         usi: '2e2d',
-        hint: 'You want White to take your pawn so your rook can take back. Can you offer the pawn on a square your rook already covers?',
+        hint: 'You want White to take your pawn so your rook can take back. Can you offer the pawn on a square your rook will protect after the push?',
         why: 'Push to 2d, where White’s pawn can take yours. The exchange clears the column so your rook can take White’s pawn in return.',
       },
       { usi: '2c2d', hint: 'White takes your pawn and can play it again later. The pawn that did the capturing is now exposed.', why: 'White takes the pawn and can use it later. Its own pawn now stands on the open line in front of your rook.' },
@@ -85,7 +85,7 @@ export const openingLessons = [
         hint: 'White’s pawn is now in the cleared column. Which piece can take it? Check whether White’s bishop could take that piece in return.',
         why: 'Follow the cleared column to 2d and capture the pawn. White’s bishop on 2b moves diagonally, so it cannot recapture straight down this column.',
       },
-      { usi: 'P*2c', why: 'White puts the captured pawn back on the board directly in front of your rook. That pawn attacks one square forward, so your rook is under threat.' },
+      { usi: 'P*2c', why: 'White puts the captured pawn back on the board directly in front of your rook. That pawn attacks one square forward, so your rook is under threat, and the gold on 3b guards it.' },
       {
         usi: '2d2f',
         hint: 'Try 2f, two squares back. It saves the rook and leaves the row open all the way across to 8f. Retreating to 2g also saves it, but your own pawns block the path across.',
@@ -113,7 +113,7 @@ export const openingLessons = [
       { usi: '6a5b', why: 'White develops a gold to guard its center. Its bishop is still blocked by the pawn on 3c, leaving the square where you plan to trade out of the bishop’s reach.' },
       { usi: '3h2g', hint: 'Where can the silver enter the path your pawn cleared and start getting support from the rook?', why: 'Bring the silver diagonally to 2g, right in front of your rook. This is the path your pawn cleared, and the rook protects the silver from behind.' },
       { usi: '4c4d', why: 'White claims space in the center. The pawn on 3c stays put, so White’s bishop still cannot join the fight on your rook’s side.' },
-      { usi: '2g2f', hint: 'Bring the silver closer to the pawn you’ll exchange. Look for a square from which it can step out beside that pawn next turn.', why: 'Bring the silver to 2f, directly behind your pawn. From there it can step out to either side of the pawn and reach the exchange square on its following turn.' },
+      { usi: '2g2f', hint: 'Bring the silver closer to the pawn you’ll exchange. Look for a square from which it can step out to either side of that pawn next turn.', why: 'Bring the silver to 2f, directly behind your pawn. From there it can step out to either side of the pawn and reach the exchange square on its following turn.' },
       { usi: '5a4b', why: 'White moves its king beside the gold on 5b. That improves its shelter while giving you another turn to organize your attack.' },
       {
         usi: '2f1e',
@@ -121,19 +121,19 @@ export const openingLessons = [
         why: 'Step diagonally to 1e. The silver can now take on 2d, where the pawns will trade. Stepping to 3e also reaches 2d. Either move clears the rook’s path up the column.',
         alternatives: [{
           usi: '2f3e',
-          why: 'The silver on 3e can reach 2d from this side too. Moving off the rook’s column lets the rook keep defending the exchange square.',
+          why: 'The silver on 3e can reach 2d from this side too. Your rook will cover that square as well once your pawn pushes.',
           continuation: [
             { usi: '7a6b', hint: 'White brings a silver toward the center. Check whether it can reach the pawn exchange in time.', why: 'White brings a silver toward the center, still too far away to defend 2d.' },
-            { usi: '2e2d', hint: 'Both your rook and silver are in place. Can you invite the pawn trade where both pieces could take back?', why: 'Offer a trade on 2d now that both your rook and your silver on 3e cover it.' },
+            { usi: '2e2d', hint: 'Both your rook and silver are in place. Can you invite the pawn trade where both pieces could take back?', why: 'Offer a trade on 2d. Your silver on 3e covers that square, and the push lets your rook cover it too.' },
             { usi: '2c2d', hint: 'White accepts the exchange. Your pieces are now ready to put their plan into action.', why: 'White takes the pawn, landing on the square your silver attacks diagonally.' },
-            { usi: '3e2d', hint: 'Which piece can take the pawn and still have another piece defending it afterward?', why: 'Take back with the silver. From 2h your rook protects it all the way up the clear column.' },
+            { usi: '3e2d', hint: 'Which piece can take back while keeping your rook behind it?', why: 'Take back with the silver. From 2h your rook protects it all the way up the clear column.' },
           ],
         }],
       },
       { usi: '7a6b', why: 'White brings its silver toward the center. It is still too far from 2d to help defend the square where your pawns will meet.' },
       { usi: '2e2d', hint: 'Both your rook and silver are in place. Can you invite the pawn trade where both pieces could take back?', why: 'Offer the pawn on 2d, the square both your rook and silver cover. If White takes it, the silver can capture and stay protected.' },
       { usi: '2c2d', hint: 'White accepts the exchange. Your pieces are now ready to put their plan into action.', why: 'White accepts the exchange. Its pawn now stands exactly one diagonal step in front of your silver.' },
-      { usi: '1e2d', hint: 'Which piece can take the pawn and still have another piece defending it afterward?', why: 'Take the pawn on 2d with your silver. Using the silver leaves your rook behind to guard that square and lets the silver lead the attack.' },
+      { usi: '1e2d', hint: 'Which piece can take back while keeping your rook behind it?', why: 'Take the pawn on 2d with your silver. Using the silver leaves your rook behind to guard that square and lets the silver lead the attack.' },
     ],
     variations: [...climbingSilverVariations, climbingSilverReplies],
   },

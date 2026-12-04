@@ -1,0 +1,180 @@
+/* Board & pieces: names above a strip that opens the artwork window (artwork-view.mjs). */
+.shogi-artwork-picker {
+  --art-ink: #f5efe8;
+  --art-edge: #645348;
+  --art-active: #efb582;
+  margin: .1rem 0 .45rem;
+}
+/* A fixed prompt, so the settings below never move when the artwork changes. */
+.shogi-artwork-prompt { margin: 0; padding: .1rem .65rem .35rem; color: var(--muted); font-size: .875rem; font-weight: 650; }
+
+.shogi-artwork-strip {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  inline-size: calc(100% - .7rem);
+  block-size: 5.25rem;
+  margin: 0 .35rem;
+  padding: 0;
+  overflow: hidden;
+  color: var(--art-ink);
+  background: #b18454;
+  border: 1px solid var(--art-edge);
+  border-radius: 10px;
+  font: inherit;
+  cursor: pointer;
+}
+.shogi-artwork-strip > img { position: absolute; inset: 0; z-index: -1; inline-size: 100%; block-size: 100%; object-fit: cover; }
+.shogi-artwork-strip-pieces { display: flex; gap: .15rem; block-size: 74%; }
+.shogi-artwork-strip-pieces > img {
+  inline-size: auto;
+  block-size: 100%;
+  aspect-ratio: 150 / 165;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 3px #24181090);
+  transition: translate .3s cubic-bezier(.16, 1, .3, 1);
+}
+.shogi-artwork-strip-arrow {
+  position: absolute;
+  inset: auto .4rem .4rem auto;
+  display: grid;
+  place-items: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border-radius: 50%;
+  background: rgb(30 20 14 / .78);
+  color: var(--art-active);
+}
+.shogi-artwork-strip-arrow > svg { inline-size: 1rem; block-size: 1rem; stroke-width: 2.2; }
+.shogi-artwork-strip[data-placement='cover'] .shogi-artwork-strip-arrow > svg { rotate: 180deg; }
+.shogi-artwork-strip[aria-expanded='true'] { border-color: var(--art-active); box-shadow: 0 0 0 1px var(--art-active); }
+.shogi-artwork-strip:focus-visible { outline: 2px solid var(--shogi-page-accent, var(--accent)); outline-offset: 2px; }
+
+/* The window: a manual popover in the top layer, placed by artwork-window-layout.mjs. */
+.shogi-artwork-window {
+  position: fixed;
+  inset: auto;
+  box-sizing: border-box;
+  margin: 0;
+  padding: .55rem .5rem .45rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 14px 34px rgb(0 0 0 / .3), 0 2px 6px rgb(0 0 0 / .16);
+  animation: shogi-artwork-side .18s cubic-bezier(.16, 1, .3, 1);
+}
+:root[data-guide-theme='dark'] .shogi-artwork-window { background: #463c38; border-color: #6a5a52; box-shadow: 0 16px 38px rgb(0 0 0 / .55), 0 2px 6px rgb(0 0 0 / .3); }
+.shogi-artwork-window[hidden] { display: none; }
+/* Over the settings on narrow screens: the panel's own box, so nothing behind shows through. */
+.shogi-artwork-window[data-placement='cover'] { border: 0; animation-name: shogi-artwork-cover; }
+:root[data-guide-theme='dark'] .shogi-artwork-window[data-placement='cover'] { background: var(--guide-overlay, #3b3330); }
+@keyframes shogi-artwork-side { from { opacity: 0; translate: 8px 0; } }
+@keyframes shogi-artwork-cover { from { opacity: 0; translate: 12px 0; } }
+
+.shogi-artwork-window-head { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; margin-block-end: .15rem; padding-inline-start: .35rem; }
+.shogi-artwork-window-head h3 { margin: 0; font-size: 1rem; font-weight: 700; line-height: 1.3; }
+.shogi-artwork-close {
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.shogi-artwork-close:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.shogi-artwork-close:focus-visible { outline: 2px solid var(--shogi-page-accent, var(--accent)); outline-offset: -2px; }
+
+.shogi-artwork-group { padding: .2rem .35rem .5rem; }
+.shogi-artwork-heading { padding-block-end: .35rem; color: var(--muted); font-size: .875rem; font-weight: 650; }
+.shogi-artwork-cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .35rem; }
+.shogi-artwork-window[data-placement='cover'] .shogi-artwork-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .15rem .25rem; }
+.shogi-preference-panel .shogi-artwork-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  justify-content: stretch;
+  gap: .35rem;
+  min-inline-size: 0;
+  min-block-size: 0;
+  padding: .3rem;
+  border-radius: 10px;
+  text-align: center;
+  cursor: pointer;
+}
+.shogi-preference-panel .shogi-artwork-card input { position: absolute; inset: 0; z-index: 1; inline-size: 100%; block-size: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.shogi-artwork-card:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.shogi-artwork-card:has(:focus-visible) { outline: 2px solid var(--shogi-page-accent, var(--accent)); outline-offset: -2px; }
+.shogi-artwork-tile {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: #b18454;
+  border: 2px solid transparent;
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 1px rgb(36 24 16 / .35);
+}
+.shogi-artwork-tile > img:first-child { position: absolute; inset: 0; z-index: -1; inline-size: 100%; block-size: 100%; object-fit: cover; }
+.shogi-artwork-tile > img + img { inline-size: 76%; block-size: 88%; object-fit: contain; filter: drop-shadow(0 1px 2px #24181080); }
+.shogi-artwork-check {
+  position: absolute;
+  inset: auto 4px 4px auto;
+  display: none;
+  place-items: center;
+  inline-size: 1.1rem;
+  block-size: 1.1rem;
+  border-radius: 50%;
+  color: var(--shogi-page-accent-ink, #fffaf4);
+  background: var(--shogi-page-accent, var(--accent));
+}
+.shogi-artwork-check > svg { inline-size: .75rem; block-size: .75rem; stroke-width: 3.2; }
+.shogi-artwork-card:has(:checked) .shogi-artwork-tile { border-color: var(--shogi-page-accent, var(--accent)); }
+.shogi-artwork-card:has(:checked) .shogi-artwork-check { display: grid; }
+.shogi-artwork-card-name { color: var(--muted); font-size: .8125rem; font-weight: 600; line-height: 1.2; text-wrap: balance; }
+.shogi-artwork-card:has(:checked) .shogi-artwork-card-name { color: var(--ink); font-weight: 700; }
+
+.shogi-preference-panel [data-shogi-side-finish][hidden] { display: none; }
+.shogi-page-game .shogi-segmented > div:has([data-shogi-side-finish][hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+[data-shogi-custom-board] [data-shogi-legend-swatch] { background-image: var(--shogi-board-artwork); }
+[data-shogi-board-artwork='yakuza-2'] .shogi-table,
+[data-shogi-board-artwork='ishin'] .shogi-table {
+  /* The native board artwork uses the guide's nine-pixel reference bezel. */
+  --shogi-bezel-inset-x: calc(900% / 498);
+  --shogi-bezel-inset-y: calc(900% / 546);
+}
+[data-shogi-native-grid] .shogi-board { --shogi-board-line: transparent; }
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .shogi-artwork-strip:hover .shogi-artwork-strip-pieces > img { translate: 0 -3px; }
+  .shogi-artwork-strip:hover .shogi-artwork-strip-pieces > img:nth-child(2) { transition-delay: 40ms; }
+  .shogi-artwork-strip:hover .shogi-artwork-strip-pieces > img:nth-child(3) { transition-delay: 80ms; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shogi-artwork-window { animation: none; }
+}
+@media (forced-colors: active) {
+  /* Beats the cover and dark-theme border rules, in both placements. */
+  .shogi-artwork-window, :root .shogi-artwork-window[data-placement] { border: 1px solid CanvasText; }
+  .shogi-artwork-card:has(:checked) .shogi-artwork-tile { border-color: Highlight; }
+  .shogi-artwork-strip[aria-expanded='true'] { border-color: Highlight; }
+}
+
+@media (max-width: 700px) {
+  /* The open Settings panel stays reachable above the floating phone controls. */
+  .shogi-page-game .shogi-tools:has(> [data-shogi-preferences][open]) { z-index: 47; }
+}

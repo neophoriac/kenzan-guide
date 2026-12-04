@@ -6,6 +6,19 @@
   z-index: 46;
 }
 
+/* The card slides along its track, which ends at the slot's bottom edge and is as tall as the expanded
+   card plus its top shadow. The track clips the part of a peeking card that sits below the slot, so a
+   phone page, which scrolls on short screens, never scrolls into it. */
+[data-shogi-phone-card-track] {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 1;
+  block-size: calc(var(--shogi-phone-card-height, 100%) + 2rem);
+  overflow: visible clip;
+  pointer-events: none;
+}
+[data-shogi-phone-card-track] > [data-shogi-phone-card] { pointer-events: auto; }
+
 [data-shogi-phone-card] {
   --shogi-phone-card-paper: #fffdf9;
   --shogi-phone-card-line: 20px;
@@ -63,7 +76,7 @@
 :root[data-guide-theme='dark'] [data-shogi-phone-card-scrim] { background: rgb(14 11 10 / .6); }
 [data-shogi-phone-card-slot]:has([data-state='expanded']) > [data-shogi-phone-card-scrim] { pointer-events: auto; }
 @media (prefers-reduced-motion: no-preference) {
-  [data-shogi-phone-card-slot][data-settling] > [data-shogi-phone-card] {
+  [data-shogi-phone-card-slot][data-settling] > [data-shogi-phone-card-track] > [data-shogi-phone-card] {
     transition: translate 260ms cubic-bezier(.32, .72, 0, 1);
   }
   [data-shogi-phone-card-slot][data-settling] > [data-shogi-phone-card-scrim] {
@@ -183,7 +196,7 @@
   -webkit-line-clamp: var(--shogi-phone-card-response-lines, 1);
 }
 [data-shogi-phone-card-peek] [data-shogi-phone-card-response][hidden] { display: none; }
-[data-state='peek'] [data-shogi-phone-card-peek] [data-shogi-phone-card-task][data-omitted] {
+[data-state='peek'] [data-shogi-phone-card-peek] :is([data-shogi-phone-card-task], [data-shogi-phone-card-response])[data-omitted] {
   position: absolute;
   inline-size: 1px;
   block-size: 1px;
