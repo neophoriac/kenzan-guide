@@ -75,7 +75,7 @@ export function createShogiWorkerEngine({ url, name, spawn }) {
     return owned;
   }
 
-  function chooseMove(request, signal, onProgress) {
+  function chooseMove(request, signal, onProgress, onLines) {
     return new Promise((resolve, reject) => {
       signal?.throwIfAborted();
       if (pending) throw new Error(`${name} is already calculating a move.`);
@@ -84,7 +84,7 @@ export function createShogiWorkerEngine({ url, name, spawn }) {
 
       const abort = () => dispose(signal.reason);
       const reportProgress = createUsiProgressReporter(onProgress, request.depth, request.time);
-      const analysis = request.multiPv ? collectUsiAnalysis(request.multiPv) : undefined;
+      const analysis = request.multiPv ? collectUsiAnalysis(request.multiPv, onLines) : undefined;
       pending = { signal, abort, resolve, reject, time: request.time, reportProgress, analysis };
       signal?.addEventListener('abort', abort, { once: true });
       watchRequest();

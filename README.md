@@ -1,6 +1,6 @@
 [![Like a Dragon: Kenzan! Side Content Guide](assets/kenzan-readme-hero.png)](https://neophoriac.github.io/kenzan-guide/)
 
-**Version 0.3.1.** A fan guide for the English translation of Like a Dragon: Kenzan!, covering all 140 substories and the game's side content.
+**Version 0.3.2.** A fan guide for the English translation of Like a Dragon: Kenzan!, covering all 140 substories and the game's side content.
 
 This project was built with AI assistance while playing the English translation.
 

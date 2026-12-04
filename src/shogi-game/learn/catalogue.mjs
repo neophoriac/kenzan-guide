@@ -3,6 +3,7 @@ import { staticOpenings } from './openings-static.mjs';
 import { rangingOpenings } from './openings-ranging.mjs';
 import { specialOpenings } from './openings-special.mjs';
 import { replyOpenings } from './openings-replies.mjs';
+import { sleeveOpenings } from './openings-sleeve.mjs';
 import { classicFormations } from './formations-classic.mjs';
 import { staticFormations } from './formations-static.mjs';
 import { rangingFormations } from './formations-ranging.mjs';
@@ -28,7 +29,7 @@ import { threatGames } from './threat-games.mjs';
 export const categories = { piece: 'Pieces', opening: 'Opening', formation: 'Formation', midgame: 'Midgame', endgame: 'Endgame' };
 export const levels = ['beginner', 'intermediate', 'advanced'];
 
-const authored = [...pieceLessons, ...openingLessons, ...staticOpenings, ...rangingOpenings, ...specialOpenings, ...replyOpenings,
+const authored = [...pieceLessons, ...openingLessons, ...staticOpenings, ...rangingOpenings, ...specialOpenings, ...replyOpenings, ...sleeveOpenings,
   ...classicFormations, ...staticFormations, ...rangingFormations, ...modernFormations, ...newFormations, ...middlegameLessons,
   ...pawnMiddlegames, ...attackMiddlegames, ...defenseMiddlegames, ...endgameLessons,
   ...matingEndgames, ...defenseEndgames, ...tempoEndgames,

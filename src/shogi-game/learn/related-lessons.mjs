@@ -91,6 +91,21 @@ const connections = [
     previous: 'Rehearse the Third-File Rook and Mino setup Nishiyama developed before she switched wings.',
   },
   {
+    from: 'O21', to: 'O22',
+    next: 'Play Sleeve Rook from White’s side. The rook goes to 7b, one file over, and the attack comes on file 7 in front of Black’s king.',
+    previous: 'Play Sleeve Rook as Black first. The rook goes to 3h and attacks on file 3, in front of White’s castle.',
+  },
+  {
+    from: 'O22', to: 'Z12',
+    next: 'Habu opened with Sleeve Rook as White against Toyoshima in 2018. Later in that game, Toyoshima threatened mate without giving check. Find that threat as Black.',
+    previous: 'In Sleeve Rook as White, choose Habu against Toyoshima, 2018 to play this game’s opening from Habu’s side.',
+  },
+  {
+    from: 'O10', to: 'O22',
+    next: 'Several of this lesson’s examples meet White’s Sleeve Rook on 7b. Switch sides and play that rook move as White.',
+    previous: 'See how a Third-File Rook player meets a Sleeve Rook on 7b. The Third-File Rook examples show trades on file 7 and a knight jump.',
+  },
+  {
     from: 'F8', to: 'H6',
     next: 'See how this corner shelter holds up while the rooks move to different files. You play Fujii against a Ranging Rook Anaguma like the one you built.',
     previous: 'Build the kind of corner shelter Sugai used so you can see where its guards come from and why the fight shifts away from the king.',

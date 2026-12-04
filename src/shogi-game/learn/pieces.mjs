@@ -40,7 +40,7 @@ export const pieceLessons = [
     start: 'k8/9/4rpg2/9/9/9/P3P4/9/KN7 b S 1',
     goal: 'The silver general is strong on diagonals, including the two behind it. The gold general can guard side by side. Play one example of each.',
     finish: 'Your silver reached behind both pieces, and one stayed within capture range when the other moved.',
-    sources: [movement, { title: 'Japan Shogi Association · Splitting silver and other silver tactics', url: 'https://www.shogi.or.jp/column/2016/09/post_6.html' }],
+    sources: [movement, { title: 'ShogiGame · Splitting silver, a fork from behind', url: 'https://shogigame.org/learn/tesuji/wariuchi' }],
     moves: [
       play('S*4b', 'Find a drop that attacks both the gold and the rook. Look behind the silver as well as in front.', 'From 4b, the silver attacks both 3c and 5c on its backward diagonals. The gold on 3c cannot move diagonally backward to take it.'),
       {
@@ -106,7 +106,7 @@ export const pieceLessons = [
     start: 'k8/3B5/6s2/9/9/9/9/9/K8 b P 1',
     goal: 'Use a pawn to threaten promotion. Then find out how a lance can attack the full length of a file from a safe distance.',
     finish: 'Your pawn became a tokin, a promoted pawn that can threaten White’s silver from the side.',
-    sources: [movement, tactics, { title: 'Japan Shogi Association · Lance tactics and attacking down an open file', url: 'https://www.shogi.or.jp/column/2016/09/_1_2.html' }],
+    sources: [movement, tactics, { title: 'ShogiGame · Why a lance dropped far back is strong', url: 'https://shogigame.org/learn/proverbs#kyo-gedan' }],
     moves: [
       {
         ...play('P*4d', 'Drop the pawn one step short of promotion where your bishop can take back for it.', 'The bishop on 6b guards 4d. The pawn can advance to 4c next turn and promote.'),

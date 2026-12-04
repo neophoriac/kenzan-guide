@@ -12,6 +12,14 @@ export const openingFormationIntros = {
     benefit: 'The early bishop exchange gives you a bishop to drop against two pawns, even before the kings have built shelter.',
     watch: 'White has a bishop in hand too. A counter-drop can cover one target and attack your bishop at the same time.',
   },
+  O21: {
+    benefit: 'A rook one file to the left, on 3h, backs a pawn, silver and knight straight at the side where White usually castles.',
+    watch: 'Your own king often stays near the center. If White counterattacks on the other wing, your attack on file 3 has to land first.',
+  },
+  O22: {
+    benefit: 'As White, Sleeve Rook moves the rook from 8b to 7b. It aims at the side where Black’s king usually shelters.',
+    watch: 'Watch for Black’s pawn trade on file 2. Trading there can expose your bishop on 2b while you set up on file 7.',
+  },
   O1: {
     benefit: 'Opening the diagonal gives your bishop more squares to attack without moving it.',
     watch: 'If White opens the same diagonal from the other end, either side can take the other bishop.',

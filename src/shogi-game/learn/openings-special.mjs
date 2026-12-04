@@ -129,7 +129,7 @@ export const specialOpenings = [
     finish: 'You gained a pawn and brought the bishop home. White still has a bishop in hand, so look for exposed squares as you develop. The pawn gain came at the cost of taking several turns with one piece.',
     sources: [
       { title: 'Nifu Senkin, Mynavi · Wrong Diagonal Bishop, first diagram and White’s roaming rook', url: 'https://book.mynavi.jp/shogi/detail/id=152065' },
-      { title: 'Shogi Rule · Complete continuation against White’s roaming rook', url: 'https://www.shogi-rule.com/senpou_sujichigai_kaku/' },
+      { title: 'Shogi Rule · Complete continuation against White’s roaming rook', url: 'https://www.shogi-rule.com/senpou_sujichigaikaku/' },
       { title: 'Japan Shogi Association · Takéichi and Mima’s Wrong Diagonal Bishop book', url: 'https://store.shogi.or.jp/view/item/000000002707' },
     ],
     moves: [

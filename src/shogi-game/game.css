@@ -601,6 +601,7 @@
 .shogi-search-progress progress { display: block; flex: 1; min-inline-size: 2.5rem; height: .65rem; accent-color: var(--accent); }
 .shogi-search-progress span { text-align: end; font-variant-numeric: tabular-nums; }
 .shogi-save-current { width: 100%; }
+.shogi-save-current[aria-disabled='true'] { opacity: .5; cursor: default; }
 .shogi-saved-games { margin-block-start: .55rem; padding-block-start: .55rem; border-block-start: 1px solid var(--line); }
 .shogi-saved-games .shogi-actions { margin-block-end: 0; }
 [data-shogi-save-status] { margin: .35rem 0 0; font-size: .85rem; }
@@ -622,7 +623,7 @@
   .shogi-square:not(.shogi-last-square, .shogi-selected-square, .shogi-preview-square):hover,
   .shogi-modes button:hover { background-color: var(--shogi-preview); }
   .shogi-tool:hover, .shogi-actions button:not(:disabled, .shogi-primary):hover, .shogi-choices button:hover,
-  .shogi-save-current:hover { background: var(--tint); }
+  .shogi-save-current:not([aria-disabled='true']):hover { background: var(--tint); }
   .shogi-promotion-option:hover { background: #3c3027; }
   .shogi-primary:hover { filter: brightness(.91); }
   /* Raise the label while keeping the piece and its highlight below the arrow. */

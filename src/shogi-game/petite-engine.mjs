@@ -8,8 +8,8 @@ export function createPetiteEngine() {
     url: 'assets/shogi-petite-996/worker.js', name: PETITE_NAME,
   });
 
-  function chooseMove({ start, moves, depth, signal, onProgress, timeMs = SEARCH_MS, multiPv }) {
-    return worker.chooseMove({ start, moves, depth, time: timeMs, multiPv }, signal, onProgress);
+  function chooseMove({ start, moves, depth, signal, onProgress, onLines, timeMs = SEARCH_MS, multiPv }) {
+    return worker.chooseMove({ start, moves, depth, time: timeMs, multiPv }, signal, onProgress, onLines);
   }
 
   return { chooseMove, analyzePosition: chooseMove, dispose: worker.dispose };

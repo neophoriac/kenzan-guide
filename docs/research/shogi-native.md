@@ -114,6 +114,24 @@ files are local research inputs.
 | WASM with inlined dispatch, direct undefended-exchange returns, and sparse trial-move rays | `4eb1e2a9ba08284901d6161fabd6afb53937f563d65ab74fbc0b0eeaff69194d` |
 | WASM with combined undo hash updates and direct cleanup for non-sliding captures | `c8d1585c840c0500c22b72b021fabd0318bc16fa126f4c87b6adfafecf18a60e` |
 | WASM with sparse attack updates for arriving pieces | `153812b453b13aa57ac58263dfe5d08a5e3a64e671388bc88464ed77ae24d8cc` |
+| WASM with the Take Back continuation exports | `da421a7d84b56e4ad1093c839dab9b04721ea2dcbb8a58206ba884b447906020` |
+| WASM with the full Take Back checkpoint | `7317240b3a8986ea2c744fde0cbce6d3c2285a9d5bdc4a9cdad44b1df883288a` |
+
+## Take Back
+
+After the last accepted CPU reply in a named Free Play match, the worker stores
+a checkpoint with the evaluator, the module's search data and random state, and
+the WORK profile and side. The original undo routine calculates the incremental
+board score for up to three two-move rewinds on a scratch board. The worker
+rebuilds the retained moves and repetition history, then restores the matching
+checkpoint before committing any new player move. The compressed checkpoint
+is also stored in new saves. [Worker implementation](../../src/shogi-game/native/worker.mjs)
+
+The live Kantaro fixture uses seed 123768, profile 8 and the CPU first. Repeating
+`2g2f` with three Take Backs gives `4c4d`, `6d6e`, `6d6e` and `1c1d`. The fuller
+checkpoint also matched the original undo routine's move, score, random state,
+and search trace across 19 depth 3–5 trials under the same simulated clock.
+Older saves retain the CPU state their format supported.
 
 The local verification covers Nukesaku's opening, successive moves, rewind and
 both first sides. It also compares Houo's first reply at original depth six.

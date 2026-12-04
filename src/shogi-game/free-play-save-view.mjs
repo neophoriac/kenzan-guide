@@ -9,6 +9,22 @@ export function mountFreePlaySaveView({ root, saves, opponentName, getGame, rest
   const status = root.querySelector('[data-shogi-save-status]');
   let slots = [];
   let listError;
+  let refusal = '';
+
+  // A blocked Save stays focusable, so activating it can explain why, as Take Back does.
+  function renderSave() {
+    const why = saves.blockReason(getGame());
+    if (why) {
+      save.setAttribute('aria-disabled', 'true');
+      save.title = why;
+      return;
+    }
+    save.removeAttribute('aria-disabled');
+    save.removeAttribute('title');
+    // Once saving is possible again, its earlier refusal no longer applies.
+    if (refusal && status.textContent === refusal) status.textContent = '';
+    refusal = '';
+  }
 
   function buttons() {
     const slot = slots.find(game => game.id === select.value);
@@ -41,6 +57,11 @@ export function mountFreePlaySaveView({ root, saves, opponentName, getGame, rest
   root.addEventListener('toggle', () => { if (root.open) list(); }, { signal });
   select.addEventListener('change', buttons, { signal });
   save.addEventListener('click', () => {
+    const why = saves.blockReason(getGame());
+    if (why) {
+      status.textContent = refusal = why;
+      return;
+    }
     try {
       const slot = saves.save(getGame());
       list(slot.id);
@@ -49,8 +70,11 @@ export function mountFreePlaySaveView({ root, saves, opponentName, getGame, rest
   }, { signal });
   load.addEventListener('click', () => {
     try {
-      restoreGame(saves.load(select.value));
-      status.textContent = 'Saved game loaded.';
+      const game = saves.load(select.value);
+      restoreGame(game);
+      status.textContent = game.cpuStateIncomplete
+        ? 'Saved game loaded. The CPU may respond differently because this save lacks its full search state.'
+        : 'Saved game loaded.';
     } catch (error) { status.textContent = error.message; }
   }, { signal });
   remove.addEventListener('click', () => {
@@ -62,7 +86,9 @@ export function mountFreePlaySaveView({ root, saves, opponentName, getGame, rest
     } catch (error) { status.textContent = error.message; }
   }, { signal });
 
-  return function setVisible(visible) {
+  /** Show or hide the saves, and keep Save's blocked state current. Called on every board refresh. */
+  return function render(visible) {
+    renderSave();
     if (root.hidden === !visible) return;
     root.hidden = !visible;
     status.textContent = '';

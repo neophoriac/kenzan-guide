@@ -12,7 +12,8 @@ const shogiStyleFiles = ['src/shogi-game/game.css', 'src/shogi-game/board-layout
   'src/shogi-game/about.css', 'src/shogi-game/dojo/dojo.css', 'src/shogi-game/dojo/library-home.css',
   'src/shogi-game/dojo/library-lesson.css', 'src/shogi-game/game-page.css',
   'src/shogi-game/dojo/sensei-home.css', 'src/shogi-game/dojo/board-moment.css',
-  'src/shogi-game/progress-line.css', 'src/shogi-game/phone-card.css', 'src/shogi-game/task-card-extras.css'];
+  'src/shogi-game/progress-line.css', 'src/shogi-game/phone-card.css', 'src/shogi-game/task-card-extras.css',
+  'src/shogi-game/take-back.css', 'src/shogi-game/move-help.css'];
 const pieceFiles = entries => Object.fromEntries(Object.entries(entries).map(([name, { file }]) => [name, file]));
 const kenzanPieces = pieceFiles(art.pieces);
 const assetDirectory = id => `assets/shogi/artwork/${id}`;
@@ -117,7 +118,7 @@ function writeShogiBoard() {
     .update(boardBundle('undefined')).update('|').update(libraryBundle('undefined')).digest('hex').slice(0, 16));
   const board = boardBundle(libraryBuild);
   const library = libraryBundle(libraryBuild);
-  const pair = [[shogiBoardAsset, board, 2129772], [shogiLibraryAsset, library, 990000]];
+  const pair = [[shogiBoardAsset, board, 2129772], [shogiLibraryAsset, library, 1040000]];
   // Check the whole pair first, so a failed build never leaves a new board beside an old Library.
   for (const [asset, source, cap] of pair) {
     const size = Buffer.byteLength(source) + 1;

@@ -121,7 +121,7 @@ export function createLishogiEngine() {
     module.postMessage('usinewgame');
   }
 
-  async function chooseMove({ start, moves, skill, signal, onProgress, timeMs = SEARCH_MS, multiPv }) {
+  async function chooseMove({ start, moves, skill, signal, onProgress, onLines, timeMs = SEARCH_MS, multiPv }) {
     signal?.throwIfAborted();
     lifetime.signal.throwIfAborted();
     if (active) throw new Error('The Lishogi engine is already calculating a move.');
@@ -145,7 +145,7 @@ export function createLishogiEngine() {
       }
       // Include the entire game so the engine can account for repetition.
       module.postMessage(`position sfen ${start}${moves.length ? ` moves ${moves.join(' ')}` : ''}`);
-      const analysis = multiPv ? collectUsiAnalysis(multiPv) : undefined;
+      const analysis = multiPv ? collectUsiAnalysis(multiPv, onLines) : undefined;
       const reportProgress = createUsiProgressReporter(onProgress, undefined, timeMs);
       reportProgress?.('info time 0');
       const reply = await until(`go movetime ${timeMs}`, line => line.startsWith('bestmove '),

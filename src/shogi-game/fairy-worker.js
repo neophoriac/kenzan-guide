@@ -3,6 +3,7 @@ const embedded = typeof FAIRY_WASM_BASE64 !== 'undefined';
 let onLine;
 let initialized;
 let activeMultiPv = 1;
+let activeSkill = 20;
 
 function configureModule(wasmBinary) {
   self.Module = {
@@ -47,12 +48,17 @@ async function start(capturesToHand) {
   postMessage({ type: 'ready' });
 }
 
-async function receiveMove({ data: { start: initialSfen, moves, capturesToHand, depth, time, reportProgress, multiPv = 1 } }) {
+async function receiveMove({ data: { start: initialSfen, moves, capturesToHand, depth, time, reportProgress,
+  multiPv = 1, fairySkill = 20 } }) {
   try {
     await (initialized ??= start(capturesToHand));
     if (activeMultiPv !== multiPv) {
       self.Module.fsf(`setoption name MultiPV value ${multiPv}`);
       activeMultiPv = multiPv;
+    }
+    if (activeSkill !== fairySkill) {
+      self.Module.fsf(`setoption name Skill Level value ${fairySkill}`);
+      activeSkill = fairySkill;
     }
     let reply;
     onLine = line => {

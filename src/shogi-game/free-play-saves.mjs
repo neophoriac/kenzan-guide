@@ -1,10 +1,15 @@
 import { ShogiMatch } from './match.mjs';
 import { getOutcome, positionKey } from './rules.mjs';
+import { isCpuContinuation, isLegacyCpuContinuation, MAX_CPU_CONTINUATION_LENGTH } from './take-back.mjs';
 
 export const FREE_PLAY_SAVE_PREFIX = 'kenzan-guide:shogi:free-play:';
-const VERSION = 1;
+// Version 3 can store a full CPU checkpoint. Version 2 stored 16 bytes.
+const VERSION = 3;
+const VERSIONS = [1, 2, VERSION];
 const LIMIT = 12;
 const MAX_PLIES = 2048;
+const MAX_LEGACY_SAVE_LENGTH = 1024 + MAX_PLIES * 8;
+const MAX_SAVE_LENGTH = MAX_LEGACY_SAVE_LENGTH + MAX_CPU_CONTINUATION_LENGTH;
 const SLOT_ID = /^[a-z0-9]+-[a-z0-9]+$/;
 
 function readBrowserStorage() {
@@ -33,8 +38,17 @@ function slotKey(id) {
   return FREE_PLAY_SAVE_PREFIX + id;
 }
 
+function isTakeBackRecord(value, version) {
+  if (value === undefined) return true;
+  if (version === 1 || !value || typeof value !== 'object' ||
+      !Number.isInteger(value.remaining) || value.remaining < 0) return false;
+  const isContinuation = version === 2 ? isLegacyCpuContinuation : isCpuContinuation;
+  return value.continuation === null || isContinuation(value.continuation);
+}
+
 function isSave(value) {
-  return value?.version === VERSION && Number.isSafeInteger(value.savedAt) && value.savedAt > 0 && value.savedAt <= 8.64e15 &&
+  return VERSIONS.includes(value?.version) && isTakeBackRecord(value.takeBack, value.version) &&
+    Number.isSafeInteger(value.savedAt) && value.savedAt > 0 && value.savedAt <= 8.64e15 &&
     typeof value.opponentId === 'string' && /^[a-z0-9-]{1,80}$/.test(value.opponentId) &&
     ['b', 'w'].includes(value.first) && Number.isInteger(value.level) && value.level >= 1 && value.level <= 10 &&
     Number.isInteger(value.seed) && value.seed >= 0 && value.seed <= 0xffffffff &&
@@ -45,9 +59,10 @@ function isSave(value) {
 
 function parseRecord(raw) {
   try {
-    if (raw.length > 1024 + MAX_PLIES * 8) throw new Error('Save is too large');
+    if (raw.length > MAX_SAVE_LENGTH) throw new Error('Save is too large');
     const record = JSON.parse(raw);
     if (!isSave(record)) throw new Error('Invalid save record');
+    if (record.version < VERSION && raw.length > MAX_LEGACY_SAVE_LENGTH) throw new Error('Save is too large');
     return record;
   } catch (cause) {
     throw new Error('Could not read this saved game.', { cause });
@@ -64,6 +79,30 @@ function verifyStart(resolveStart, { opponentId, first, start, capturesToHand })
     throw new Error('This saved game’s starting position is unavailable in this guide.');
   }
   return expected;
+}
+
+/**
+ * Named matches keep their Take Backs. A version 1 save predates them, so it
+ * resumes with the preset's full allowance and without the CPU's search state:
+ * its board is exact, and the CPU starts again from the match's starting seed.
+ */
+function restoreTakeBack(record, { takeBackAllowance = null }) {
+  if (takeBackAllowance === null) {
+    if (record.takeBack !== undefined) throw new Error('Take Backs saved for a match without them');
+    return undefined;
+  }
+  if (record.version === 1) return { remaining: takeBackAllowance, continuation: null };
+  const { remaining, continuation } = record.takeBack ?? {};
+  if (!Number.isInteger(remaining) || remaining > takeBackAllowance) throw new Error('Invalid Take Backs left');
+  return { remaining, continuation };
+}
+
+function hasIncompleteCpuState(record, takeBack, allowance) {
+  if (!takeBack) return false;
+  if (isLegacyCpuContinuation(takeBack.continuation)) return true;
+  const firstCpuMove = record.first === 'b' ? 2 : 1;
+  return takeBack.continuation === null &&
+    (record.resigned || record.moves.length >= firstCpuMove || takeBack.remaining < allowance);
 }
 
 function restoreMatch(record, { retailRepetition = false }) {
@@ -98,7 +137,7 @@ export function createFreePlaySaves({ resolveStart, getStorage = readBrowserStor
     return entries.filter(([, raw]) => raw !== null).map(([id, raw]) => {
       try {
         const record = parseRecord(raw);
-        verifyStart(resolveStart, record);
+        restoreTakeBack(record, verifyStart(resolveStart, record));
         return metadata(id, record);
       } catch {
         return { id, unavailable: true };
@@ -106,16 +145,25 @@ export function createFreePlaySaves({ resolveStart, getStorage = readBrowserStor
     }).sort((left, right) => (right.savedAt ?? 0) - (left.savedAt ?? 0));
   }
 
-  function save({ opponentId, first, level, seed, match }) {
+  function save(game) {
+    const { opponentId, first, level, seed, match, takeBack } = game;
+    const blocked = blockReason(game);
+    if (blocked) throw new Error(blocked);
     if (match.moves.length > MAX_PLIES) throw new Error('This game is too long to save.');
     const savedAt = Date.now();
     const record = {
       version: VERSION, savedAt, opponentId, first, level, seed,
       start: match.start, capturesToHand: match.position.capturesToHand,
       moves: [...match.moves], resigned: Boolean(match.resigned),
+      ...(takeBack && { takeBack: { remaining: takeBack.remaining, continuation: takeBack.continuation } }),
     };
     if (!isSave(record)) throw new Error('Could not save these game settings.');
-    verifyStart(resolveStart, record);
+    const start = verifyStart(resolveStart, record);
+    try {
+      restoreTakeBack(record, start);
+    } catch (cause) {
+      throw new Error('Could not save these game settings.', { cause });
+    }
     if (read(storage => savedKeys(storage).length) >= LIMIT) throw new Error(`Remove a saved game to make room. You can keep up to ${LIMIT}.`);
     const id = `${savedAt.toString(36)}-${Math.floor(Math.random() * Number.MAX_SAFE_INTEGER).toString(36)}`;
     withStorage(getStorage, 'Could not save this game in the browser.', storage => storage.setItem(slotKey(id), JSON.stringify(record)));
@@ -134,8 +182,16 @@ export function createFreePlaySaves({ resolveStart, getStorage = readBrowserStor
     } catch (cause) {
       throw new Error('Could not restore the moves in this saved game.', { cause });
     }
+    let takeBack;
+    try {
+      takeBack = restoreTakeBack(record, start);
+    } catch (cause) {
+      throw new Error('Could not restore the Take Backs in this saved game.', { cause });
+    }
     const { opponentId, first, level, seed } = record;
-    return { opponentId, first, level, seed, match };
+    const cpuStateIncomplete = hasIncompleteCpuState(record, takeBack, start.takeBackAllowance);
+    return { opponentId, first, level, seed, match,
+      ...(takeBack && { takeBack }), ...(cpuStateIncomplete && { cpuStateIncomplete }) };
   }
 
   function remove(id) {
@@ -143,5 +199,14 @@ export function createFreePlaySaves({ resolveStart, getStorage = readBrowserStor
     withStorage(getStorage, 'Could not remove this saved game from the browser.', storage => storage.removeItem(key));
   }
 
-  return { limit: LIMIT, list, save, load, remove };
+  return { limit: LIMIT, list, save, load, remove, blockReason };
+}
+
+/**
+ * Why this game cannot be saved yet, or an empty string. A record cannot hold an
+ * unanswered loss offer, so it would reload as the CPU's win. The offer is pending
+ * from the CPU's mating move until Kiryu answers it.
+ */
+function blockReason({ takeBack }) {
+  return takeBack?.lossOfferPending ? 'Save after you answer the Take Back offer.' : '';
 }

@@ -7,6 +7,7 @@ import { mountSquareReferences, setSquareText } from './square-reference.mjs';
 import { mountShogiToolbar } from './toolbar.mjs';
 import { mountShogiBoardTools } from './board-tools.mjs';
 import { mountShogiPhoneLayout } from './phone-layout.mjs';
+import { closeShogiPhoneCard } from './phone-card.mjs';
 import { mountTaskCardExtras } from './task-card-extras.mjs';
 import { resolveShogiMode } from './mode.mjs';
 import { createShogiPreferences, KENZAN_CONTROL_FIELDS, selectedKenzanTuning } from './preferences.mjs';
@@ -20,12 +21,16 @@ import { mountDojoWorkspace } from './dojo/workspace.mjs';
 import { mountDojoSquareReferences } from './dojo/square-text.mjs';
 import { lessons as learnLessons, lessonProgress as progressForMoves } from './learn/catalogue.mjs';
 import { lookupReply } from './learn/practice-reply.mjs';
-import { createPracticeEngine } from './practice-client.mjs';
+import { createPracticeEngine, DEEP_ANALYSIS_COUNT, DEEP_ANALYSIS_MS } from './practice-client.mjs';
+import { mountHintAnalysis } from './hint-analysis-view.mjs';
+import { mountMoveHelpMenu } from './move-help-view.mjs';
 import { KENZAN_NAME } from './engine-names.mjs';
 import { packNativeStart } from './kenzan-engine.mjs';
 import { loadRankedEngine } from './ranked-client.mjs';
 import { mountSearchReport } from './search-report-view.mjs';
 import { isInCheck, legalMoves, parseUsi, pieceAt, START_SFEN, toSfen } from './rules.mjs';
+import { canOfferTakeBack, takeBackAllowance, takeBackStatus, TakeBackSession } from './take-back.mjs';
+import { mountTakeBackView } from './take-back-view.mjs';
 
 const FREE = { id: 'free', name: 'General CPU', startingSides: ['b', 'w'] };
 const MODES = { challenge: catalogue.challenges, ranked: catalogue.opponents,
@@ -73,6 +78,11 @@ function moveOrigin(usi) {
   return from ?? `${drop}*`;
 }
 
+function takeBackSession(entry, saved) {
+  const allowance = takeBackAllowance(entry.id);
+  return allowance === null ? undefined : new TakeBackSession(allowance, saved);
+}
+
 function summary(outcome) {
   if (outcome.reason === 'resignation') return 'CPU resigns. You win.';
   if (outcome.reason === 'move-limit') return 'Move limit reached. You win.';
@@ -105,6 +115,9 @@ export function mountShogiBoard(root, { signal, state }) {
 
   let entry;
   let match;
+  // A named Free Play match's Take Backs and the CPU state they keep.
+  let takeBack;
+  let explainTakeBack = false;
   let seed;
   let mirror = false;
   let paused = false;
@@ -112,6 +125,9 @@ export function mountShogiBoard(root, { signal, state }) {
   let specific = [];
   let hint;
   let hintError = '';
+  let analysis;
+  let analysisError = '';
+  let analysisNotice = '';
   let moveNotice = '';
   let busy = '';
   let failure = '';
@@ -119,7 +135,7 @@ export function mountShogiBoard(root, { signal, state }) {
   let open = true;
   let work;
   let showPlayedArrow = true;
-  let searchingForHint = false;
+  let hintSearch;
   let timer;
   let generation = 0;
   let native;
@@ -128,7 +144,18 @@ export function mountShogiBoard(root, { signal, state }) {
   let inspectedPosition;
   let inspectedMoves;
   const training = () => state.mode === 'dojo';
-  const practiceEngine = createPracticeEngine();
+  const practiceEngine = createPracticeEngine({ automaticFreePlay: true });
+  const analysisView = mountHintAnalysis(root, { signal, onStop: stopAnalysis, onSelect: selectAnalysisMove,
+    onAgain: startAnalysis });
+  // The phone card shows this bubble above its row; where it cannot (no popover support),
+  // the arrow opens the card's controls so the bubble can be seen there.
+  const moveHelp = mountMoveHelpMenu(root, { signal,
+    onOpen: control => phoneLayout.openControls(control), onChoose: chooseMoveHelp });
+  // The phone card lends this bubble its menu; Deep analysis widens it to the card's row.
+  const phoneBubble = { ...moveHelp.bubble, wide: () => analysisView.visible };
+  // Candidates the running Deep analysis has reported so far, for the position it searches.
+  let liveAnalysis;
+  let analysisProgress = '';
   let settings = preferences.get();
   applyShogiArtwork(root, settings);
   const workspace = get('workspace');
@@ -189,6 +216,9 @@ export function mountShogiBoard(root, { signal, state }) {
   }
 
   function latestResponse() {
+    // Activating an unavailable Take Back answers with its reason, ahead of the usual reply.
+    const explanation = takeBackView.explanation;
+    if (explanation) return explanation;
     for (const name of ['message', 'last', 'help', 'engine']) {
       const element = get(name);
       if (!element.hidden && element.textContent.trim()) return element;
@@ -215,14 +245,25 @@ export function mountShogiBoard(root, { signal, state }) {
 
   function phoneActions() {
     const choose = buttons => buttons.filter(button => !button.hidden);
+    // A named match keeps Take Back and its count in the card, disabled when it cannot apply.
+    // Beside the suggestion button and its arrow it shows only its icon and dots; its name stays in the label.
+    const takeBackAction = (iconOnly = false) => takeBack
+      ? [{ button: takeBackView.button, badge: takeBackView.dots, explainDisabled: true, iconOnly }] : [];
+    if (!moveHelp.button.hidden) {
+      // The card's title already names the suggested move, so its button can say less.
+      return [{ button: action, shortLabel: hint && !busy ? 'Play move' : undefined },
+        { button: moveHelp.button, iconOnly: true, joined: true, menu: phoneBubble },
+        ...choose([back]).map(button => ({ button, iconOnly: true })), ...takeBackAction(true)].slice(0, 3);
+    }
     const [main = restart] = practice() ? [restart] : choose([action]);
     const extras = practice() ? choose([back, action]) : choose([alternate, back]);
-    return [{ button: main }, ...extras.slice(0, 2).map(button => ({
+    return [{ button: main }, ...takeBackAction(), ...extras.map(button => ({
       button, iconOnly: button === back || button === alternate,
-    }))];
+    }))].slice(0, 3);
   }
   const board = createBoardView({ board: get('grid'), ownHand: get('your-hand'), cpuHand: get('cpu-hand'),
     onSquare, onHand, getIntent, onDrop, onPromote, signal });
+  const takeBackView = mountTakeBackView(root, { signal, onActivate: activateTakeBack });
   const squareReferences = mountSquareReferences(root, get('grid'), signal, {
     owns: token => !token.closest('[data-shogi-dojo]'),
   });
@@ -242,19 +283,20 @@ export function mountShogiBoard(root, { signal, state }) {
       const player = opponent(id);
       if (!player || !(player.startingSides ?? ['b', 'w']).includes(first)) return;
       return { sfen: startPosition(player, first).sfen, capturesToHand: player.capturesToHand,
-        retailRepetition: player !== FREE };
+        retailRepetition: player !== FREE, takeBackAllowance: takeBackAllowance(player.id) };
     },
   });
   const renderSaves = mountFreePlaySaveView({
     root: get('saves'), saves, opponentName: id => opponent(id)?.name ?? 'Opponent',
-    getGame: () => ({ opponentId: entry.id, first: startSelect.value, level: state.level, seed, match }),
+    getGame: () => ({ opponentId: entry.id, first: startSelect.value, level: state.level, seed, match, takeBack }),
     restoreGame(saved) {
       state.matches.practice = saved.opponentId;
       state.starts[saved.opponentId] = saved.first;
       state.level = saved.level;
       level.value = saved.level;
       setControls();
-      state.active = { key: `practice/${saved.opponentId}/${saved.first}`, match: saved.match, seed: saved.seed, mirror: false };
+      state.active = { key: `practice/${saved.opponentId}/${saved.first}`, match: saved.match, seed: saved.seed, mirror: false,
+        takeBack: takeBackSession(opponent(saved.opponentId), saved.takeBack) };
       newMatch({ resume: true, resetNative: true });
     },
     signal,
@@ -263,9 +305,60 @@ export function mountShogiBoard(root, { signal, state }) {
   const practice = () => state.mode === 'practice';
   const nativePractice = () => practice() && entry !== FREE;
   const enginePreference = (suggest = false) => suggest || !practice() ? settings.suggestionEngine : settings.freeEngine;
+  const suggestionsEnabled = () => practice() ? !nativePractice() || settings.rankedHints : mirror;
   function canSuggest() {
-    if (match.position.turn !== 'b') return false;
-    return practice() ? nativePractice() && settings.rankedHints : mirror;
+    return match.position.turn === 'b' && suggestionsEnabled();
+  }
+
+  function canAnalyze() {
+    return canSuggest() && !match.outcome && !specific.length && !busy;
+  }
+
+  // Stop keeps the candidates found so far as the result.
+  function stopAnalysis() {
+    if (hintSearch !== 'deep') return;
+    const found = liveAnalysis?.position === match.position ? liveAnalysis : undefined;
+    cancel();
+    if (found) {
+      analysis = found;
+      if (!found.lines.some(line => line.move === hint)) hint = found.lines[0].move;
+    } else analysisNotice = 'Analysis stopped.';
+    refresh();
+  }
+
+  // The search starts synchronously and reports in the bubble, which stays open.
+  function startAnalysis() {
+    if (!canAnalyze()) return;
+    requestMove({ suggest: true, deep: true });
+    if (!analysisView.button.hidden) analysisView.button.focus({ preventScroll: true });
+  }
+
+  function chooseMoveHelp(kind) {
+    if (kind === 'deep') startAnalysis();
+  }
+
+  function renderAnalysis(progressText = analysisProgress) {
+    analysisProgress = progressText;
+    const searching = hintSearch === 'deep' && Boolean(busy);
+    root.toggleAttribute('data-shogi-analyzing', searching);
+    const visible = analysisView.render({ available: canAnalyze(), searching,
+      result: searching ? liveAnalysis : analysis, selected: hint, error: analysisError, notice: analysisNotice,
+      progress: analysisProgress });
+    // The arrow opens the bubble while Deep analysis can run or has something to show.
+    moveHelp.render({ available: (canAnalyze() || visible) && !action.hidden, options: visible ? [] : ['deep'] });
+  }
+
+  // A candidate previews on the board, even while the search goes on.
+  function selectAnalysisMove(move) {
+    const searching = hintSearch === 'deep' && Boolean(busy);
+    const shown = searching ? liveAnalysis : analysis;
+    if ((!searching && !canAnalyze()) || shown?.position !== match.position ||
+        !shown.lines.some(line => line.move === move) || !match.legal.includes(move)) return;
+    clearBoardInput();
+    hint = move;
+    analysisNotice = '';
+    refresh();
+    closeShogiPhoneCard(analysisView.button);
   }
   const guidance = () => practice() || mirror ? [] : match.routeMoves;
   const expectsResignation = () => !practice() && !mirror && match.recordedResignation;
@@ -289,20 +382,93 @@ export function mountShogiBoard(root, { signal, state }) {
     }
     const changedHintEngine = name === 'suggestionEngine' ||
       (settings.suggestionEngine === 'kenzan' && KENZAN_CONTROL_FIELDS.includes(name));
-    if (changedHintEngine || (name === 'rankedHints' && practice() && !settings.rankedHints)) {
-      if (searchingForHint) cancel();
-      hint = undefined;
-      hintError = '';
+    if (changedHintEngine || (name === 'rankedHints' && nativePractice() && !settings.rankedHints)) {
+      if (hintSearch) cancel();
+      clearSuggestions();
     }
     refresh();
   }
 
-  function clearSelection() {
+  function clearBoardInput() {
     selected = '';
     specific = [];
+    moveNotice = '';
+    explainTakeBack = false;
+  }
+
+  // Guide input that holds Kiryu's turn, as retail blocks Take Back while a piece is held.
+  function takeBackActivity() {
+    if (hintSearch === 'deep') return 'analysis';
+    if (hintSearch) return 'suggestion';
+    if (busy === CHECKING_MOVE) return 'checking';
+    if (isPromotionChoice(specific)) return 'promotion';
+    if (selected || specific.length) return 'holding';
+  }
+
+  function takeBackState() {
+    if (!takeBack) return { available: false, reason: '' };
+    return takeBackStatus({
+      allowance: takeBack.allowance, remaining: takeBack.remaining,
+      // An offered Take Back holds the CPU's win until Kiryu answers.
+      outcome: takeBack.lossOfferPending ? null : match.outcome,
+      cpuTurn: match.position.turn === 'w' || busy === 'Moving piece…',
+      pairReady: match.canTakeBackPair, activity: takeBackActivity(),
+    });
+  }
+
+  async function activateTakeBack() {
+    if (!takeBack || !open || takeBackView.asking) return;
+    if (!takeBackState().available) {
+      // Activating an unavailable Take Back changes nothing and says why.
+      explainTakeBack = true;
+      refresh();
+      return;
+    }
+    if (takeBack.lossOfferPending) { offerTakeBack(); return; }
+    const session = takeBack, position = match.position;
+    const answer = await takeBackView.ask('ordinary', { remaining: session.remaining });
+    if (answer !== 'accept' || session !== takeBack || position !== match.position || !takeBackState().available) return;
+    applyTakeBack();
+  }
+
+  /** Retail message 14: a CPU win with a use and a completed pair left. */
+  async function offerTakeBack() {
+    if (!takeBack?.lossOfferPending || takeBackView.asking || !open) return;
+    const session = takeBack, position = match.position;
+    const answer = await takeBackView.ask('loss', { remaining: session.remaining, outcome: match.outcome?.reason });
+    // Only Accept loss ends the match. Dismissing the offer or closing the board leaves it
+    // open, and Take Back or reopening the board asks again.
+    if (answer === 'dismissed' || answer === 'later' ||
+        session !== takeBack || position !== match.position || !session.lossOfferPending) return;
+    if (answer === 'accept') applyTakeBack();
+    else {
+      session.declineLossOffer();
+      refresh();
+    }
+  }
+
+  function applyTakeBack() {
+    cancel();
+    clearSelection();
+    if (!match.takeBackPair()) return;
+    // Spend the use only after the board rewinds. The CPU continuation stays as it was.
+    takeBack.spend();
+    showPlayedArrow = true;
+    paused = false;
+    refresh();
+  }
+
+  function clearSuggestions() {
     hint = undefined;
     hintError = '';
-    moveNotice = '';
+    analysis = undefined;
+    analysisError = '';
+    analysisNotice = '';
+  }
+
+  function clearSelection() {
+    clearBoardInput();
+    clearSuggestions();
   }
 
   function cancel() {
@@ -310,7 +476,7 @@ export function mountShogiBoard(root, { signal, state }) {
     clearTimeout(timer);
     work?.abort();
     work = undefined;
-    searchingForHint = false;
+    hintSearch = undefined;
     searchProgress = undefined;
     searchPosition = undefined;
     busy = '';
@@ -367,6 +533,7 @@ export function mountShogiBoard(root, { signal, state }) {
 
   function newMatch({ resume = false, resetNative = false } = {}) {
     if (training()) return;
+    takeBackView.dismiss();
     cancel();
     showPlayedArrow = true;
     practiceEngine.dispose();
@@ -382,9 +549,12 @@ export function mountShogiBoard(root, { signal, state }) {
     });
     mirror = cached?.mirror ?? (!practice() && !start.lines.length);
     seed = cached?.seed ?? Math.floor(Math.random() * 0x80000000);
-    state.active = { key, match, seed, mirror };
+    // A new match or Restart refills the preset's Take Backs; resuming keeps them.
+    takeBack = nativePractice() ? cached?.takeBack ?? takeBackSession(entry) : undefined;
+    state.active = { key, match, seed, mirror, takeBack };
     refresh();
-    schedule();
+    if (takeBack?.lossOfferPending) offerTakeBack();
+    else schedule();
   }
 
   function showChoices(moves) {
@@ -415,11 +585,17 @@ export function mountShogiBoard(root, { signal, state }) {
 
   function refreshEngine() {
     let label = 'Recorded route';
-    if (nativePractice() && !searchingForHint) {
+    if (nativePractice() && !hintSearch) {
       label = `Opponent · ${KENZAN_NAME}`;
     } else if (practice() || mirror) {
-      const role = practice() && !searchingForHint ? 'Opponent' : 'Suggestions';
-      label = `${role} · ${engineName ?? practiceEngine.preferredEngine(match.position, enginePreference(searchingForHint), match.start)}`;
+      const opponentSearch = practice() && !hintSearch;
+      const role = opponentSearch ? 'Opponent' : 'Suggestions';
+      const name = engineName ?? practiceEngine.preferredEngine(match.position, enginePreference(hintSearch), {
+        start: match.start,
+        level: opponentSearch ? state.level : undefined,
+        analysis: hintSearch === 'deep',
+      });
+      label = `${role} · ${name}`;
     }
     if (engineStatus.textContent !== label) engineStatus.textContent = label;
   }
@@ -453,6 +629,7 @@ export function mountShogiBoard(root, { signal, state }) {
       : nodes !== undefined ? `${nodes.toLocaleString()} nodes searched` : '';
     progressBar.setAttribute('aria-valuetext', text);
     progressDetail.textContent = text;
+    if (hintSearch === 'deep') renderAnalysis(text === busy ? '' : text);
   }
 
   function playableMoves(outcome = match.outcome, route = guidance()) {
@@ -498,8 +675,7 @@ export function mountShogiBoard(root, { signal, state }) {
     if (training()) { squareReferences.clear(); dojo.refresh(); return; }
     const generalPlay = practice() && entry === FREE;
     const kenzanOpponent = generalPlay && settings.freeEngine === 'kenzan';
-    const kenzanHints = settings.suggestionEngine === 'kenzan' &&
-      (mirror || (nativePractice() && settings.rankedHints));
+    const kenzanHints = settings.suggestionEngine === 'kenzan' && suggestionsEnabled();
     get('level-label').hidden = !generalPlay || kenzanOpponent;
     renderKenzanSetup(kenzanOpponent || kenzanHints);
     refreshEngine();
@@ -518,19 +694,33 @@ export function mountShogiBoard(root, { signal, state }) {
     let choiceMoves = [];
     let handSide;
     const canCorrect = !practice() && !mirror && (position.turn === 'w' || match.positions.at(-2)?.turn === 'w');
-    const status = outcome ? 'Match over' : `Turn ${Math.ceil(position.moveNumber / 2)} · ${turnLabel()}`;
-    if (outcome) {
+    // General CPU keeps its optional Undo. Named matches use the retail Take Back instead.
+    const undo = practice() && !takeBack && settings.allowUndo;
+    const offered = Boolean(outcome && takeBack?.lossOfferPending);
+    const status = outcome && !offered ? 'Match over' : `Turn ${Math.ceil(position.moveNumber / 2)} · ${turnLabel()}`;
+    if (offered) {
+      title = outcome.reason === 'checkmate' ? 'Checkmate.' : 'You have no legal move.';
+      help = 'Take back your last move, or accept the loss.';
+      // Once the mating move lands, a dismissed offer can be reopened.
+      if (!busy) help += ' Take Back reopens this choice.';
+    } else if (outcome) {
       title = summary(outcome);
       if (!practice() && !mirror) help = 'Route complete.';
     } else if (busy) {
       title = busy;
-      if (busy === 'Kenzan’s CPU is thinking…') help = settings.allowUndo
+      // Deep analysis keeps the suggestion pair, so its bubble stays anchored, and previews
+      // any candidate chosen while it searches.
+      if (hintSearch === 'deep') {
+        primary = 'Suggest a move';
+        preview = hint;
+      }
+      if (busy === 'Kenzan’s CPU is thinking…') help = undo
         ? 'You can restart or undo while it thinks.'
         : 'You can restart while it thinks.';
     } else if (failure) {
       title = failure;
       primary = 'Retry CPU move';
-      help = settings.allowUndo ? 'Undo or restart to return to the board.' : 'Restart to return to the board.';
+      help = undo ? 'Undo or restart to return to the board.' : 'Restart to return to the board.';
     } else if (expectsResignation()) {
       title = 'Did the CPU resign?';
       help = route.length ? 'Confirm the resignation or select the CPU’s destination.'
@@ -588,6 +778,11 @@ export function mountShogiBoard(root, { signal, state }) {
       preview = undefined;
       primary = '';
     }
+    const takeBackNow = takeBackState();
+    if (takeBackNow.available) explainTakeBack = false;
+    // The reason has its own status, so it is announced without the rest of the panel.
+    takeBackView.render({ visible: Boolean(takeBack), allowance: takeBack?.allowance,
+      remaining: takeBack?.remaining, ...takeBackNow, explain: explainTakeBack });
     const move = practice() || outcome || busy || failure ? '' : title;
     setSquareText(taskNode, [status, move].filter(Boolean).join('\n'));
     for (const [name, value] of [['message', move ? '' : title], ['help', help]]) {
@@ -596,10 +791,12 @@ export function mountShogiBoard(root, { signal, state }) {
       node.hidden = !value;
     }
     action.hidden = !primary;
+    action.disabled = Boolean(busy);
     setSquareText(get('advance-label'), primary, true);
+    renderAnalysis();
     alternate.hidden = !canCorrect || !!outcome || busy === 'Moving piece…';
     get('back-label').textContent = practice() ? 'Undo move' : 'Back';
-    back.hidden = practice() && !settings.allowUndo;
+    back.hidden = practice() && !undo;
     back.disabled = practice() ? !match.canUndoTurn : !match.lastMove;
     const last = get('last');
     last.hidden = !match.lastMove;
@@ -626,6 +823,7 @@ export function mountShogiBoard(root, { signal, state }) {
   }
 
   function onSquare(square) {
+    explainTakeBack = false;
     if (busy || failure || match.outcome) return;
     if (isPromotionChoice(specific)) {
       clearSelection();
@@ -652,6 +850,7 @@ export function mountShogiBoard(root, { signal, state }) {
   }
 
   function onHand(type, side) {
+    explainTakeBack = false;
     if (side !== match.position.turn || !playableMoves().some(move => moveOrigin(move) === `${type}*`)) return;
     const origin = `${type}*`;
     selected = selected === origin ? '' : origin;
@@ -673,7 +872,9 @@ export function mountShogiBoard(root, { signal, state }) {
   function nativeRequest(requestSignal) {
     return { opponentId: entry.id, profile: entry.profile, sfen: toSfen(match.position),
       initialPosition: packNativeStart(match.positions[0]), history: [...match.moves],
-      starts: match.positions[0].turn, seed, signal: requestSignal };
+      starts: match.positions[0].turn, seed, signal: requestSignal,
+      // After any worker reset, the CPU resumes from its latest accepted search.
+      continuation: takeBack?.continuation ?? null, branch: takeBack?.branch ?? 0 };
   }
 
   function acceptDestination(moves, from) {
@@ -719,7 +920,7 @@ export function mountShogiBoard(root, { signal, state }) {
     }
     if (!active()) return;
     if (rejection) {
-      hint = undefined;
+      clearSuggestions();
       moveNotice = rejection === 'perpetual-check'
         ? 'Kenzan blocks this move for repetition with checks. Choose another destination or piece.'
         : 'This move would repeat the position for a fourth time. Choose another destination or piece.';
@@ -734,8 +935,12 @@ export function mountShogiBoard(root, { signal, state }) {
     clearSelection();
     paused = false;
     const id = ++generation;
-    const origin = from ?? board.before(move, match.position.turn);
+    const mover = match.position.turn;
+    const origin = from ?? board.before(move, mover);
     match.play(move);
+    // Retail offers a Take Back before a CPU win is final, when a use and a pair remain.
+    if (mover === 'w' && takeBack && canOfferTakeBack({ remaining: takeBack.remaining,
+      outcome: match.outcome, pairReady: match.canTakeBackPair })) takeBack.openLossOffer();
     showPlayedArrow = true;
     busy = 'Moving piece…';
     refresh();
@@ -743,17 +948,28 @@ export function mountShogiBoard(root, { signal, state }) {
     if (signal.aborted || id !== generation) return;
     busy = '';
     refresh();
-    schedule();
+    if (takeBack?.lossOfferPending) offerTakeBack();
+    else schedule();
   }
 
-  async function requestMove({ suggest = false } = {}) {
+  async function requestMove({ suggest = false, deep = false } = {}) {
     if (!open || busy || match.outcome || signal.aborted) return;
-    clearSelection();
+    if (deep) {
+      clearBoardInput();
+      hint = undefined;
+      analysis = undefined;
+      liveAnalysis = undefined;
+      analysisProgress = '';
+      analysisError = '';
+      analysisNotice = '';
+    } else clearSelection();
     failure = '';
     const id = ++generation;
     const current = new AbortController();
+    const searchLevel = state.level;
     work = current;
-    searchingForHint = suggest;
+    hintSearch = deep ? 'deep' : suggest ? 'quick' : undefined;
+    engineName = undefined;
     searchProgress = undefined;
     searchPosition = match.position;
     const active = () => !signal.aborted && !current.signal.aborted && id === generation;
@@ -763,43 +979,73 @@ export function mountShogiBoard(root, { signal, state }) {
         ? { ...update, bestLine: searchProgress.bestLine } : update;
       renderProgress();
     };
+    const searched = match.position;
+    // Each completed depth replaces the candidates; a new engine starts its own list.
+    const onLines = lines => {
+      if (!active()) return;
+      liveAnalysis = { lines, position: searched, engineName };
+      if (!lines.some(line => line.move === hint)) hint = undefined;
+      refresh();
+    };
+    const onEngine = name => {
+      if (!active()) return;
+      if (engineName !== name) {
+        searchProgress = undefined;
+        liveAnalysis = undefined;
+      }
+      engineName = name;
+      refreshEngine();
+      renderProgress();
+    };
     const useNative = !suggest && nativePractice();
-    busy = useNative ? 'Starting Kenzan’s CPU…' : suggest ? 'Looking for a move…' : 'CPU is thinking…';
+    busy = useNative ? 'Starting Kenzan’s CPU…' : deep ? 'Comparing moves…'
+      : suggest ? 'Looking for a move…' : 'CPU is thinking…';
     refresh();
     try {
       let move;
+      let comparison;
+      let continuation = null;
       if (useNative) {
         const client = await rankedEngine(active);
         if (!active()) return;
         busy = 'Kenzan’s CPU is thinking…';
         refresh();
-        move = await client.chooseMove({ ...nativeRequest(current.signal), retailRepetition: true, onProgress });
+        ({ move, continuation } = await client.chooseRetailMove({ ...nativeRequest(current.signal), onProgress }));
       } else {
-        move = await practiceEngine.chooseMove({ position: match.position, start: match.start, moves: [...match.moves],
-          history: match.positions, level: state.level, suggest, seed, signal: current.signal,
-          preference: enginePreference(suggest),
-          tuning: selectedKenzanTuning(settings),
-          onEngine(name) {
-            if (!active()) return;
-            if (engineName !== name) searchProgress = undefined;
-            engineName = name;
-            refreshEngine();
-            renderProgress();
-          },
-          onProgress,
-        });
+        const request = { position: match.position, start: match.start, moves: [...match.moves], history: match.positions,
+          seed, signal: current.signal, preference: enginePreference(suggest), onEngine, onProgress };
+        if (deep) {
+          comparison = await practiceEngine.analyzePosition({ ...request, timeMs: DEEP_ANALYSIS_MS, count: DEEP_ANALYSIS_COUNT,
+            onLines });
+          // A candidate previewed during the search stays chosen if the final list keeps it.
+          move = comparison.lines.some(line => line.move === hint) ? hint : comparison.lines[0]?.move;
+        } else {
+          move = await practiceEngine.chooseMove({ ...request, level: searchLevel, suggest,
+            tuning: selectedKenzanTuning(settings) });
+        }
       }
       if (!active()) return;
       busy = '';
       if (!suggest && move === null) { match.resignCpu(); refresh(); return; }
       if (!move || !match.legal.includes(move)) throw new Error('Could not read a legal move from the CPU.');
-      if (suggest) { hint = move; refresh(); }
+      // Only a reply the match accepts advances the CPU state that Take Back keeps.
+      if (useNative) takeBack?.acceptSearch(continuation);
+      if (suggest) {
+        if (comparison) {
+          analysis = { ...comparison, position: match.position };
+          hintError = '';
+        }
+        hint = move;
+        refresh();
+      }
       else await commit(move);
     } catch {
       if (!active()) return;
       busy = '';
       searchProgress = undefined;
-      if (suggest) {
+      if (deep) {
+        analysisError = 'Could not compare moves. Try again or use the regular suggestion.';
+      } else if (suggest) {
         hintError = 'Could not calculate a hint. Try again or play a move.';
       } else {
         failure = useNative ? 'Kenzan’s CPU could not finish this move.' : 'Could not calculate a move.';
@@ -808,8 +1054,10 @@ export function mountShogiBoard(root, { signal, state }) {
     } finally {
       if (work === current) {
         work = undefined;
-        searchingForHint = false;
-        if (suggest && !signal.aborted && open) refreshEngine();
+        hintSearch = undefined;
+        const levelChanged = state.level !== searchLevel;
+        if (levelChanged || (suggest && practice())) engineName = undefined;
+        if ((suggest || levelChanged) && !signal.aborted && open) refreshEngine();
       }
     }
   }
@@ -863,6 +1111,10 @@ export function mountShogiBoard(root, { signal, state }) {
     state.level = Number(level.value);
     get('level-value').textContent = `${state.level} / 10`;
     level.setAttribute('aria-valuetext', `${state.level} out of 10`);
+    if (!work) {
+      engineName = undefined;
+      refreshEngine();
+    }
   }, { signal });
   choices.addEventListener('click', event => {
     const move = event.target.closest('[data-move]')?.dataset.move;
@@ -883,7 +1135,7 @@ export function mountShogiBoard(root, { signal, state }) {
     enterMirror();
   }, { signal });
   back.addEventListener('click', () => {
-    if (practice() && !settings.allowUndo) return;
+    if (practice() && (takeBack || !settings.allowUndo)) return;
     cancel();
     clearSelection();
     showPlayedArrow = false;
@@ -907,6 +1159,11 @@ export function mountShogiBoard(root, { signal, state }) {
   }, { signal });
   root.addEventListener('keydown', event => {
     if (training() || event.key !== 'Escape' || event.defaultPrevented) return;
+    if (hintSearch === 'deep' && !event.target.closest?.('dialog[open]')) {
+      event.preventDefault();
+      stopAnalysis();
+      return;
+    }
     board.cancelInput();
     const checkingMove = busy === CHECKING_MOVE;
     if (checkingMove) cancel();
@@ -923,9 +1180,11 @@ export function mountShogiBoard(root, { signal, state }) {
       else {
         setWorkspace();
         refresh();
-        schedule();
+        if (takeBack?.lossOfferPending) offerTakeBack();
+        else schedule();
       }
     } else {
+      takeBackView.dismiss();
       closeToolbar();
       closeAbout();
       glossary.closeGlossary({ restoreFocus: false });

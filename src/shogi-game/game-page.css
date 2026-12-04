@@ -377,6 +377,9 @@
   overflow-wrap: anywhere;
 }
 [data-shogi-responses] p { margin: .25rem 0; }
+/* The progress row fills a fixed slot elsewhere; here it keeps its own height, so the
+   engine's best line below it stays inside the panel. */
+[data-shogi-responses] .shogi-search-progress { block-size: auto; }
 [data-shogi-responses] .shogi-engine:not(:empty) {
   padding: .14rem .55rem;
   border-radius: 999px;
@@ -552,6 +555,12 @@
   color: var(--ink);
   box-shadow: none;
   font-size: inherit;
+}
+/* Free play's suggestion button is a secondary grey control, so it hovers like one instead of
+   taking the accent behind its light label. */
+.shogi-page-game[data-shogi-mode-current='practice'] .shogi-move-panel > .shogi-actions [data-shogi-advance]:not(:disabled):hover {
+  background: var(--shogi-page-raised);
+  filter: none;
 }
 .shogi-page-game [data-shogi-saves] > summary {
   display: flex;

@@ -47,11 +47,12 @@ export function createFairyEngine() {
     spawn: fromDisk ? () => spawnFileWorker(source) : undefined,
   });
 
-  async function chooseMove({ position, start, moves, depth, signal, onProgress, timeMs = SEARCH_MS, multiPv }) {
+  async function chooseMove({ position, start, moves, depth, fairySkill = 20, signal, onProgress, onLines,
+    timeMs = SEARCH_MS, multiPv }) {
     signal?.throwIfAborted();
     if (fromDisk) source ??= await loadPayload();
-    return worker.chooseMove({ start, moves, capturesToHand: position.capturesToHand, depth, time: timeMs, multiPv },
-      signal, onProgress);
+    return worker.chooseMove({ start, moves, capturesToHand: position.capturesToHand, depth, fairySkill, time: timeMs, multiPv },
+      signal, onProgress, onLines);
   }
 
   return { chooseMove, analyzePosition: chooseMove, dispose: worker.dispose };

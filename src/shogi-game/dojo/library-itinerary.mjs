@@ -34,7 +34,8 @@ function lineSource(id, example, lesson, row, lessonProgress, standard) {
   const setup = example.setup ?? lesson.historical?.setup;
   if (startKind === 'source-position' && !setup) throw new Error('Library source ' + id + ' has no published lead-in');
   const leadIn = startKind === 'source-position' ? setup.split(' ') : [];
-  return { rootSfen, startSfen, leadIn, capturesToHand: true, learnerSide: lesson.historical?.learnerSide ?? 'b',
+  // A game lesson takes the learner's side from its record; other lessons may set it directly.
+  return { rootSfen, startSfen, leadIn, capturesToHand: true, learnerSide: lesson.learnerSide ?? lesson.historical?.learnerSide ?? 'b',
     moves: sourceMoves(example, lessonProgress, length, expected, choices, id) };
 }
 

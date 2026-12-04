@@ -24,6 +24,7 @@ export function mountShogiPhoneLayout(root, tools, signal) {
   narrow.addEventListener('change', update, { signal });
   signal.addEventListener('abort', () => card?.destroy(), { once: true });
   return {
+    openControls(control) { card?.openControls(control); },
     setWorkspace(next) {
       if (workspace === next) {
         card?.setTasks(next?.instructionTasks);

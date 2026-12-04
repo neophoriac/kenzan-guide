@@ -1,0 +1,188 @@
+/* Suggestion button with the arrow that opens its bubble. Without the arrow the group is
+   invisible to layout, so the button sits in the actions grid as before. */
+.shogi-page-game .shogi-move-help { display: contents; }
+.shogi-page-game .shogi-move-help:has(> [data-shogi-move-help-more]:not([hidden])) {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  min-inline-size: 0;
+}
+.shogi-page-game .shogi-move-help:has(> [data-shogi-move-help-more]:not([hidden])) > [data-shogi-advance] {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+.shogi-page-game .shogi-move-panel > .shogi-actions .shogi-move-help-more {
+  flex: none;
+  inline-size: 44px;
+  padding: 0;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+.shogi-page-game .shogi-move-help-more svg { transition: rotate .15s ease-out; }
+.shogi-page-game .shogi-move-help-more[aria-expanded='true'] svg { rotate: 180deg; }
+
+/* The bubble drops over the controls below the pair instead of pushing them aside: raised,
+   as wide as the pair, its pointer under the arrow (44px wide). */
+.shogi-page-game .shogi-move-help-options {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(100% + 10px);
+  z-index: 5;
+  display: grid;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--shogi-page-raised);
+  color: var(--ink);
+  box-shadow: 0 .75rem 1.75rem rgb(0 0 0 / .35), 0 0 0 1px var(--line);
+}
+.shogi-page-game .shogi-move-help-options::before {
+  content: '';
+  position: absolute;
+  inset-block-start: -6px;
+  inset-inline-end: 16px;
+  inline-size: 12px;
+  block-size: 12px;
+  background: inherit;
+  box-shadow: -1px -1px 0 var(--line);
+  rotate: 45deg;
+}
+.shogi-page-game .shogi-move-help-options > * { position: relative; }
+/* On the phone the card's menu is the bubble (phone-card.css); the lent element only lays out. */
+.shogi-page-game [data-shogi-phone-card-menu] > .shogi-move-help-options {
+  position: static;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+.shogi-page-game [data-shogi-phone-card-menu] > .shogi-move-help-options::before { content: none; }
+
+/* Controls inside the bubble, on the desktop sidebar and in the phone card's menu. */
+.shogi-page-game :is(.shogi-move-panel > .shogi-actions, [data-shogi-phone-card-menu]) .shogi-move-help-options button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: .6rem;
+  min-block-size: 44px;
+  margin: 0;
+  padding: .55rem .7rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+.shogi-page-game :is(.shogi-move-panel > .shogi-actions, [data-shogi-phone-card-menu]) .shogi-move-help-options button:not(:disabled):hover {
+  background: var(--shogi-page-field);
+}
+.shogi-page-game .shogi-move-help-options button:focus-visible {
+  outline: 2px solid var(--shogi-page-accent);
+  outline-offset: -2px;
+}
+
+/* Deep analysis: a head with progress or the chosen move, then the candidates. */
+.shogi-page-game .shogi-analysis { display: grid; gap: 2px; min-inline-size: 0; }
+.shogi-page-game .shogi-analysis-head {
+  display: flex;
+  align-items: center;
+  gap: .25rem;
+  min-block-size: 44px;
+  padding-inline-start: .7rem;
+}
+.shogi-page-game .shogi-analysis-spinner {
+  flex: none;
+  inline-size: 18px;
+  block-size: 18px;
+  margin-inline-end: .3rem;
+  border: 2px solid var(--line);
+  border-block-start-color: var(--shogi-page-accent);
+  border-radius: 50%;
+  animation: shogi-analysis-spin .8s linear infinite;
+}
+@keyframes shogi-analysis-spin { to { rotate: 1turn; } }
+.shogi-page-game .shogi-analysis-title { flex: 1; display: grid; min-inline-size: 0; line-height: 1.25; }
+.shogi-page-game .shogi-analysis-title > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shogi-page-game .shogi-analysis-title b { font-weight: 700; }
+.shogi-page-game .shogi-analysis-title small {
+  color: var(--muted);
+  font-size: .8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.shogi-page-game :is(.shogi-move-panel > .shogi-actions, [data-shogi-phone-card-menu]) .shogi-analysis-head .shogi-analysis-tool {
+  flex: none;
+  justify-content: center;
+  inline-size: 40px;
+  min-block-size: 40px;
+  padding: 0;
+}
+.shogi-page-game :is(.shogi-move-panel > .shogi-actions, [data-shogi-phone-card-menu]) .shogi-analysis-head .shogi-analysis-stop {
+  flex: none;
+  gap: .35rem;
+  min-block-size: 40px;
+  padding: 0 .75rem;
+  background: var(--shogi-page-field);
+}
+.shogi-page-game .shogi-analysis-stop svg { inline-size: 16px; block-size: 16px; }
+.shogi-page-game .shogi-analysis-notice,
+.shogi-page-game .shogi-analysis-foot {
+  margin: 0;
+  padding: .1rem .7rem .45rem;
+  color: var(--muted);
+  font-size: .8125rem;
+  line-height: 1.3;
+}
+.shogi-page-game .shogi-analysis-lines {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: shogi-analysis;
+}
+.shogi-page-game .shogi-analysis-lines > li { min-inline-size: 0; counter-increment: shogi-analysis; }
+.shogi-page-game :is(.shogi-move-panel > .shogi-actions, [data-shogi-phone-card-menu]) .shogi-analysis-lines button {
+  display: grid;
+  grid-template-columns: 1.3rem minmax(0, 1fr) auto;
+  gap: .4rem;
+  inline-size: 100%;
+  padding-block: .4rem;
+}
+.shogi-page-game .shogi-analysis-lines button::before {
+  content: counter(shogi-analysis);
+  color: var(--muted);
+  font-size: .8125rem;
+  font-variant-numeric: tabular-nums;
+}
+/* The engine's first choice carries a star. */
+.shogi-page-game .shogi-analysis-lines > li:first-child button::before { content: '★'; color: var(--shogi-page-accent); font-size: .875rem; }
+.shogi-page-game :is(.shogi-move-panel > .shogi-actions, [data-shogi-phone-card-menu]) .shogi-analysis-lines button[aria-pressed='true'] {
+  background: var(--shogi-page-field);
+  box-shadow: inset 3px 0 0 var(--shogi-page-accent);
+}
+.shogi-page-game .shogi-analysis-move { overflow-wrap: anywhere; }
+.shogi-page-game .shogi-analysis-score { font-weight: 700; font-variant-numeric: tabular-nums; }
+/* Higher scores favour the player: green above zero, red below. */
+.shogi-page-game { --shogi-analysis-up: #2f7a45; --shogi-analysis-down: #a8402c; }
+:root[data-guide-theme='dark'] .shogi-page-game { --shogi-analysis-up: #9fd3a8; --shogi-analysis-down: #f0a08f; }
+.shogi-page-game .shogi-analysis-score[data-tone='up'] { color: var(--shogi-analysis-up); }
+.shogi-page-game .shogi-analysis-score[data-tone='down'] { color: var(--shogi-analysis-down); }
+
+/* While Deep analysis reports in the bubble, the panel's own progress line would repeat it. */
+.shogi-page-game[data-shogi-analyzing] .shogi-move-panel .shogi-search-progress { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .shogi-page-game .shogi-move-help-more svg { transition: none; }
+  .shogi-page-game .shogi-analysis-spinner { animation-duration: 2.4s; }
+}
+@media (forced-colors: active) {
+  .shogi-page-game .shogi-move-help-options { border: 1px solid CanvasText; }
+  .shogi-page-game .shogi-move-help-options::before { display: none; }
+  .shogi-page-game .shogi-move-help-options button:focus-visible { outline-color: Highlight; }
+  .shogi-page-game .shogi-analysis-lines button[aria-pressed='true'] { outline: 2px solid Highlight; }
+}

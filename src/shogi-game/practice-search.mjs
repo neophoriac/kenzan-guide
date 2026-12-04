@@ -175,8 +175,17 @@ function rootRank({ score, repetitions, noise, terminal }) {
   return (score > 0 ? Math.max(0, score - repetitions * 24) : score) + noise;
 }
 
+function analysisLines(scored, count, depth) {
+  return scored.slice(0, count).map(({ move, score }) => {
+    const evaluation = Math.abs(score) >= MATE / 2
+      ? { type: 'mate', value: Math.sign(score) * Math.ceil((MATE - Math.abs(score)) / 2) }
+      : { type: 'cp', value: Math.round(score) };
+    return { move: move.usi, score: evaluation, depth };
+  });
+}
+
 function* search(position, options, analysisCount) {
-  const { level, maxMs, seed, history = [], onProgress } = options;
+  const { level, maxMs, seed, history = [], onProgress, onLines } = options;
   const tuning = settingsFor(level, maxMs);
   const context = { ...tuning, ...makeHistory(position, history), nodes: 0, deadline: performance.now() + tuning.budget };
   if (getOutcome(position, context.trail)) return analysisCount ? [] : null;
@@ -214,18 +223,14 @@ function* search(position, options, analysisCount) {
       scored.splice(0, width, ...iteration);
       completedDepth = depth;
       onProgress?.({ depth, totalDepth: tuning.depth, nodes: context.nodes, bestLine: [best.move.usi] });
+      if (analysisCount) onLines?.(analysisLines(scored, Math.min(analysisCount, width), depth));
     } catch (error) {
       if (error !== INTERRUPTED) throw error;
       break;
     }
   }
   if (!analysisCount) return best.move.usi;
-  return scored.slice(0, Math.min(analysisCount, width)).map(({ move, score }) => {
-    const evaluation = Math.abs(score) >= MATE / 2
-      ? { type: 'mate', value: Math.sign(score) * Math.ceil((MATE - Math.abs(score)) / 2) }
-      : { type: 'cp', value: Math.round(score) };
-    return { move: move.usi, score: evaluation, depth: completedDepth };
-  });
+  return analysisLines(scored, Math.min(analysisCount, width), completedDepth);
 }
 
 function runSearch(iterator) {

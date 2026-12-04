@@ -1,4 +1,5 @@
 import { nativeRankedWorker } from "./worker.mjs";
+import { cpuContinuationFormat, isCpuContinuation } from "./continuation.mjs";
 
 let packagedPayload;
 const movePattern = /^(?:[1-9][a-i][1-9][a-i]\+?|[PLNSGBR]\*[1-9][a-i])$/;
@@ -54,7 +55,7 @@ export function createNativeRankedEngine({
   }
 
   function startWorker() {
-    const source = `(${nativeRankedWorker.toString()})();`;
+    const source = `(${nativeRankedWorker.toString()})((${cpuContinuationFormat.toString()})());`;
     const url = URL.createObjectURL(new Blob([source], { type: "text/javascript" }));
     try {
       const owned = new Worker(url, { name: "Original Kenzan Shogi opponent" });
@@ -79,7 +80,13 @@ export function createNativeRankedEngine({
           if (data.move && Number.isInteger(data.seed)) {
             drawStates.set([...pending.history, data.move].join(" "), data.seed);
           }
-          finish(data.move);
+          if (data.continuation !== undefined && !isCpuContinuation(data.continuation)) {
+            stopWorker();
+            finish(null, new Error("Invalid Kenzan CPU continuation"));
+            return;
+          }
+          const continuation = data.move ? data.continuation ?? null : null;
+          finish({ move: data.move, continuation });
         } else if (data.type === "preview") {
           finish(data.reason);
         } else if (data.type === "error") {
@@ -110,11 +117,13 @@ export function createNativeRankedEngine({
 
   async function calculate(operation, {
     opponentId, profile, sfen, history, starts, seed = 0, signal, onProgress, searchSide = "w", initialPosition,
-    move, retailRepetition = false,
+    move, retailRepetition = false, continuation = null, branch = 0,
   }) {
     if (disposed) throw new Error("The original ranked CPU is closed");
     if (signal?.aborted) throw abortError(signal);
     if (pending) throw new Error("The ranked CPU is already calculating a move");
+    if (continuation !== null && !isCpuContinuation(continuation)) throw new Error("Invalid Kenzan CPU continuation");
+    if (!Number.isInteger(branch) || branch < 0) throw new Error("Invalid Kenzan CPU branch");
     const turns = [...history];
     const payload = worker ? undefined : await loadPayload(payloadUrl);
     if (disposed || signal?.aborted) throw abortError(signal);
@@ -148,7 +157,9 @@ export function createNativeRankedEngine({
           id, payload, operation,
           request: { opponentId, profile, sfen, history: turns, starts, seed: nativeSeed, restoreSeed,
             ...(searchSide !== "w" && { searchSide }), ...(initialPosition && { initialPosition }),
-            ...(operation === "preview" && { move }), ...(retailRepetition && { retailRepetition }) },
+            ...(operation === "preview" && { move }), ...(retailRepetition && { retailRepetition }),
+            // The named match owns this Take Back state; the worker applies it after any reset.
+            ...(continuation !== null && { continuation }), ...(branch && { branch }) },
         });
       } catch (error) {
         stopWorker();
@@ -165,7 +176,9 @@ export function createNativeRankedEngine({
   }
 
   return {
-    chooseMove: request => calculate("search", request),
+    chooseMove: request => calculate("search", request).then(({ move }) => move),
+    /** A named match's reply with the CPU continuation to keep if the match accepts it. */
+    chooseRetailMove: request => calculate("search", { ...request, retailRepetition: true }),
     previewMove: request => calculate("preview", request),
     dispose,
   };

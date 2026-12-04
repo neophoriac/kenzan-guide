@@ -1,5 +1,6 @@
 import { verticalGestureVelocity } from '../../atlas/gesture-math.js';
 import { createDojoIcon } from './dojo/icons.mjs';
+import { createPhoneCardMenu } from './phone-card-menu.mjs';
 import { phoneCardStop } from './phone-card-stops.mjs';
 import { observeShogiProgress } from './progress-line.mjs';
 
@@ -175,6 +176,14 @@ export function mountShogiPhoneCard(root, {
   track.append(card);
   slot.append(scrim, track, measure);
   workspace.append(slot);
+  // The menu sits beside the card, outside its draggable head, and shows in the top layer.
+  const actionMenu = createPhoneCardMenu(slot, { activate: forward, signal: lifetime.signal });
+
+  // A card control acts through its real button, which can cancel the activation event to handle it itself.
+  function forward(button) {
+    const event = new window.Event(shogiPhoneCardActivation, { bubbles: true, cancelable: true });
+    if (button.dispatchEvent(event)) button.click();
+  }
 
   let disconnectProgress;
   if (progress?.box && progress.element) {
@@ -206,30 +215,43 @@ export function mountShogiPhoneCard(root, {
   }
   move(legend, body);
 
-  function syncAction({ button, primary, iconOnly, icon, choice = false }) {
+  // A badge follows the label. A control that explains itself stays focusable when
+  // unavailable and forwards activation, so its owner can say why. A joined control sits
+  // flush against the one before it, as the suggestion arrow does beside its button. A short
+  // label replaces the control's name in the card, where the card's own text gives the context.
+  // A control with a menu opens it above the card instead of its real button: copies of a
+  // list of choices, or an owner's bubble lent to the menu (phone-card-menu.mjs).
+  function syncAction({ button, primary, iconOnly, icon, badge, explainDisabled = false, choice = false, joined = false,
+    shortLabel, menu }) {
     let proxy = proxies.get(button);
     if (!proxy) {
-      proxy = phoneNode(document, 'button', 'action');
-      proxy.type = 'button';
-      proxy.addEventListener('click', () => {
-        const event = new window.Event(shogiPhoneCardActivation, { bubbles: true, cancelable: true });
-        if (button.dispatchEvent(event)) button.click();
+      const created = phoneNode(document, 'button', 'action');
+      created.type = 'button';
+      created.addEventListener('click', () => {
+        if (actionMenu?.owns(created)) actionMenu.toggle();
+        else forward(button);
       }, listen);
-      proxies.set(button, proxy);
+      proxies.set(button, proxy = created);
     }
+    if (actionMenu && (Array.isArray(menu) ? menu.length : menu)) actionMenu.attach(proxy, menu);
+    else if (actionMenu?.owns(proxy)) actionMenu.release();
     const labelNode = choice ? button.querySelector('[data-dojo-choice-label], [data-shogi-choice-label]') ?? button : button;
-    const label = labelNode.textContent.trim();
-    const name = button.getAttribute('aria-label') ?? label;
+    const label = shortLabel ?? labelNode.textContent.trim();
+    const name = shortLabel ?? button.getAttribute('aria-label') ?? label;
     const picture = choice ? null : icon ?? button.querySelector('svg');
     const visibleLabel = iconOnly && picture ? '' : label || name;
-    const signature = (picture?.outerHTML ?? '') + '\n' + visibleLabel;
+    const signature = (picture?.outerHTML ?? '') + '\n' + visibleLabel + '\n' + (badge?.outerHTML ?? '');
     if (proxy.dataset.content !== signature) {
       proxy.replaceChildren();
       if (picture) proxy.append(picture.cloneNode(true));
       if (visibleLabel) proxy.append(document.createTextNode(visibleLabel));
+      if (badge) proxy.append(badge.cloneNode(true));
       proxy.dataset.content = signature;
     }
-    proxy.disabled = button.disabled || button.getAttribute('aria-disabled') === 'true';
+    const unavailable = button.disabled || button.getAttribute('aria-disabled') === 'true';
+    proxy.disabled = unavailable && !explainDisabled;
+    if (unavailable && explainDisabled) proxy.setAttribute('aria-disabled', 'true');
+    else proxy.removeAttribute('aria-disabled');
     proxy.title = button.title || name;
     proxy.setAttribute('aria-label', name);
     const shortcut = choice && button.getAttribute('aria-keyshortcuts');
@@ -237,6 +259,7 @@ export function mountShogiPhoneCard(root, {
     else proxy.removeAttribute('aria-keyshortcuts');
     proxy.toggleAttribute('data-shogi-phone-card-choice', choice);
     proxy.toggleAttribute('data-primary', Boolean(primary));
+    proxy.toggleAttribute('data-joined', Boolean(joined));
     proxy.toggleAttribute('data-icon-only', !visibleLabel);
     return proxy;
   }
@@ -262,6 +285,7 @@ export function mountShogiPhoneCard(root, {
       ? answers.map(button => syncAction({ button, choice: true }))
       : actions().filter(({ button }) => button && !button.hidden).slice(0, 3)
         .map((control, index) => syncAction({ primary: index === 0, ...control }));
+    if (actionMenu?.anchor && !next.includes(actionMenu.anchor)) actionMenu.release();
     const old = [...previewActions.children];
     // Measure after the new copy and controls have reached the same frame.
     refreshFit();
@@ -313,6 +337,7 @@ export function mountShogiPhoneCard(root, {
       const expanded = state === 'expanded';
       const reading = state === 'reading';
       card.dataset.state = state;
+      actionMenu?.close();
       handle.setAttribute('aria-expanded', String(expanded));
       handle.setAttribute('aria-label', expanded ? cardCopy.collapse : cardCopy.expand);
       body.inert = !expanded;
@@ -455,7 +480,8 @@ export function mountShogiPhoneCard(root, {
       close();
     } else if (state === 'expanded' && event.key === 'Tab') {
       const reachable = [...card.querySelectorAll(focusable)].filter(element =>
-        element.tabIndex >= 0 && !element.disabled && element.getAttribute('aria-disabled') !== 'true' &&
+        element.tabIndex >= 0 && !element.disabled &&
+        (element.getAttribute('aria-disabled') !== 'true' || element.matches('[data-shogi-phone-card-action]')) &&
         element.getClientRects().length && window.getComputedStyle(element).visibility === 'visible');
       const edge = event.shiftKey ? reachable[0] : reachable.at(-1);
       if (event.target === edge) {
@@ -589,6 +615,11 @@ export function mountShogiPhoneCard(root, {
 
   const controller = {
     close, destroy,
+    openControls(control) {
+      if (!panel.contains(control) || state === 'expanded') return;
+      display('expanded', { restoreFocus: false });
+      control.focus({ preventScroll: true });
+    },
     setTasks(next = []) {
       if (tasks === next) return;
       tasks = next;

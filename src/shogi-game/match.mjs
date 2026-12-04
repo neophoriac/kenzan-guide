@@ -81,4 +81,18 @@ export class ShogiMatch {
   get canUndoTurn() {
     return this.positions.slice(0, -1).some(position => position.turn === 'b');
   }
+
+  /** The CPU's latest move answers Kiryu's move before it. A CPU opening alone is no pair. */
+  get canTakeBackPair() {
+    const [kiryuMove, cpuMove] = this.positions.slice(-3);
+    return this.positions.length >= 3 && kiryuMove.turn === 'b' && cpuMove.turn === 'w';
+  }
+
+  /** Retail Take Back: remove exactly the CPU's latest move and Kiryu's move before it. */
+  takeBackPair() {
+    if (!this.canTakeBackPair) return false;
+    this.back();
+    this.back();
+    return true;
+  }
 }

@@ -1,0 +1,81 @@
+/* Retail Take Back in named Free Play matches: the control, its uses-left dots and its confirmation. */
+.shogi-take-back-dots {
+  display: inline-flex;
+  flex: none;
+  gap: .25rem;
+  align-items: center;
+}
+.shogi-take-back-dots > span {
+  box-sizing: border-box;
+  inline-size: .5rem;
+  block-size: .5rem;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+.shogi-take-back-dots > span[data-filled] { background: currentColor; }
+
+/* A compact phone-card Take Back keeps its icon and dots; its name stays in the label and tooltip. */
+#shogi-game [data-shogi-phone-card-action][data-icon-only]:has(> .shogi-take-back-dots) {
+  width: auto;
+  padding-inline: .75rem;
+}
+
+/* Unavailable stays focusable so activating it can explain why. */
+.shogi-actions [data-shogi-take-back][aria-disabled='true'] { opacity: .5; cursor: default; }
+.shogi-page-game .shogi-move-panel > .shogi-actions [data-shogi-take-back][aria-disabled='true']:hover {
+  background: var(--shogi-page-field);
+}
+/* The reason answers the activation, so it reads at full ink below the usual help. */
+.shogi-move-panel .shogi-take-back-explain { color: var(--ink); }
+.shogi-move-panel .shogi-take-back-explain:empty { margin: 0; }
+
+/* The dialog only asks; its description is for screen readers. */
+.shogi-take-back-dialog {
+  box-sizing: border-box;
+  inline-size: min(20rem, calc(100% - 2rem));
+  max-inline-size: none;
+  margin: auto;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: .75rem;
+  background: var(--paper);
+  color: var(--ink);
+}
+.shogi-take-back-dialog::backdrop { background: rgb(20 23 22 / .45); }
+@media screen {
+  :root[data-guide-theme='dark'] .shogi-take-back-dialog { background: var(--guide-raised); }
+  :root[data-guide-theme='dark'] .shogi-take-back-dialog::backdrop { background: rgb(0 0 0 / .62); }
+}
+.shogi-take-back-dialog h2 { margin: 0 0 1.25rem; font-size: 1.375rem; line-height: 1.25; }
+.shogi-take-back-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.shogi-take-back-dialog-actions button {
+  flex: 1 1 0;
+  min-block-size: 44px;
+  min-inline-size: 6.5rem;
+  padding: .5rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--shogi-page-field);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+/* The answer the retail cursor starts on carries the accent and the focus. */
+.shogi-take-back-dialog-actions button[data-preferred] {
+  border-color: var(--shogi-page-accent);
+  background: var(--shogi-page-accent);
+  color: var(--shogi-page-accent-ink);
+}
+.shogi-take-back-dialog-actions button:focus-visible { outline: 2px solid var(--shogi-page-accent); outline-offset: 2px; }
+@media (hover: hover) {
+  .shogi-take-back-dialog-actions button:hover { background: var(--shogi-page-raised); }
+  .shogi-take-back-dialog-actions button[data-preferred]:hover {
+    border-color: var(--shogi-page-accent-hover);
+    background: var(--shogi-page-accent-hover);
+  }
+}

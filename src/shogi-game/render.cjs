@@ -10,10 +10,51 @@ const shogiBoardAsset = 'assets/shogi-board.js';
 const icon = path => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${path}"/></svg>`;
 const moveIcons = {
   play: 'm8 5 12 7-12 7z',
+  analyze: 'M20 20l-4.5-4.5M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Z',
   different: 'M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4',
   back: 'M3 9h12a5 5 0 0 1 0 10h-2M7 5 3 9l4 4',
   restart: 'M4 11a8 8 0 1 1 2 6M4 5v6h6',
+  more: 'm6 9 6 6 6-6',
+  stop: 'M6 6h12v12H6z',
+  previous: 'm15 6-6 6 6 6',
+  next: 'm9 6 6 6-6 6',
+  list: 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01',
+  close: 'M6 6l12 12M18 6 6 18',
 };
+
+// Deep analysis runs and reports inside the suggestion bubble (hint-analysis-view.mjs).
+function renderAnalysis() {
+  const tool = (name, path, label, extra = '') => `<button type="button" class="shogi-analysis-tool" data-shogi-analysis-${name} aria-label="${label}" title="${label}" hidden${extra}>${icon(path)}</button>`;
+  return `<section class="shogi-analysis" id="shogi-analysis-results" data-shogi-analysis aria-labelledby="shogi-analysis-heading" hidden>
+                <div class="shogi-analysis-head">
+                  <span class="shogi-analysis-spinner" data-shogi-analysis-spinner aria-hidden="true" hidden></span>
+                  <span class="shogi-analysis-title"><b id="shogi-analysis-heading" data-shogi-analysis-heading>Candidate moves</b><small data-shogi-analysis-detail></small></span>
+                  <button type="button" class="shogi-analysis-stop" data-shogi-deep-analysis title="Stop the search and keep the moves found so far" hidden>${icon(moveIcons.stop)}Stop</button>
+                  ${tool('previous', moveIcons.previous, 'Previous move')}
+                  ${tool('next', moveIcons.next, 'Next move')}
+                  ${tool('list', moveIcons.list, 'All moves')}
+                  ${tool('again', moveIcons.restart, 'Analyze again')}
+                  ${tool('close', moveIcons.close, 'Close', ' data-shogi-dismiss')}
+                </div>
+                <p class="shogi-analysis-notice" data-shogi-analysis-notice hidden></p>
+                <ol class="shogi-analysis-lines" data-shogi-analysis-lines aria-label="Moves in engine preference order" hidden></ol>
+                <p class="shogi-analysis-foot" data-shogi-analysis-foot hidden>Choose a move to preview it. Higher scores favor you.</p>
+              </section>`;
+}
+
+// The suggestion button and the arrow that opens its bubble: other ways to ask the engine,
+// and Deep analysis once it runs.
+function renderMoveHelp() {
+  const option = (name, path, label) => `<button type="button" data-shogi-move-help-option="${name}" hidden>${icon(path)}<span>${label}</span></button>`;
+  return `<div class="shogi-move-help" data-shogi-move-help>
+            <button type="button" class="shogi-primary" data-shogi-advance hidden>${icon(moveIcons.play)}<span data-shogi-advance-label>Play move</span></button>
+            <button type="button" class="shogi-move-help-more" data-shogi-move-help-more aria-label="Suggestion options" title="Suggestion options" aria-expanded="false" aria-controls="shogi-move-help-options" hidden>${icon(moveIcons.more)}</button>
+            <div class="shogi-move-help-options" id="shogi-move-help-options" data-shogi-move-help-options role="group" aria-label="Suggestion options" hidden>
+              ${option('deep', moveIcons.analyze, 'Deep analysis')}
+              ${renderAnalysis()}
+            </div>
+          </div>`;
+}
 
 const tuningFields = [
   {
@@ -55,6 +96,23 @@ function renderTuningField({ preference, label, description, values }) {
     </div>
     <select id="${id}" data-shogi-preference="${preference}"></select>
   </div>`;
+}
+
+// Retail Take Back in named Free Play matches. Filled dots are the uses left.
+function renderTakeBack() {
+  const dots = '<span></span>'.repeat(3);
+  return `<button type="button" class="shogi-take-back" data-shogi-take-back aria-describedby="shogi-take-back-reason" hidden>${icon(moveIcons.back)}<span>Take Back</span><span class="shogi-take-back-dots" data-shogi-take-back-dots aria-hidden="true">${dots}</span></button>`;
+}
+
+function renderTakeBackDialog() {
+  return `<dialog class="shogi-take-back-dialog" data-shogi-take-back-dialog aria-labelledby="shogi-take-back-title" aria-describedby="shogi-take-back-text">
+    <h2 id="shogi-take-back-title" data-shogi-take-back-title>Use a Take Back?</h2>
+    <p class="sr-only" id="shogi-take-back-text" data-shogi-take-back-text></p>
+    <div class="shogi-take-back-dialog-actions">
+      <button type="button" data-shogi-take-back-decline>No</button>
+      <button type="button" data-shogi-take-back-accept>Take Back</button>
+    </div>
+  </dialog>`;
 }
 
 function renderShogiSaves() {
@@ -135,7 +193,7 @@ function renderShogiTools() {
           <label><span>English names on hover</span><input type="checkbox" role="switch" data-shogi-preference="pieceNames"></label>
           <label><span>Show last-move arrow</span><input type="checkbox" role="switch" data-shogi-preference="showLastMove"></label>
           <label><span>Animate moves</span><input type="checkbox" role="switch" data-shogi-preference="animateMoves"></label>
-          <label><span>Allow Undo in Free Play</span><input type="checkbox" role="switch" data-shogi-preference="allowUndo"></label>
+          <label><span>Allow Undo with General CPU</span><input type="checkbox" role="switch" data-shogi-preference="allowUndo"></label>
           <label><span>Hints in Kenzan Free Play</span><input type="checkbox" role="switch" data-shogi-preference="rankedHints"></label>
           <label><span>Show engine search details</span><input type="checkbox" role="switch" data-shogi-preference="showSearchDetails"></label>
         </fieldset>
@@ -200,6 +258,7 @@ function renderShogiBoard() {
           </div>
           <strong class="shogi-move-title" data-shogi-message></strong>
           <p data-shogi-help></p>
+          <p class="shogi-take-back-explain" data-shogi-take-back-explain role="status"></p>
           <p class="shogi-last" data-shogi-last hidden></p>
           <div class="shogi-search-progress" data-shogi-search-progress hidden>
             <progress aria-label="Shogi search progress"></progress>
@@ -233,11 +292,14 @@ function renderShogiBoard() {
       </div>
         <div class="shogi-choices" data-shogi-choices hidden></div>
         <div class="shogi-actions">
-          <button type="button" class="shogi-primary" data-shogi-advance hidden>${icon(moveIcons.play)}<span data-shogi-advance-label>Play move</span></button>
+          ${renderMoveHelp()}
           <button type="button" data-shogi-alternate hidden>${icon(moveIcons.different)}Different CPU reply</button>
           <button type="button" data-shogi-back>${icon(moveIcons.back)}<span data-shogi-back-label>Back</span></button>
+          ${renderTakeBack()}
           <button type="button" data-shogi-restart>${icon(moveIcons.restart)}Restart</button>
         </div>
+        <p class="sr-only" id="shogi-take-back-reason" data-shogi-take-back-reason></p>
+        <p class="sr-only" data-shogi-analysis-live role="status" aria-atomic="true"></p>
         ${renderShogiSaves()}
         <label class="shogi-page-finished" data-shogi-finished><input type="checkbox" disabled>Finished</label>
         ${renderBoardTools()}
@@ -251,6 +313,7 @@ function renderShogiBoard() {
     ${renderDojo()}
     ${renderShogiGlossary()}
     ${renderShogiAbout(icon)}
+    ${renderTakeBackDialog()}
   </div>
 </details>`;
 }
