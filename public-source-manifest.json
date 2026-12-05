@@ -359,8 +359,8 @@
     },
     {
       "file": "README.public.md",
-      "bytes": 8931,
-      "sha256": "2e830f5d563be979fbcb60d39f40b28b097d34aacf8dd5a8f4fcf62d655b7fb8"
+      "bytes": 9039,
+      "sha256": "f8e5999401ed7e7a4bff49a1fff5c37efcb8daaeea5325cfe0301f1b1880ae49"
     },
     {
       "file": "simulation/turtle-racing/race-actor-geometry.cjs",

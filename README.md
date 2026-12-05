@@ -29,7 +29,7 @@ This project was built with AI assistance while playing the English translation.
 
 Import a Kenzan `USERDATA` file from RPCS3, or connect its `savedata` folder for read-only auto-sync in desktop Chrome or Edge.
 
-For a save copied from a PS3, choose the save folder or its ZIP containing both `USERDATA` and `PARAM.PFD`. The guide decrypts it locally and shows a progress preview first. PS3 decryption requires HTTPS or localhost.
+For a save copied from a PS3, choose the save folder or its ZIP containing both `USERDATA` and `PARAM.PFD`. The guide decrypts it locally and shows a progress preview first.
 
 The guide never uploads or edits your save files. Progress and preferences are stored in your browser. **Apply checkmarks** adds the completion marks it recognizes and keeps the checks you already made.
 
@@ -37,7 +37,7 @@ The guide never uploads or edits your save files. Progress and preferences are s
 
 [![A Dojo Library lesson: the question above the board, a hint arrow on the board and the goal beside it](assets/readme/shogi-lesson.webp)](https://neophoriac.github.io/kenzan-guide/#shogi-game)
 
-- **Play the game's own CPU.** The guide runs Kenzan's original 2008 shogi CPU in your browser, with the original settings for all 11 challenges and all 31 ranked opponents. Free play adds modern engines (YaneuraOu with Suisho Petite, Fairy-Stockfish and Lesserpyon) for stronger games and move suggestions, along with Take Back and saved games.
+- **Play the game's own CPU.** The guide runs Kenzan's original 2008 shogi CPU in your browser, with the original settings for all 11 challenges and all 31 ranked opponents. Free play adds two modern engines, YaneuraOu with Suisho Petite and Fairy-Stockfish, for stronger games and move suggestions. It also offers Lesserpyon, a simple 2007 engine by Yasuhiro Ike, the programmer credited for Kenzan's CPU, and the closest public relative of that CPU. Free play also has Take Back and saved games.
 - **Winning routes** for all 11 challenges and every ranked opponent, each proven against the original CPU.
 - **The Dojo Course** teaches shogi from your first move to Kenzan's challenges: 198 exercises in 12 chapters. Clearing chapters raises your Path rank from 12-kyu to 1-dan, and **Skip ahead** lets experienced players test out of what they already know.
 - **The Dojo Library** holds 161 step-by-step lessons on openings, castles, the middle game, endgames, threats of mate, classic games, Kenzan's own challenges and every ranked opponent. Each move asks a question. **Hint** first lights the squares that matter, then shows the move. Follow a plan, browse by topic or practice one tactic.
