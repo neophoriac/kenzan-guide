@@ -329,6 +329,21 @@
   padding-block-start: .5rem;
   border-block-start: 1px solid var(--line);
 }
+[data-dojo-library-line-name] {
+  display: block;
+  margin-block-start: .1rem;
+  color: var(--ink);
+  font-size: .9rem;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+/* Each Study step's own stretch of the win sits under its lesson row. */
+[data-dojo-library-study-actions] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem;
+  margin: .45rem .35rem .15rem;
+}
 [data-shogi-dojo] button[data-dojo-action='library-moment'] {
   border-color: var(--dojo-control-border);
   background: transparent;

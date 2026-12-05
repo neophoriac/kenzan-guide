@@ -3,12 +3,19 @@
 .table-wrap[data-guide-table]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .guide-table-hint { margin: .45rem .55rem; color: var(--muted); font-size: .8125rem; line-height: 1.45; }
 .table-wrap[data-table-matrix] > .guide-reference-table { min-inline-size: 36rem; }
-.guide-reference-table { --guide-record-layout: 0; border-collapse: separate; border-spacing: 0; }
-.guide-reference-table thead th { background: var(--tint); box-shadow: 0 1px 0 var(--line); }
-.guide-reference-table tbody > tr > :first-child { background: var(--tint); }
+/* Each row reads as one card on the page; column labels sit quietly above the cards. */
+.guide-reference-table { --guide-record-layout: 0; border-collapse: separate; border-spacing: 0 .5rem; }
+.guide-reference-table thead th { padding: .1rem 1rem 0; border: 0; color: var(--muted); font-size: .8125rem; font-weight: 600; line-height: 1.4; vertical-align: bottom; }
+.guide-reference-table tbody > tr > :where(th, td) { padding: .85rem 1rem; border: 0; border-block: 1px solid var(--guide-table-card-edge); background: var(--guide-table-card); }
+.guide-reference-table tbody > tr > :where(:first-child) { border-inline-start: 1px solid var(--guide-table-card-edge); border-start-start-radius: .75rem; border-end-start-radius: .75rem; }
+/* The card closes on the last visible cell, including when completion settings hide the final column. */
+.guide-reference-table tbody > tr > :where(:last-child) { border-inline-end: 1px solid var(--guide-table-card-edge); border-start-end-radius: .75rem; border-end-end-radius: .75rem; }
+.guide-reference-table tbody > tr > :where(:nth-last-child(1 of :not([hidden], [data-completion-excluded], .guide-table-empty-column))) { border-inline-end: 1px solid var(--guide-table-card-edge); border-start-end-radius: .75rem; border-end-end-radius: .75rem; }
+.guide-reference-table tbody th { font-weight: 650; }
+.guide-reference-table [data-map-locker-key] { white-space: nowrap; }
+.collectible-group tr:target > :is(th, td) { border-color: color-mix(in srgb, var(--accent) 45%, var(--guide-table-card-edge)); background: color-mix(in srgb, var(--accent) 12%, var(--guide-table-card)); }
 .table-wrap[data-table-pin-identity] > .guide-reference-table tbody > tr > :first-child { position: sticky; inset-inline-start: 0; z-index: 1; }
-.table-wrap[data-table-pin-identity] > .guide-reference-table thead th:first-child { position: sticky; inset-inline-start: 0; z-index: 2; }
-.guide-reference-table td { background: var(--paper); }
+.table-wrap[data-table-pin-identity] > .guide-reference-table thead th:first-child { position: sticky; inset-inline-start: 0; z-index: 2; background: var(--paper); }
 .guide-reference-table .guide-table-number { font-variant-numeric: tabular-nums; text-align: end; }
 .guide-reference-table td.guide-table-number { white-space: nowrap; }
 .guide-reference-table td.waterfall-score { white-space: normal; min-inline-size: 10rem; }
@@ -17,7 +24,8 @@
 .guide-reference-table .guide-table-instructions { min-inline-size: 17rem; }
 .guide-reference-table tbody > tr { scroll-margin-block: 3.5rem 1rem; }
 .guide-table-note { caption-side: bottom; padding: .5rem .55rem; text-align: start; font-size: .8125rem; color: var(--muted); }
-:is(.restaurant-order-identity, .coliseum-fighter-identity) { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); align-items: center; gap: .65rem; min-inline-size: 0; }
+/* Names never break inside a word; long names wrap between words. */
+:is(.restaurant-order-identity, .coliseum-fighter-identity) { display: grid; grid-template-columns: 3.5rem minmax(min-content, 1fr); align-items: center; gap: .65rem; min-inline-size: 0; }
 :is(.restaurant-order-identity, .coliseum-fighter-identity) img { display: block; inline-size: 3.5rem; block-size: 3.5rem; object-fit: contain; }
 .coliseum-fighter-identity > span { overflow-wrap: break-word; }
 .restaurant-order-name { min-inline-size: 0; overflow-wrap: break-word; }
@@ -27,11 +35,12 @@
   .table-wrap .guide-table-records { --guide-record-layout: 1; display: block; min-inline-size: 0; }
   .restaurant-orders > caption.guide-table-note { display: block; inline-size: 100%; }
   .guide-table-records thead { position: absolute; inline-size: 1px; block-size: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .guide-table-records tbody { display: block; }
-  .guide-table-records tbody > tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem .85rem; padding: .85rem .75rem 1rem; border-block-end: 1px solid var(--line); }
-  .guide-table-records tbody > tr:last-child { border-block-end: 0; }
+  .guide-table-records tbody { display: grid; gap: .6rem; }
+  .guide-table-records tbody > tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem .85rem; padding: .9rem 1rem 1rem; border: 1px solid var(--guide-table-card-edge); border-radius: .75rem; background: var(--guide-table-card); }
+  .collectible-group .guide-table-records tr:target { border-color: color-mix(in srgb, var(--accent) 45%, var(--guide-table-card-edge)); background: color-mix(in srgb, var(--accent) 12%, var(--guide-table-card)); }
+  .collectible-group .guide-table-records tr:target > * { background: transparent; }
   .guide-table-records tbody > tr > :is(th, td) { display: block; position: static; min-inline-size: 0; padding: .15rem 0; border: 0; text-align: start; white-space: normal; background: transparent; overflow-wrap: break-word; }
-  .guide-table-records tbody > tr > :first-child { grid-column: 1 / -1; padding-block-end: .35rem; font-size: 1rem; font-weight: 700; }
+  .guide-table-records tbody > tr > :first-child { grid-column: 1 / -1; padding-block-end: .35rem; font-size: 1rem; font-weight: 650; }
   .guide-table-records tbody .guide-table-instructions { grid-column: 1 / -1; min-inline-size: 0; }
   .guide-table-records tbody td::before { content: attr(data-label); content: attr(data-label) / ''; display: block; margin-block-end: .2rem; color: var(--muted); font-size: .8125rem; line-height: 1.4; font-weight: 600; }
   .guide-table-records tbody td:first-child::before { display: none; }
@@ -70,7 +79,8 @@
 @media print {
   .guide-table-hint { display: none; }
   .table-wrap[data-guide-table] { overflow: visible; container-type: normal; }
-  .guide-reference-table thead th, .guide-reference-table tbody > tr > :first-child { position: static; box-shadow: none; }
+  .guide-reference-table thead th, .guide-reference-table tbody > tr > :first-child { position: static; }
+  .guide-reference-table tbody > tr > * { background: none; }
   .table-wrap[data-table-matrix] > .guide-reference-table { min-inline-size: 0; }
   .weapon-tools-panel[data-weapon-pane='compare'] { container-type: normal; }
 }

@@ -33,6 +33,8 @@
     ? require('./save-waterfall.js').readWaterfallRecords : window.readKenzanWaterfallRecords;
   const readTrainingRecords = typeof module === 'object' && module.exports
     ? require('./save-training-records.js').readTrainingRecords : window.readKenzanTrainingRecords;
+  const readShogiRank = typeof module === 'object' && module.exports
+    ? require('./save-shogi-rank.js').readShogiRank : window.readKenzanShogiRank;
   // Chapter and the three chapter flags tested by each native rescue actor, in KAME flag order.
   const turtleRescueWindows = [
     { chapter: 1, opens: 32, closes: 36, completes: 59 },
@@ -305,6 +307,8 @@
       turtleRacesWon: keys('Turtle Racing wins').length,
       shogiChallengesWon: count(shogi, 'shogi-challenge-'),
       shogiKing: shogi.includes('shogi-rank-21'),
+      // Ranked opponents are SHOGI scenario states 1-31, one flag per opponent.
+      shogiRank: readShogiRank(state => scenarioFlag(data, 0x144, state)),
       victories,
       mastered: Object.fromEntries(['yabusame', 'melon', 'waterfall', 'scarecrow', 'jiraiya']
         .map(id => [id, count(mastery, 'mastery-' + id + '-')])),
@@ -894,7 +898,6 @@
     const xpStatus = levelInfo.querySelector('#save-player-xp');
     const useStory = storyBadge.querySelector('#save-story-use');
     const followStatus = storyBadge.querySelector('#save-story-follow-status');
-    const filterFollowStatus = document.querySelector('#story-follow-help');
     const reconnectStory = storyBadge.querySelector('#save-story-reconnect');
     const pickupReview = document.querySelector('#story-pickup-review');
     const pickupReviewError = pickupReview.querySelector('[data-review-error]');
@@ -923,6 +926,7 @@
     const yabusameScores = [...document.querySelectorAll('[data-yabusame-score]')];
     const updateWaterfall = window.mountKenzanWaterfallScores();
     const updateTrainingRecords = window.mountKenzanTrainingRecords();
+    const updateShogiRank = window.mountKenzanShogiRank();
     const updateYujo = yujoProgressView();
     const updateGuidebook = guidebookProgressView();
     const updateMinigames = minigameProgressView();
@@ -962,10 +966,8 @@
     function refreshStoryFollowing() {
       const { visible } = follower.state();
       const message = follower.message();
-      for (const element of [followStatus, filterFollowStatus]) {
-        if (element.hidden === visible) element.hidden = !visible;
-        if (element.textContent !== message) element.textContent = message;
-      }
+      if (followStatus.hidden === visible) followStatus.hidden = !visible;
+      if (followStatus.textContent !== message) followStatus.textContent = message;
       refreshStoryAction();
     }
 
@@ -1360,6 +1362,7 @@
       updateYujo(state.latest);
       updateGuidebook(state.latest);
       updateMinigames(state.latest);
+      updateShogiRank(state.latest);
       updateTurtles(state.latest);
       updateTurtleProgress(state.latest);
       updateTurtleRaces(state.latest);

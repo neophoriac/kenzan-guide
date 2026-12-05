@@ -200,6 +200,13 @@ export function mountDojo(root, { state, signal, getSettings, openMode, observeG
 
   function showLesson() {
     if (!open || !run) return;
+    // A solve that ends the lesson opens Done once its move has settled and the Glossary no longer covers the
+    // lesson, including on return to the Course after switching away mid-move.
+    if (run.finishPending && !moving && !replay && !lesson.isGlossaryOpen()) {
+      run.finishPending = false;
+      next();
+      return;
+    }
     const item = skill();
     const live = attempt();
     const idea = run.phase === 'idea' ? item.idea[run.frame] : null;
@@ -248,14 +255,15 @@ export function mountDojo(root, { state, signal, getSettings, openMode, observeG
     lesson.render(lastState);
     setWorkspace(true);
     if (moments && !lesson.isGlossaryOpen()) {
-      if (run.masteryPending) {
+      // The Mastered card waits for the solving move to finish animating.
+      if (run.masteryPending && !moving) {
         moments.showMastery(run.masteryPending);
         run.masteryPending = undefined;
       } else if (model.done && !run.closedDone && !moments.active) {
         if (run.rankUp) {
-          moments.showRankUp(run.rankUp);
+          moments.showRankUp(run.rankUp, run.mastery);
           run.rankUp = undefined;
-        } else moments.showDone();
+        } else moments.showDone(run.mastery);
       }
     }
     if (feedbackChanged) chrome.feedbackChanged();
@@ -415,12 +423,24 @@ export function mountDojo(root, { state, signal, getSettings, openMode, observeG
     if (attempt()?.result !== 'solved') return;
     const item = skill();
     if (run.phase === 'try') { openRun({ skillId: item.id, phase: 'drill', index: 0 }); return; }
-    const record = progress.get(item.id);
-    const allSolved = firstUnsolvedPractice(item, record) === -1;
-    if (run.index === item.drills.length - 1 || run.fromDone && allSolved) {
+    if (endsLesson()) {
       const donePosition = run.index === item.drills.length - 1 ? attempt().position : run.donePosition;
-      openRun({ skillId: item.id, phase: 'done', donePosition, stamp: run.stamp, rankUp: run.rankUp });
+      openRun({ skillId: item.id, phase: 'done', donePosition, stamp: run.stamp, rankUp: run.rankUp, mastery: run.endMastery });
+      // Without board moments the seal plays over Done; opening Done earlier would have cancelled it.
+      if (!moments && run.mastery) mastery.play(run.mastery.seal);
+    } else if (run.fromDone) {
+      // Filling gaps from Not finished yet moves to the next unsolved puzzle and keeps the way back to Done.
+      openRun({ skillId: item.id, phase: 'drill', index: firstUnsolvedPractice(item, progress.get(item.id)), fromDone: true,
+        donePosition: run.donePosition, stamp: run.stamp, rankUp: run.rankUp });
     } else openRun({ skillId: item.id, phase: 'drill', index: run.index + 1, stamp: run.stamp, rankUp: run.rankUp });
+  }
+
+  // A lesson's own practice ends at its last puzzle, or at the last unsolved one opened from Done.
+  function endsLesson() {
+    if (run?.phase !== 'drill' || run.queueMode) return false;
+    const item = skill();
+    return run.index === item.drills.length - 1 ||
+      Boolean(run.fromDone) && firstUnsolvedPractice(item, progress.get(item.id)) === -1;
   }
 
   function recordResult(result) {
@@ -453,7 +473,10 @@ export function mountDojo(root, { state, signal, getSettings, openMode, observeG
       const seal = chapterCopy(chapter.id).seal;
       const solved = progress.get(item.id).solvedSteps;
       const remaining = item.drills.filter(exercise => !solved.includes(exercise.id)).length;
-      if (moments) run.masteryPending = { seal, skill: skillCopy(item.id).title, remaining };
+      const earned = { seal, skill: skillCopy(item.id).title };
+      // Mastery on the puzzle that ends the lesson joins Lesson complete instead of a moment of its own.
+      if (endsLesson()) run.endMastery = earned;
+      else if (moments) run.masteryPending = { ...earned, remaining };
       else mastery.play(seal);
     }
     if (!wasComplete && completeChapter(chapter)) {
@@ -466,10 +489,13 @@ export function mountDojo(root, { state, signal, getSettings, openMode, observeG
           nextChapter: next && { id: next.id, title: chapterCopy(next.id).title } };
       }
     }
+    // The solve that ends the lesson opens Done without a Next press; showLesson consumes this once it can.
+    if (endsLesson()) run.finishPending = true;
   }
 
   function focusResult(result) {
-    if (lesson.isGlossaryOpen() || moments?.active) return;
+    // Done may already have replaced the solved puzzle, which then has no result to focus.
+    if (lesson.isGlossaryOpen() || !attempt() || moments?.active) return;
     if (result === 'solved') lesson.focus('next');
     else if (result === 'resigned' || result === 'game-over') lesson.focus('start-over');
     else if (attempt()?.result === 'replyFailed') lesson.focus('retry-reply');
@@ -627,7 +653,11 @@ export function mountDojo(root, { state, signal, getSettings, openMode, observeG
     }
     if (moving && id !== 'attacks') return;
     if (id === 'path') {
+      // Leaving for the path mid-move drops the automatic Done and a waiting Mastered card; the solved puzzle
+      // keeps its Next, and the path shows the mastery.
       run.stamp = false;
+      run.finishPending = false;
+      run.masteryPending = undefined;
       cancel();
       showPath({ focus: true });
       if (run.queueMode !== 'placement' && run.queueMode) { run = undefined; state.active = null; }
@@ -733,6 +763,10 @@ export function mountDojo(root, { state, signal, getSettings, openMode, observeG
       if (open && state.view === 'lesson') showLesson();
     }
   });
+  // Done and the Mastered card wait while the Glossary is open; closing it lets them appear.
+  glossary.onClose(() => {
+    if (open && !moving && state.view === 'lesson' && (run?.finishPending || run?.masteryPending)) showLesson();
+  }, { signal });
   signal.addEventListener('abort', () => { unsubscribe(); setOpen(false); }, { once: true });
   return {
     setOpen, refresh: render, focusPathPrimary: () => path.focus(),

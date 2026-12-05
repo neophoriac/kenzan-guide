@@ -8,6 +8,8 @@
   --accent: var(--ui-accent);
   --tint: #f0e9dc;
   --sidebar: #f4efe5;
+  --guide-table-card: #fffdf9;
+  --guide-table-card-edge: #e6e0d4;
   --primary-button-bg: #a5d9d1;
   --primary-button-hover: #c3ebe4;
   --primary-button-text: #15302c;
@@ -19,6 +21,8 @@
     color-scheme: dark;
     --paper: #1a1819;
     --sidebar: #211f20;
+    --guide-table-card: #242122;
+    --guide-table-card-edge: #3a3432;
     --tint: #292526;
     --guide-raised: #312c2a;
     --guide-overlay: #3b3330;

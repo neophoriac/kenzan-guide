@@ -7,6 +7,7 @@ import { canFocus, focusLessonControl, lessonScrollDelta } from './focus.mjs';
 import { isShogiGamePage } from './lesson-layout.mjs';
 import { createDojoIcon, dojoActionIcon, dojoIconMarkup } from './icons.mjs';
 import { setDojoSquareText } from './square-text.mjs';
+import { openShogiPhoneCard } from '../phone-card.mjs';
 
 const { lesson: lessonUi, row: rowUi, tools } = libraryUi;
 const outcomeLabel = line => rowUi.outcome[line.outcome];
@@ -36,6 +37,14 @@ function control(document, id, label, value, icon) {
 
 function setDisabled(control, disabled) {
   control.setAttribute('aria-disabled', String(Boolean(disabled)));
+}
+
+// Scrolls a list's own box, not the page, until the item is in view.
+function revealInList(list, item) {
+  if (!item || !(list.scrollHeight > list.clientHeight)) return;
+  const top = list.getBoundingClientRect().top + list.clientTop;
+  const distance = lessonScrollDelta(item.getBoundingClientRect(), { top, bottom: top + list.clientHeight });
+  if (distance) list.scrollBy({ top: distance, behavior: 'instant' });
 }
 
 export function mountLibraryLineStepper(root, { signal, onSelect, illustrated = false, solvedLabel }) {
@@ -72,21 +81,31 @@ export function mountLibraryLineStepper(root, { signal, onSelect, illustrated = 
 
   function focusMenuItem(item) {
     focusLessonControl(item);
-    if (!item || document.activeElement !== item || !(menu.scrollHeight > menu.clientHeight)) return;
-    const top = menu.getBoundingClientRect().top + menu.clientTop;
-    const distance = lessonScrollDelta(item.getBoundingClientRect(), { top, bottom: top + menu.clientHeight });
-    if (distance) menu.scrollBy({ top: distance, behavior: 'instant' });
+    if (item && document.activeElement === item) revealInList(menu, item);
+  }
+
+  // The menu hangs from the More button's end edge; where that would cross the window's edge, it shifts back inside.
+  function keepMenuInWindow() {
+    const room = document.documentElement?.clientWidth;
+    if (!room) return;
+    const margin = 16;
+    menu.style.removeProperty('translate');
+    const { left, right } = menu.getBoundingClientRect();
+    const shift = left < margin ? margin - left : right > room - margin ? room - margin - right : 0;
+    if (shift) menu.style.translate = Math.round(shift) + 'px';
   }
 
   function open(end = false) {
     if (blocked || more.hidden) return;
     menu.hidden = false;
+    keepMenuInWindow();
     more.setAttribute('aria-expanded', 'true');
     const selected = buttons.get(current.familyRowId ?? current.rowId);
     focusMenuItem(selected?.parentNode === menu ? selected : (end ? menu.lastElementChild : menu.firstElementChild));
   }
 
   more.addEventListener('click', () => menu.hidden ? open() : close(true), { signal });
+  document.defaultView?.addEventListener?.('resize', () => { if (!menu.hidden) keepMenuInWindow(); }, { signal });
   root.addEventListener('keydown', event => {
     if (event.target === more && menu.hidden && ['ArrowDown', 'ArrowUp'].includes(event.key)) {
       event.preventDefault();
@@ -497,7 +516,8 @@ export function mountLibraryLessonView(host, { tableTemplate, signal, onAction, 
   doneCard.before(doneSeat);
   host.append(pane);
   const finish = mountBoardMoment(pane, signal);
-  let wasDone = false;
+  // The finished attempt whose Line finished card was presented; dismissing it keeps it inline for that attempt.
+  let presented;
   const excerptNote = lib('excerpt-note');
   doneCard.querySelector('h5').textContent = libraryUi.done.heading;
   const feedbackPanel = get('feedback-panel');
@@ -552,13 +572,12 @@ export function mountLibraryLessonView(host, { tableTemplate, signal, onAction, 
     }
   }
 
-  function refreshDone(done) {
+  function refreshDone(done, held) {
     doneCard.hidden = !done;
     excerptNote.hidden = !done?.note;
     excerptNote.textContent = done?.note ?? '';
     if (!done) {
       closeFinish();
-      wasDone = false;
       return;
     }
     setDojoSquareText(doneCard.querySelector('p'), done.finish);
@@ -582,14 +601,15 @@ export function mountLibraryLessonView(host, { tableTemplate, signal, onAction, 
     }
     groups.forEach((group, index) =>
       actionGroup(document, doneGroups.children[index].lastElementChild, group.actions ?? [], bindings));
-    if (finish && !wasDone) {
+    // A new finished attempt opens the card over the board, once the Glossary no longer covers the lesson.
+    if (finish && !held && done.attempt !== presented) {
+      presented = done.attempt;
       doneCard.setAttribute('data-dojo-moment-card', '');
       finish.show('line', doneCard, doneCard.querySelector('h5'), () => {
         closeFinish();
         focus(doneCard.querySelector('[data-dojo-primary]')) || focusFallback();
-      });
+      }, [doneCard.querySelector('p'), excerptNote]);
     }
-    wasDone = true;
   }
 
   function closeFinish() {
@@ -597,6 +617,17 @@ export function mountLibraryLessonView(host, { tableTemplate, signal, onAction, 
     finish.hide();
     doneSeat.after(doneCard);
     doneCard.removeAttribute('data-dojo-moment-card');
+  }
+
+  // Closes Line finished and opens the move list at the current move; on a phone the list sits in the card's controls.
+  function reviewMoves() {
+    closeFinish();
+    moves.open = true;
+    const current = timeline.querySelector('[aria-current]');
+    revealInList(timeline, current);
+    revealInList(get('rail'), moves);
+    const target = current ?? moves.querySelector('summary');
+    return focus(target) || openShogiPhoneCard(target) || focusFallback();
   }
 
   function focus(control) {
@@ -707,7 +738,7 @@ export function mountLibraryLessonView(host, { tableTemplate, signal, onAction, 
     feedbackPanel.hidden = !message && !heading && !hints.length;
     actionGroup(document, actions, model.actions ?? [], bindings);
     actions.hidden = !actions.children.length;
-    refreshDone(done);
+    refreshDone(done, model.finishHeld);
     refreshTimeline(items, busy);
     tryHere.hidden = Boolean(trial);
     setDisabled(tryHere, busy || model.canTry === false);
@@ -724,13 +755,13 @@ export function mountLibraryLessonView(host, { tableTemplate, signal, onAction, 
   }
 
   return {
-    pane, render, focusPrimary, focusCurrentStep, focusFallback, focusEntry, updateLayout,
+    pane, render, focusPrimary, focusCurrentStep, focusFallback, focusEntry, updateLayout, reviewMoves,
     setVisible(visible) {
       pane.hidden = !visible;
       if (!visible) {
         stepper.close();
+        // A finished attempt keeps its presented state, so returning to it leaves a dismissed card inline.
         closeFinish();
-        wasDone = false;
       }
     },
   };

@@ -241,13 +241,16 @@ export function mountLibraryBrowser(root, { state, lessons, progress, librarySta
     const outcome = row.outcome[primary.outcome];
     const outcomeHelp = row.outcomeHelp[primary.outcome];
     const lines = row.lines(Object.values(lesson.lines).filter(line => line.selectable).length);
+    // A Study step names the line it opens under the lesson title.
+    const lineName = options.line ? libraryCopy[id].lines[primary.rowId].name : undefined;
     // A row opened on one line (a ladder rehearsal) reports that line's progress, not the lesson's.
     const record = getRecord(id);
     const statusKey = options.rowId ? libraryRowStatus(primary, record) : libraryStatus(lesson, record);
     const status = row.status[statusKey];
     const control = button('library-lesson', null, key, () => openLesson(id, options, key));
     control.setAttribute('data-dojo-library-row', '');
-    control.setAttribute('aria-label', row.label({ title: rowTitle, type, outcome, lines, status }));
+    const labelTitle = lineName ? row.withLine({ title: rowTitle, line: lineName }) : rowTitle;
+    control.setAttribute('aria-label', row.label({ title: labelTitle, type, outcome, lines, status }));
     control.setAttribute('aria-description', outcomeHelp);
     const summary = el('span', 'summary');
     const details = el('span', 'metadata');
@@ -257,7 +260,9 @@ export function mountLibraryBrowser(root, { state, lessons, progress, librarySta
     outcomeBadge.setAttribute('data-dojo-library-outcome', primary.outcome);
     outcomeBadge.title = outcomeHelp;
     details.append(badge, outcomeBadge, el('span', null, lines));
-    summary.append(el('span', 'row-name', rowTitle), details);
+    summary.append(el('span', 'row-name', rowTitle));
+    if (lineName) summary.append(el('span', 'line-name', lineName));
+    summary.append(details);
     const statusLabel = el('span', 'status', status);
     statusLabel.dataset.dojoLibraryStatus = statusKey;
     // Started from the lesson-wide fallback describes the lesson, not this line.

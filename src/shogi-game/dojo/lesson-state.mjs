@@ -102,7 +102,6 @@ export function lessonState({ run, skill, record = EMPTY_SKILL, watched = false,
     choices: [],
     notes: [],
     legendScope: queueMode ?? skill.id,
-    legendOpen: !queue && chapter.id === '1',
     source: skill.source,
     done,
     disabled,
@@ -126,6 +125,8 @@ export function lessonState({ run, skill, record = EMPTY_SKILL, watched = false,
     const count = masteryCount(skill.id, record);
     return {
       ...model, ...view, tally: text.masteryTally({ count }), masteryCount: count, doneSeal: chapterCopy(chapter.id).seal,
+      // Mastery earned on the last puzzle shows on this card, so it is announced with it.
+      ...(run.mastery ? { stepAnnouncement: [text.mastered({ skill: copy.title }), view.stepAnnouncement].join(' ') } : {}),
       withoutHelpNote: count < 3 ? text.withoutHelpNote : undefined,
     };
   }
@@ -133,7 +134,8 @@ export function lessonState({ run, skill, record = EMPTY_SKILL, watched = false,
   const { exercise, result } = attempt;
   const game = exercise.kind === 'game';
   const tally = game ? '' : attempt.tally();
-  const mastered = Boolean(run.mastered && result === 'solved' && !queue);
+  // Mastery on the puzzle that ends the lesson is shown and announced once, on Lesson complete.
+  const mastered = Boolean(run.mastered && !run.endMastery && result === 'solved' && !queue);
   const masteryLine = mastered ? text.mastered({ skill: copy.title }) : undefined;
   const feedback = attempt.feedback;
   const placementIntro = queueMode === 'placement' && queue.index === 1 && text.placementIntro;

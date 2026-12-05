@@ -27,11 +27,6 @@ button, input, select { font: inherit; }
 .quest-filters { margin: .55rem 0 0; padding: 0; border: 0; min-inline-size: 0; }
 .quest-filters label { display: flex; align-items: center; gap: .45rem; padding: .2rem 0; cursor: pointer; font-size: .9rem; }
 .quest-filters input { margin: 0; width: 1rem; height: 1rem; accent-color: var(--accent); }
-.story-picker { margin-bottom: .5rem; }
-.story-picker label { font-weight: 650; }
-.story-picker select { width: 100%; padding: .32rem .45rem; border: 1px solid var(--guide-control-border, #aaa391); border-radius: .25rem; background: var(--paper); color: var(--ink); font-size: .9rem; }
-#story-filter-help { margin: .35rem 0 0; color: var(--muted); font-size: .8rem; line-height: 1.45; }
-#story-follow-help { margin: .35rem 0 0; color: var(--muted); font-size: .8rem; line-height: 1.45; }
 .quest-filters.guide-page-filters {
   display: flex;
   flex-wrap: wrap;
@@ -45,26 +40,33 @@ button, input, select { font: inherit; }
   font-size: .95rem;
 }
 .guide-page-filters label { display: inline-flex; gap: .4rem; padding: 0; font-size: inherit; }
-.guide-page-filters .story-picker { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: 0; min-width: 0; }
-.guide-page-filters .story-picker label { font-weight: inherit; }
-.guide-page-filters select {
-  width: min(100%, 20rem);
-  min-width: 0;
-  min-height: 38px;
-  padding: 0 .5rem;
-  border-color: var(--guide-control-border, #827768);
-  border-radius: 8px;
-  background: var(--guide-nav-field);
-  font: inherit;
+/* One line counts what the story objective and the filters hide on this page. */
+.story-hidden-notice { display: flex; flex-basis: 100%; flex-wrap: wrap; align-items: center; gap: .35rem .75rem; margin: 0; color: var(--guide-nav-muted); font-size: .9rem; line-height: 1.45; }
+.story-notice-toggle { min-block-size: 34px; padding: 0 .8rem; border: 0; border-radius: 8px; background: var(--guide-nav-field); color: var(--guide-nav-accent); font: inherit; font-weight: 650; cursor: pointer; }
+.story-notice-toggle:focus-visible { outline: 2px solid var(--guide-nav-accent); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .story-notice-toggle:hover { background: var(--guide-nav-hover); }
 }
-.guide-filter-help { flex-basis: 100%; }
-.guide-filter-help:not(:has(p:not([hidden]))) { display: none; }
+@media (pointer: coarse) {
+  .story-notice-toggle { min-block-size: 44px; }
+}
+/* Entries shown only because their page is revealed keep their place and say why. */
+.story-reason { display: block; inline-size: fit-content; margin-block-start: .35rem; padding: .05rem .55rem; border-radius: 999px; background: color-mix(in srgb, var(--muted) 14%, transparent); color: var(--muted); font-size: .8rem; font-weight: 600; line-height: 1.5; }
+tr[data-story-revealed] > th { color: var(--muted); }
+tr[data-story-revealed] img { filter: grayscale(.7); opacity: .75; }
+.quest[data-story-revealed] .quest-heading :is(a, .quest-number) { color: var(--muted); }
+.chapter-quest-index-list [data-story-revealed] a { color: var(--guide-nav-muted); }
+.chapter-quest-index-list [data-story-revealed] .chapter-quest-status circle { stroke-dasharray: 2.2 2.2; }
+.chapter-quest-reason { margin-inline-start: .5rem; font-size: .8rem; font-weight: 600; white-space: nowrap; }
 .guide-filter-status { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
 .guide-filter-status p { margin-block-start: 0; }
-.layout #guide a[href^="#quest-map"]:not(.guide-map-link) { display: inline-block; padding: .45rem .65rem; border: 1px solid; border-radius: .35rem; line-height: 1.35; text-align: center; }
+/* :where keeps map buttons scoped to guide content without outranking their compact, plain-link and step-letter variants. */
+.layout :where(#guide) a[href^="#quest-map"]:not(.guide-map-link) { display: inline-block; margin-block: .125rem; padding: .45rem .65rem; border: 1px solid; border-radius: .35rem; line-height: 1.35; text-align: center; }
 .layout .guide-map-link { font-weight: 650; }
 .layout a[href^="#quest-map"]:not(.guide-map-link):is([data-map-quest], [data-map-revelation], [data-map-locker-key], [data-map-collectible], [data-map-place]) { padding: .12rem .45rem; font-size: .87rem; }
 .layout th[scope="row"] > a[href^="#quest-map"]:is([data-map-collectible], [data-map-locker-key]) { display: block; }
+/* Standalone "Show … on map" actions keep the full button size; this rule follows the compact one. */
+.layout a.guide-map-action[href^="#quest-map"]:not(.guide-map-link) { padding: .45rem .65rem; font-size: inherit; }
 .overview-links { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
 #guide { min-width: 0; width: 100%; padding: 0 0 6rem; }
 .guide-topic { width: min(var(--guide-width), calc(100% - 2 * var(--guide-page-gutter))); margin-inline: auto; }
@@ -83,31 +85,39 @@ button, input, select { font: inherit; }
 .chapter-quest-index { margin-block: 1.5rem 2rem; }
 .chapter-quest-index h3 { margin: 0 0 .65rem; font: 400 1.75rem/1.1 'Instrument Serif', Georgia, serif; }
 .chapter-quest-index h4 {
-  margin: 1.15rem 0 .25rem;
+  margin: 1.5rem 0 .35rem;
   padding-inline: .5rem;
   color: var(--guide-nav-muted);
   font-size: .875rem;
+  font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
+.chapter-quest-index h3 + [data-chapter-index-window] > h4 { margin-top: .5rem; }
+/* Each story window reads down one column, then the next, in the same order as the DOM. */
 .chapter-quest-index-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
-  column-gap: .75rem;
+  columns: 20rem 3;
+  column-gap: 1.5rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
+.chapter-quest-index-list li { break-inside: avoid; }
 .chapter-quest-index-list a {
   display: grid;
-  grid-template-columns: 2.2rem minmax(0, 1fr) 1rem 1rem;
+  grid-template-columns: 1rem 2.6rem minmax(0, max-content) 1rem;
+  justify-content: start;
   align-items: center;
-  gap: .4rem;
-  min-block-size: 2.75rem;
-  padding: .35rem .5rem;
+  column-gap: .5rem;
+  min-block-size: 2.25rem;
+  padding: .3rem .5rem;
   border-radius: 8px;
   color: var(--guide-nav-ink);
 }
+@media (pointer: coarse) {
+  .chapter-quest-index-list a { min-block-size: 2.75rem; }
+}
 .chapter-quest-index-list .quest-number { margin: 0; color: var(--guide-nav-muted); }
+.chapter-quest-name { line-height: 1.35; }
 .chapter-quest-index-list a:hover,
 .chapter-quest-index-list a:focus-visible { background: var(--guide-nav-hover); text-decoration: none; }
 .chapter-quest-index-list a:focus-visible { outline: 2px solid var(--guide-nav-accent); outline-offset: -2px; }
@@ -147,24 +157,6 @@ h1 { margin: 0 0 1rem; font-size: clamp(2.35rem, 5vw, 4.35rem); font-weight: 500
   white-space: nowrap;
 }
 .guide-banner .guide-subtitle { margin-top: .28em; font-size: .76em; }
-.guide-banner .guide-github {
-  position: absolute;
-  inset: clamp(.4rem, 1.5cqi, .9rem) clamp(.4rem, 1.5cqi, .9rem) auto auto;
-  display: inline-flex;
-  align-items: center;
-  gap: .4rem;
-  padding: .35rem .65rem;
-  min-height: 2.25rem;
-  border: 1px solid #5d5958;
-  border-radius: .4rem;
-  background: #211f20;
-  color: #f5efe8;
-  font-size: .875rem;
-  font-weight: 650;
-  line-height: 1.2;
-}
-.guide-banner .guide-github:is(:hover, :focus-visible) { background: #302729; border-color: #c28e67; }
-.guide-banner .guide-github:focus-visible { outline-color: #f5efe8; outline-offset: -4px; }
 #completion-tracker {
   --completion-padding: clamp(1rem, 3vw, 1.65rem);
   color-scheme: var(--ct-scheme, dark);
@@ -340,18 +332,18 @@ h1 { margin: 0 0 1rem; font-size: clamp(2.35rem, 5vw, 4.35rem); font-weight: 500
   color: var(--ct-text);
 }
 #save-folder-choose:hover:not(:disabled) { background: var(--ct-selected); }
-.layout #guide a[href^="#quest-map"]:not(.guide-map-link), #save-folder-now, #save-folder-reconnect {
+.layout :where(#guide) a[href^="#quest-map"]:not(.guide-map-link), #save-folder-now, #save-folder-reconnect {
   border-color: var(--primary-button-bg);
   background: var(--primary-button-bg);
   color: var(--primary-button-text);
   font-weight: 650;
 }
-.layout #guide a[href^="#quest-map"]:not(.guide-map-link):is(:hover, [aria-current]),
+.layout :where(#guide) a[href^="#quest-map"]:not(.guide-map-link):is(:hover, [aria-current]),
 #save-folder-now:hover:not(:disabled), #save-folder-reconnect:hover:not(:disabled) {
   border-color: var(--primary-button-hover);
   background: var(--primary-button-hover);
 }
-.layout #guide a[href^="#quest-map"]:not(.guide-map-link) { text-decoration: none; }
+.layout :where(#guide) a[href^="#quest-map"]:not(.guide-map-link) { text-decoration: none; }
 #save-folder-forget {
   border-color: #a86f70;
   background: #422b2e;
@@ -532,13 +524,59 @@ p { margin: .55rem 0 1rem; }
 .collectible-group > summary { padding: .55rem .75rem; color: var(--accent); background: var(--sidebar); cursor: pointer; font-weight: 650; }
 .collectible-group > summary > span { color: var(--muted); font-size: .875rem; font-weight: 400; }
 .collectible-intro { padding: 0 .75rem; }
-.turtle-save-badge, .turtle-save-balance {
+/* Minigames › Shogi: the optional RPCS3 patches that bring the guide's board to the game. */
+.shogi-patches {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 1rem clamp(1.25rem, 3vw, 2rem);
+  margin: .35rem 0 1.75rem; padding: clamp(1rem, 2.5vw, 1.5rem); border-radius: .75rem; background: var(--tint);
+}
+.shogi-patches-board { flex: 0 1 18rem; min-width: 0; height: auto; border-radius: .5rem; }
+.shogi-patches-copy { flex: 1 1 20rem; max-width: 40rem; }
+.shogi-patches-copy > * { margin: 0; }
+.shogi-patches-lead { font-size: 1.125rem; line-height: 1.5; text-wrap: pretty; }
+.shogi-patches-list { display: grid; gap: .65rem; margin-top: 1rem; }
+.shogi-patches-list dt { font-weight: 650; }
+.shogi-patches-list dd { margin: 0; color: var(--muted); }
+.shogi-patches-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; margin-top: 1.35rem; }
+.layout #guide .shogi-patches-download {
+  display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: .55rem 1.1rem;
+  border-radius: .5rem; background: var(--primary-button-bg); color: var(--primary-button-text);
+  font-weight: 650; text-decoration: none;
+}
+.layout #guide .shogi-patches-download:hover { background: var(--primary-button-hover); }
+.shogi-patches-download svg { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.shogi-patches-install { margin-top: .9rem; color: var(--muted); font-size: .9375rem; }
+@media (max-width: 40rem) {
+  .shogi-patches-board { flex-basis: 100%; max-width: 22rem; }
+}
+.turtle-save-badge, .turtle-save-balance, .shogi-beaten {
   display: inline-flex; align-items: center; gap: .25rem; border-radius: .4rem;
   padding: .18rem .46rem; background: var(--sidebar); color: var(--muted);
   font-size: .86rem; font-weight: 650; font-variant-numeric: tabular-nums;
 }
-.turtle-save-badge[data-ready="true"] { background: #e1ebdf; color: #315636; }
+.turtle-save-badge[data-ready="true"], .shogi-beaten { background: #e1ebdf; color: #315636; }
 .turtle-save-balance { margin: 0; background: #f5ebd2; color: #634b1f; }
+/* Kiryu’s ranked standing wears the sidebar Shogi tool’s board wood, grid and king at reading size. It keeps its own art in both themes. */
+.shogi-rank-panel {
+  position: relative; isolation: isolate; overflow: hidden; display: grid; align-content: center; gap: .35rem;
+  max-inline-size: 42rem; min-block-size: 6.25rem; margin-block: 0 1.25rem; padding: 1.1rem 7rem 1.1rem 1.35rem;
+  border-radius: 12px; color: #2a170c;
+  background: linear-gradient(90deg, rgb(225 180 120 / .9) 0 50%, rgb(225 180 120 / .5) 85%),
+    linear-gradient(rgb(60 35 15 / .5) 1px, transparent 1px) 0 0 / 22px 22px, linear-gradient(90deg, rgb(60 35 15 / .5) 1px, transparent 1px) 0 0 / 22px 22px,
+    url('assets/shogi/board-frame.webp') center / 150% auto, #c39258;
+}
+.shogi-rank-panel::after {
+  content: ''; position: absolute; inset-block: 0; inset-inline-end: 1.6rem; z-index: -1; width: 3.75rem;
+  background: url('assets/shogi/king.webp') center / contain no-repeat; filter: drop-shadow(0 3px 4px rgb(0 0 0 / .4));
+}
+.shogi-rank-panel > p { margin: 0; }
+.shogi-rank-title { font: 400 1.75rem/1.1 'Instrument Serif', Georgia, serif; }
+.shogi-rank-detail { font-size: .9375rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+/* A ladder row names the opponents Kiryu has beaten at that rank, beneath the listed names. */
+.shogi-beaten { display: flex; inline-size: fit-content; margin-block-start: .4rem; line-height: 1.3; }
+@media (max-width: 40rem) {
+  .shogi-rank-panel { min-block-size: 5.5rem; padding: 1rem 5rem 1rem 1.1rem; }
+  .shogi-rank-panel::after { inset-inline-end: 1rem; width: 3rem; }
+}
 .turtle-replacement-progress {
   max-inline-size: 42rem; border: 1px solid var(--line); border-radius: .55rem;
   padding: .75rem; background: var(--sidebar);
@@ -659,12 +697,9 @@ p { margin: .55rem 0 1rem; }
   .turtle-stat meter { appearance: auto; }
 }
 .training-index { display: flex; flex-wrap: wrap; gap: .3rem .85rem; margin: .8rem 0; }
-.training-filters { display: flex; flex-wrap: wrap; gap: .25rem 1.15rem; }
-.training-filters .story-picker { flex: 0 0 100%; max-width: 40rem; margin: 0; }
 #training-results { margin: .5rem 0; }
 [data-training-entry] .quest-window-note { margin: .4rem 0 0; font-size: .88rem; }
 .collectible-group > .table-wrap { margin: 0; }
-.collectible-group tr:target td, .collectible-group tr:target th { background: var(--tint); }
 .turtle-race-progress { margin-block: 1rem; padding-block-start: .7rem; border-block-start: 1px solid var(--line); }
 .turtle-race-progress h5 { margin: 0 0 .4rem; font-size: 1rem; }
 .turtle-race-genbu h6 { margin: .65rem 0 .3rem; font-size: .95rem; }
@@ -810,7 +845,6 @@ p { margin: .55rem 0 1rem; }
 }
 table { width: 100%; border-collapse: collapse; font-size: .94rem; }
 td, th { text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); padding: .35rem .55rem; }
-th { background: var(--tint); }
 .yujo-index { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: 1rem; }
 .yujo-index a { padding: .18rem .55rem; border: 1px solid var(--line); border-radius: .35rem; background: var(--sidebar); }
 .yujo-preface { margin-bottom: 1.25rem; }
@@ -1066,8 +1100,7 @@ th { background: var(--tint); }
     z-index: 1;
     color: var(--ink);
   }
-  :root[data-guide-theme='dark'] .guide-banner .guide-github { z-index: 1; }
-  :root[data-guide-theme='dark'] .layout #guide a[href^="#quest-map"]:not(.guide-map-link) {
+  :root[data-guide-theme='dark'] .layout #guide :is(a[href^="#quest-map"]:not(.guide-map-link), .shogi-patches-download) {
     --primary-button-bg: var(--accent);
     --primary-button-hover: var(--guide-action-hover);
     --primary-button-text: var(--guide-on-accent);
@@ -1092,7 +1125,6 @@ th { background: var(--tint); }
 
 @media (max-width: 48rem) {
   html:has(#guide-layout) { scroll-padding-top: calc(var(--storage-notice-height, 0px) + 7.25rem); }
-  .guide-page-filters select { font-size: 1rem; }
   .layout { display: block; }
   .layout > .sidebar-dock { max-height: 80dvh; z-index: 45; }
   .layout:not([data-sidebar-collapsed]) > .sidebar-dock { box-shadow: 0 10px 22px var(--guide-shadow, #25282018); }

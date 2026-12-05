@@ -55,8 +55,8 @@ function renderChapterIndex(chapter, windows, nodes) {
         ${quests.filter(quest => id === 'story-window-' + quest.window).map(({ id, name }) => {
           const missable = Object.hasOwn(nodes.get('quest-' + id).attrs, 'data-missable');
           return `<li data-chapter-index-quest="${id}">
-            <a href="#quest-${id}" data-chapter-quest-link><span class="quest-number">#${id}</span>
-              <span>${escape(name)}</span>${questIndexStatus}${missable ? questIndexMissable : ''}
+            <a href="#quest-${id}" data-chapter-quest-link>${questIndexStatus}<span class="quest-number">#${id}</span>
+              <span class="chapter-quest-name">${escape(name)}<span class="chapter-quest-reason" data-chapter-index-reason hidden></span></span>${missable ? questIndexMissable : ''}
               <span class="sr-only" data-chapter-index-status>Incomplete</span>
             </a>
           </li>`;

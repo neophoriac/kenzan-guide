@@ -72,6 +72,7 @@ const actionIcons = {
   'from-first': 'back',
   'watch-prev': 'back',
   'watch-next': 'chev',
+  'review-moves': 'moves',
 };
 
 export function dojoActionIcon(action) {

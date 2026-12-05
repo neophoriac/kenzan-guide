@@ -7,16 +7,14 @@ mountTopicFilters(guideLayout, viewSignal);
 const hideCompleted = document.querySelector('#hide-completed');
 const missableOnly = document.querySelector('#missable-only');
 const storyObjective = document.querySelector('#story-objective');
-const storyHelp = document.querySelector('#story-filter-help');
 const storyData = JSON.parse(document.querySelector('#story-data').textContent);
+const storyNotices = mountStoryNotices(guideLayout, guideTopics,
+  () => storyData.checkpoints[storyObjective.value]?.code ?? '', viewSignal, () => filterQuests());
+mountStoryObjective(document.querySelector('[data-guide-story]'), storyData, window.kenzanStoryFollow, viewSignal);
 const status = document.querySelector('#search-status');
 const progress = document.querySelector('#quest-progress');
 const trainingProgressKey = 'kenzan-guide:training-done:';
-const trainingObjective = document.querySelector('#training-story-objective');
-const trainingUseStory = document.querySelector('#training-use-story');
 const trainingResults = document.querySelector('#training-results');
-const trainingFiltersKey = 'kenzan-guide:training-filters';
-const minigameUseStory = document.querySelector('#minigame-completion [data-side-use-story]');
 const collectibleRows = [...document.querySelectorAll('#collectibles [data-collectible-collected]')].map(check => ({ check, row: check.closest('tr') }));
 const revelationEntries = [...document.querySelectorAll('#revelations .revelation-entry')].map(entry => ({
   entry,
@@ -28,6 +26,7 @@ const trainingChecks = [...document.querySelectorAll('[data-training-done]')].ma
 }));
 const trainingGroups = [...document.querySelectorAll('[data-training-group]')].map(group => ({
   group,
+  topic: storyTopicOf(group),
   minigame: group.hasAttribute('data-training-minigame'),
   count: group.querySelector('[data-training-count]'),
   empty: group.querySelector('[data-training-empty]'),
@@ -51,9 +50,11 @@ const chapters = [...document.querySelectorAll('.chapter')].map(chapter => ({
   windows: [...chapter.querySelectorAll('.story-window')],
 }));
 const questIndex = new Map([...document.querySelectorAll('[data-chapter-index-quest]')].map(row =>
-  [row.dataset.chapterIndexQuest, { row, status: row.querySelector('[data-chapter-index-status]') }]));
+  [row.dataset.chapterIndexQuest, { row, status: row.querySelector('[data-chapter-index-status]'),
+    reason: row.querySelector('[data-chapter-index-reason]') }]));
 const entries = [...document.querySelectorAll('.quest')].map(quest => ({
   quest,
+  topic: storyTopicOf(quest),
   id: Number(quest.dataset.number),
   windowNote: quest.querySelector('.quest-window-note'),
   checkbox: quest.querySelector('.quest-check input'),
@@ -163,36 +164,31 @@ function filterRevelations() {
   for (const { entry, check } of revelationEntries) entry.hidden = hideCompletedEntry(entry, check.checked);
 }
 
-function trainingStoryMatches(rule, checkpoint) {
-  if (!checkpoint) return true;
-  const { order, clock, code } = checkpoint;
-  if (order < rule.first || (rule.closes && order >= rule.closes)) return false;
-  if (rule.storyOnly?.includes(code)) return true;
-  return Boolean(clock) && (!rule.clocks || rule.clocks.includes(clock))
-    && (!rule.freeRoamFrom || order >= rule.freeRoamFrom);
-}
-
 function filterTraining() {
-  trainingObjective.value = storyObjective.value;
-  const story = storyData.checkpoints[storyObjective.value];
-  const checkpoint = trainingUseStory.checked ? story : undefined;
+  const checkpoint = storyData.checkpoints[storyObjective.value];
+  const tally = createStoryTally();
   const completedTraining = new Set(trainingGroups.flatMap(({ rows }) => rows
     .filter(({ checkbox }) => checkbox.checked).map(({ row }) => row.dataset.trainingEntry)));
   const completedQuests = new Set(entries.filter(({ checkbox }) => checkbox.checked).map(({ id }) => id));
   let total = 0;
-  for (const { group, minigame, count, empty, table, rows } of trainingGroups) {
-    const current = minigame ? (minigameUseStory.checked ? story : undefined) : checkpoint;
+  for (const { group, topic, minigame, count, empty, table, rows } of trainingGroups) {
+    const revealed = storyNotices.isRevealed(topic);
     let shown = 0;
     for (const { row, checkbox, firstClear, mastery, rule, warning, continuation } of rows) {
       const clearVisible = !firstClear?.hasAttribute('data-completion-excluded');
       const masteryVisible = mastery && !checklistClosest(mastery, '[data-completion-excluded]');
       const done = (!clearVisible || checkbox.checked) && (!masteryVisible || mastery.checked);
-      row.hidden = hideCompletedEntry(row, done) || !trainingStoryMatches(rule, current);
-      if (row.hidden || checklistClosest(row, '[data-completion-excluded]')) continue;
+      const filtered = hideCompletedEntry(row, done);
+      const reason = trainingStoryHiddenReason(storyData, rule, checkpoint);
+      const excluded = checklistClosest(row, '[data-completion-excluded]');
+      if (!excluded) tally.add(topic, reason, filtered);
+      row.hidden = filtered || Boolean(reason && !revealed);
+      markStoryRow(row, row.hidden ? null : reason);
+      if (row.hidden || excluded) continue;
       shown += 1;
-      warning.hidden = !current || checkbox.checked || !(rule.after?.some(id => !completedTraining.has(id))
+      warning.hidden = !checkpoint || Boolean(reason) || checkbox.checked || !(rule.after?.some(id => !completedTraining.has(id))
         || rule.quests?.some(id => !completedQuests.has(id)));
-      continuation.hidden = !(current && rule.continuation && current.order >= rule.continuation.from);
+      continuation.hidden = !(checkpoint && rule.continuation && checkpoint.order >= rule.continuation.from);
       if (!continuation.hidden) continuation.textContent = rule.continuation.note;
     }
     count.textContent = `(${shown})`;
@@ -206,6 +202,7 @@ function filterTraining() {
   }
   const windowLabel = checkpoint ? storyObjective.selectedOptions[0].textContent : 'All story windows';
   trainingResults.textContent = `${windowLabel} · ${total} ${total === 1 ? 'activity' : 'activities'}`;
+  storyNotices.report('training', tally);
 }
 
 function showProgress(saves = true) {
@@ -221,8 +218,6 @@ function loadProgress() {
     for (const { checkbox, progressKey } of [...entries, ...trainingChecks]) {
       checkbox.checked = storage.getItem(progressKey) === '1';
     }
-    const trainingFilters = JSON.parse(storage.getItem(trainingFiltersKey));
-    trainingUseStory.checked = trainingFilters?.useStory !== false;
     showProgress();
   } catch {
     storyObjective.value = viewState.filters.objective ?? '';
@@ -253,17 +248,29 @@ function filterQuests({ linkedEntry } = {}) {
   writeGuideFilterURL();
   const filtering = Boolean(checkpoint) || hideCompleted.checked || missableOnly.checked;
   const retainChapterOverviews = Boolean(checkpoint);
+  const unfinishedOnly = hideCompleted.checked || missableOnly.checked;
+  const tally = createStoryTally();
   let count = 0;
   for (const entry of entries) {
-    const { quest, windowNote, index, checkbox } = entry;
+    const { quest, topic, windowNote, index, checkbox, missable } = entry;
     const { text: questNote, prerequisiteWarning } = mapState.notes[entry.id] ?? {};
     const matches = mapState.eligible.has(entry.id);
-    const linked = entry === linkedEntry && !matches;
-    quest.hidden = !matches && !linked;
+    // Show reveals only what the objective hides; Hide completed and Missables only still apply.
+    const filtered = !matches && ((unfinishedOnly && checkbox.checked) || (missableOnly.checked && !missable));
+    const reason = matches || filtered ? null : questStoryHiddenReason(storyData, entry.id, checkpoint);
+    const revealed = Boolean(reason) && storyNotices.isRevealed(topic);
+    const linked = entry === linkedEntry && !matches && !revealed;
+    if (!substoriesExcluded) tally.add(topic, reason, filtered);
+    quest.hidden = !matches && !linked && !revealed;
+    quest.toggleAttribute('data-story-revealed', revealed);
     index.row.hidden = quest.hidden;
+    index.row.toggleAttribute('data-story-revealed', revealed);
     index.row.toggleAttribute('data-chapter-index-complete', checkbox.checked);
     index.status.textContent = checkbox.checked ? 'Complete' : 'Incomplete';
-    const note = [linked && 'Opened from a link. This quest is outside your current results.', questNote].filter(Boolean).join(' ');
+    index.reason.hidden = !revealed;
+    if (revealed && index.reason.textContent !== reason.text) index.reason.textContent = reason.text;
+    const note = [linked && 'Opened from a link. This quest is outside your current results.',
+      revealed && `${reason.text}.`, questNote].filter(Boolean).join(' ');
     windowNote.hidden = !note;
     windowNote.classList.toggle('quest-prerequisite-warning', Boolean(prerequisiteWarning));
     if (note) windowNote.textContent = note;
@@ -278,8 +285,8 @@ function filterQuests({ linkedEntry } = {}) {
     chapter.hidden = empty && !retainChapterOverviews;
     chapterOverview.hidden = filtering && !retainChapterOverviews;
   }
+  storyNotices.report('quests', tally);
   status.hidden = !filtering || substoriesExcluded;
-  storyHelp.hidden = !checkpoint;
   const results = count === 0 ? 'No matching quests' : `${count} matching ${count === 1 ? 'quest' : 'quests'}`;
   status.textContent = checkpoint && !checkpoint.clock ? 'No substories during this story segment' : results;
   filterTraining();
@@ -328,11 +335,6 @@ hideCompleted.addEventListener('change', () => {
   flushGuideFilterURL();
 });
 missableOnly.addEventListener('change', () => { filterQuests(); flushGuideFilterURL(); });
-trainingObjective.replaceChildren(...[...storyObjective.children].map(option => option.cloneNode(true)));
-trainingObjective.addEventListener('change', () => {
-  storyObjective.value = trainingObjective.value;
-  storyObjective.dispatchEvent(new Event('change'));
-});
 storyObjective.addEventListener('change', () => {
   window.kenzanStoryFollow.pause();
   try {
@@ -430,20 +432,12 @@ for (const { checkbox, progressKey } of trainingChecks) {
     filterTraining();
   });
 }
-trainingUseStory.addEventListener('change', () => {
-  try {
-    window.kenzanStorage.setItem(trainingFiltersKey, JSON.stringify({ useStory: trainingUseStory.checked }));
-  } catch {
-    // The filter still works for the current visit.
-  }
-  filterTraining();
-});
 document.addEventListener('kenzan:ability-progress', filterTraining, { signal: viewSignal });
 document.addEventListener('kenzan:ability-progress', filterRevelations, { signal: viewSignal });
 document.addEventListener('kenzan:collectible-progress', filterCollectibles, { signal: viewSignal });
 window.addEventListener('storage', event => {
   if (event.key === null || event.key === storyWindowKey || event.key.startsWith(questProgressPrefix)
-    || event.key === trainingFiltersKey || event.key.startsWith(trainingProgressKey)) loadProgress();
+    || event.key.startsWith(trainingProgressKey)) loadProgress();
   if (event.key === null || event.key.startsWith(guideCollectibleKey)) loadGuideCollectibles();
 }, { signal: viewSignal });
 window.addEventListener('pageshow', event => {

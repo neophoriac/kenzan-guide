@@ -4,11 +4,53 @@ import prep from './copy/library/ladder-prep.mjs';
 
 // Connected wins against the 31 ranked opponents, exported from the ranked tactics study
 // (research/kenzan60/shogi-learn-ranked-tests/phase-study); every opponent has a route for each side. This module owns the route data:
-// lesson identities, rows, sources, phase checkpoints and the Prepare for an opponent order.
+// lesson identities, rows, sources, phase checkpoints, the line each Study step opens and the Prepare for an opponent order.
 // Every route was replayed against the original Kenzan CPU. Text lives in copy/library/ladder-*.mjs.
 
+// The lesson line each Study step opens, where it isn't the lesson's main line. Each is the line the
+// recorded win follows, or the one closest to it: the Quick Ishida pushes that open the Third-File
+// Rook wins (O10 ex-5; ex-6 where White takes the pawn on 7d and the rook takes back), Tatsugoro's
+// and Daian's reply branches, and Kennosuke's bishop fork. Keyed opponent/route/phase.
+// Where a move count favours another row, the teaching move decides (reviewed 2026-12-05):
+// - O10 ex-6 for Nukesaku (CPU first) and Kyubei (Kiryu first): ex-5 matches one more opening move in
+//   order, but both wins play White taking on 7d and the rook taking back, which only ex-6 teaches.
+// - O2 main for Kantaro and Danji (CPU first), Keizo, Jinbei and Eisuke (Kiryu first): these games trade
+//   the rook pawn and take back on file 2, main's lesson. Kantaro's branch ties main on Kiryu's moves in
+//   order and in common, and leads only on its share of the shorter line. Danji's White does play the
+//   branch's 3c3d and 2b3c, but the trade comes later and the knight takes back (1g2e) where the rook
+//   safely could, as main shows.
+// - O11 main for Kyubei (CPU first): the game pushes 5f5e as main does; White never plays the branch's 5c5d.
+// - M11 main for Tatsugoro (Kiryu first) and Kyuhei (CPU first): White blocks with a pawn as in the
+//   branch, but the branch marks the lance taking that pawn as a lost lance, and both wins take it:
+//   Tatsugoro's because White's piece on 1c blocks its lance, Kyuhei's giving the lance for a tokin.
+//   Main's backed lance trade doesn't contradict either game.
+const quickIshida = ['ranked-03/main', 'ranked-03/cpu-first', 'ranked-06/main', 'ranked-08/cpu-first',
+  'ranked-11/main', 'ranked-12/cpu-first', 'ranked-16/main', 'ranked-22/cpu-first', 'ranked-26/cpu-first',
+  'ranked-27/main', 'ranked-27/cpu-first'];
+const studyRows = {
+  ...Object.fromEntries(quickIshida.map(route => [route + '/opening', 'ex-5'])),
+  'ranked-00/cpu-first/opening': 'ex-6',
+  'ranked-13/main/opening': 'ex-6',
+  'ranked-09/main/opening': 'main#r2-8c8d-f7lhu6',
+  'ranked-15/main/opening': 'main#r2-3c3d-1knppni',
+  'ranked-20/main/midgame': 'ex-1',
+};
+// Study steps that open another lesson than the exported one, keyed like studyRows (reviewed 2026-12-05):
+// - Houo (CPU first): O21 ex-2 in place of O2 main. White takes on 3e, the rook swings to 3h, takes back
+//   with check and returns to 3h, where it later backs the pawn drops on 3d. Katō's Sleeve Rook excerpt
+//   plays that trade, rook recapture and retreat in order (3f3e, 3h3e, 3e3h). O2 main trades on file 2,
+//   and O21's own main and right-silver lines take back with the silver.
+const studyLessons = {
+  'ranked-29/cpu-first/opening': { lesson: 'O21', rowId: 'ex-2' },
+};
+const withStudyLines = (opponentId, route) => route.phases.map(phase => {
+  const key = `${opponentId}/${route.row}/${phase.phase}`;
+  return { ...phase, rowId: studyRows[key] ?? 'main', ...studyLessons[key] };
+});
+
 // Each opponent's name and rank are player-facing copy (copy/library/ladder-prep.mjs).
-export const ladderOpponents = ladder.opponents.map(opponent => ({ ...opponent, name: prep[opponent.id].name, rank: prep[opponent.id].rank }));
+export const ladderOpponents = ladder.opponents.map(opponent => ({ ...opponent, name: prep[opponent.id].name, rank: prep[opponent.id].rank,
+  routes: opponent.routes.map(route => ({ ...route, phases: withStudyLines(opponent.id, route) })) }));
 const byOpponent = new Map(ladderOpponents.map(opponent => [opponent.id, opponent]));
 
 export const ladderLessonId = opponentId => 'R' + opponentId.slice(-2);
@@ -73,16 +115,20 @@ export function ladderPhases(route) {
   }));
 }
 
-// The Library lessons a route teaches, in study order, then the ones it also illustrates.
+// The Library lines a route's Study steps open, in study order, then the lessons it also illustrates.
 export function ladderStudies(opponentId) {
   const opponent = byOpponent.get(opponentId);
   const required = [];
   const also = [];
   for (const route of opponent.routes) {
-    for (const { lesson } of route.phases) if (!required.includes(lesson)) required.push(lesson);
+    for (const { lesson, rowId } of route.phases) {
+      if (!required.some(study => study.lesson === lesson && study.rowId === rowId)) required.push({ lesson, rowId });
+    }
   }
   for (const route of opponent.routes) {
-    for (const lesson of route.also) if (!required.includes(lesson) && !also.includes(lesson)) also.push(lesson);
+    for (const lesson of route.also) {
+      if (!required.some(study => study.lesson === lesson) && !also.includes(lesson)) also.push(lesson);
+    }
   }
   return { required, also };
 }

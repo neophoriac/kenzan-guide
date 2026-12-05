@@ -83,16 +83,8 @@ function renderTraining(revelations, escape, objectives, abilitySources) {
     <p>Use these checklists to track lessons, exams and inventions. First windows show the earliest story opportunity. Check the requirements for any levels, prior lessons, fees or materials you still need. Finished checkmarks are saved in this browser.</p>
     <p>For course unlocks, first-clear rewards and mastery ranks, see the <a href="#minigame-training-mastery">training minigames</a>.</p>
     <p>Finish the Gion dojo and inventor tasks you want before telling Itō you’re ready to leave in 12-3. The Rakugai blacksmith opens for crafting and refining in Chapter 5. See the <a href="#collectibles-collection-reward">crafting book checklist</a> and the separate <a href="#revelation-pictures">picture Revelations</a>.</p>
-    <fieldset class="quest-filters training-filters">
-      <legend class="sr-only">Filter training and inventions</legend>
-      <div class="story-picker">
-        <label for="training-story-objective">Current story objective</label>
-        <select id="training-story-objective" autocomplete="off" aria-describedby="training-story-help"></select>
-      </div>
-      <label><input type="checkbox" id="training-use-story" autocomplete="off" checked> Use current story objective</label>
-    </fieldset>
     <p id="training-results" class="quest-meta" role="status" aria-atomic="true"></p>
-    <p id="training-story-help" class="quest-meta">This is the same objective used by the substories and map. The filter checks the story window and time of day. Check the requirements for levels, materials and other conditions that aren’t tracked here.</p>
+    <p id="training-story-help" class="quest-meta">Lists follow the story objective at the top of the page, checking the story window and time of day. Check the requirements for levels, materials and other conditions that aren’t tracked here.</p>
     <nav class="training-index" aria-label="Training and inventions index">
       ${standaloneTraining.map(({ id, title }) => `<a href="#training-${escape(id)}" data-completion-section="${id === 'inventions' ? 'training-inventions' : 'training-and-upgrades'}">${escape(title)}</a>`).join('')}
     </nav>
@@ -121,7 +113,7 @@ function renderTrainingGroups(groups, revelations, escape, objectives, abilitySo
         <summary${minigame ? ` id="mastery-${id}"` : ''}>${escape(title)} <span data-training-count>(${entries.length})</span></summary>
         <div class="collectible-intro">
           <p>${escape(intro)}</p>
-          ${map ? `<p><a href="#quest-map" data-map-place="${escape(`${map.area}:${map.name}`)}">Show ${escape(map.name)} on map</a></p>` : ''}
+          ${map ? `<p><a href="#quest-map" class="guide-map-action" data-map-place="${escape(`${map.area}:${map.name}`)}">Show ${escape(map.name)} on map</a></p>` : ''}
           ${photo ? renderPhotoPreview(photo, photoCaption ?? title) : ''}
           ${photo && photoCaption ? `<p class="quest-meta">${escape(photoCaption)}</p>` : ''}
           ${links.length ? `<p>${links.map(link).join(' · ')}</p>` : ''}

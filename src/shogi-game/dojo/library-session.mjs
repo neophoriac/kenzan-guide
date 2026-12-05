@@ -22,6 +22,9 @@ export function createLibrarySession(lesson, { ShogiMatch, onComplete = () => {}
   let entryPly;
   let visitedPly;
   let excerptRow;
+  // Counts loaded attempts (a line, a reply switch, a restart). Reviewing or stepping through moves stays in
+  // the same attempt, though rewinding forks the record.
+  let attempt = 0;
 
   const moves = () => path?.moves ?? line.moves;
   const ply = () => record.moves.length - line.leadIn.length;
@@ -51,6 +54,7 @@ export function createLibrarySession(lesson, { ShogiMatch, onComplete = () => {}
 
   function load(target, targetPath, position, qualification, tacticRow) {
     settle();
+    attempt++;
     line = target;
     path = targetPath;
     credit = qualification;
@@ -271,6 +275,7 @@ export function createLibrarySession(lesson, { ShogiMatch, onComplete = () => {}
     get branch() { return branch; },
     get trial() { return trial; },
     get done() { return done(); },
+    get attempt() { return attempt; },
     get completionId() { return completionId(); },
     get feedback() {
       if (branch) return branch;

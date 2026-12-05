@@ -42,6 +42,11 @@
         refresh();
         return true;
       },
+      // The latest recognised checkpoint from a save read, or '' before one.
+      saved() { return latest?.window ?? ''; },
+      followSave() {
+        return Boolean(latest?.window) && this.enable(latest.window, latest.source);
+      },
       pause() {
         if (!state().enabled) return;
         storage.setItem(preferenceKey, '0');

@@ -245,7 +245,7 @@ export function mountLessonView(root, { onAction, signal, isGlossaryOpen = () =>
     stepAnnouncement, attackSummary, mastered, withoutHelpNote, hintHistory = [],
     hintDetails = [], feedbackIsHint = false,
     doneSeal, doneTitle, stepsLeft, chapterDone, suggestedOpponent, masteryLine, playChapterSeal,
-    masteryCount = 0, solved = false, placementIntro, legendScope: scope, legendOpen = false,
+    masteryCount = 0, solved = false, placementIntro, legendScope: scope,
     moves = [], historyPly = moves.length, historyDisabled = false }) {
     const focused = document.activeElement;
     const prior = pane.contains(focused) ? focused.dataset.dojoAction : undefined;
@@ -348,9 +348,10 @@ export function mountLessonView(root, { onAction, signal, isGlossaryOpen = () =>
     refreshList(leadingActions, hintAction ? railActions.slice(0, hintIndex) : railActions, makeRailAction, disabled);
     refreshList(trailingActions, hintAction ? railActions.slice(hintIndex + 1) : [], makeRailAction, disabled);
 
+    // "What the marks mean" starts closed in each lesson; the learner opens it when needed.
     if (legendScope !== scope) {
       legendScope = scope;
-      legend.open = legendOpen;
+      legend.open = false;
     }
     legend.hidden = false;
     legend.toggleAttribute('inert', disabled);

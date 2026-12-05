@@ -28,8 +28,8 @@ export function opponentRoutes(id) {
   return id.split('+').map(matchId => ({ mode: matchId.startsWith('challenge-') ? 'challenge' : 'practice', matchId }));
 }
 
-// Progress toward an opponent: lessons studied, routes rehearsed, and a win from the first move.
-export function ladderProgress(opponentId, { lessons, isPlayed, getRecord }) {
+// Progress toward an opponent: Study lines played, routes rehearsed, and a win from the first move.
+export function ladderProgress(opponentId, { lessons, getRecord }) {
   const opponent = ladderOpponent(opponentId);
   const lessonId = ladderLessonId(opponentId);
   const done = getRecord(lessonId).done;
@@ -37,9 +37,10 @@ export function ladderProgress(opponentId, { lessons, isPlayed, getRecord }) {
   const rows = opponent.routes.map(route => route.row);
   const rehearsed = rows.filter(row => done.includes(lessons[lessonId].lines[row].completionId));
   const beaten = ladderBeaten(opponentId, getRecord);
-  const studied = studies.filter(isPlayed);
+  const isStudied = ({ lesson, rowId }) => getRecord(lesson).done.includes(lessons[lesson].lines[rowId].completionId);
+  const studied = studies.filter(isStudied);
   return { lessonId, studies, studied, rows, rehearsed, beaten,
-    nextStudy: studies.find(id => !isPlayed(id)), nextRow: rows.find(row => !rehearsed.includes(row)) };
+    nextStudy: studies.find(study => !isStudied(study)), nextRow: rows.find(row => !rehearsed.includes(row)) };
 }
 
 // The plans that open the ranked routes, with how many opponents each one beats.
@@ -90,7 +91,8 @@ function renderChallengeGuide(id, { el, button, lessonRow, skillTitle, routeName
   return { title: info.name, blurb: copy.disclaimer, children: [study, renderStatements(el, info.statements), routes] };
 }
 
-// One route: its lessons with the bridges between them, the rehearsal, the key moments and the game.
+// One route: each Study step's line and the part of the win it prepares, joined by bridges,
+// then the rehearsal and the game.
 function renderRoute(opponent, route, context) {
   const { el, button, lessonRow, openLesson } = context;
   const copy = ui.opponent.ladder;
@@ -103,11 +105,21 @@ function renderRoute(opponent, route, context) {
   if (opponent.routes.length === 1) section.append(el('p', 'group-note', copy.oneSide[route.first]));
 
   const steps = el('ol', 'study-list');
-  route.phases.forEach((phase, index) => {
+  ladderPhases(route).forEach((phase, index) => {
     const item = el('li', 'study');
     if (index) item.append(el('p', 'bridge', prep.bridges[index - 1]));
-    item.append(el('span', 'phase', ui.ladder.phase[phase.phase]),
-      lessonRow(phase.lesson, { planId }, 'lesson:' + phase.lesson + ':' + route.row));
+    const phaseName = ui.ladder.phase[phase.phase];
+    const move = phase.startPly + 1;
+    // The win's own stretch for this step, opened at the board where it starts (an excerpt, no credit).
+    const key = 'moment:' + route.row + ':' + phase.phase;
+    const practice = button('library-moment', copy.inGame({ move }), key, () =>
+      openLesson(lessonId, { rowId: route.row, atPly: phase.startPly, mode: 'play', fromTactic: true, planId }, key));
+    practice.setAttribute('aria-label', copy.inGameLabel({ phase: phaseName, move }));
+    practice.setAttribute('aria-description', copy.inGameHelp);
+    const actions = el('div', 'study-actions');
+    actions.append(practice);
+    item.append(el('span', 'phase', phaseName),
+      lessonRow(phase.lesson, { rowId: phase.rowId, planId, line: true }, 'lesson:' + phase.lesson + ':' + route.row), actions);
     steps.append(item);
   });
   const rehearse = el('li', 'study');
@@ -115,16 +127,6 @@ function renderRoute(opponent, route, context) {
     el('span', 'phase', copy.rehearse), lessonRow(lessonId, { rowId: route.row, planId }, 'rehearse:' + route.row));
   steps.append(rehearse);
   section.append(steps);
-
-  const moments = el('div', 'group-actions');
-  moments.setAttribute('data-dojo-library-moments', '');
-  for (const phase of ladderPhases(route).slice(1)) {
-    const label = copy.moment({ phase: ui.ladder.phase[phase.phase], move: phase.startPly + 1 });
-    moments.append(button('library-moment', label, 'moment:' + route.row + ':' + phase.phase, () =>
-      openLesson(lessonId, { rowId: route.row, atPly: phase.startPly, mode: 'play', fromTactic: true, planId },
-        'moment:' + route.row + ':' + phase.phase)));
-  }
-  if (moments.children.length) section.append(el('p', 'group-note', copy.momentsNote), moments);
 
   const play = button('library-ladder-game', copy.play({ name: opponent.name, first: route.first }), 'game:' + route.row, () =>
     openLesson(lessonId, { rowId: route.row, game: true, planId }, 'game:' + route.row), 'opponent');
@@ -134,11 +136,11 @@ function renderRoute(opponent, route, context) {
 }
 
 function renderLadderGuide(id, context) {
-  const { el, button, lessons, isPlayed, getRecord, openMode, openLesson, select } = context;
+  const { el, button, lessons, getRecord, openMode, openLesson, select } = context;
   const copy = ui.opponent.ladder;
   const opponent = ladderOpponent(id);
   const prep = ladderPrepCopy(id);
-  const state = ladderProgress(id, { lessons, isPlayed, getRecord });
+  const state = ladderProgress(id, { lessons, getRecord });
 
   const summary = el('div', 'plan-summary');
   summary.append(el('span', 'plan-progress', copy.progress({
@@ -154,7 +156,7 @@ function renderLadderGuide(id, context) {
   if (state.nextStudy) {
     const label = state.studied.length ? copy.continueStudy : copy.startStudy;
     primary = button('library-continue-plan', label, 'ladder-continue:' + id, () =>
-      openLesson(state.nextStudy, { planId }, 'ladder-continue:' + id));
+      openLesson(state.nextStudy.lesson, { rowId: state.nextStudy.rowId, planId }, 'ladder-continue:' + id));
   } else if (state.nextRow) {
     primary = button('library-continue-plan', copy.continueRehearse, 'ladder-continue:' + id, () =>
       openLesson(state.lessonId, { rowId: state.nextRow, planId }, 'ladder-continue:' + id));

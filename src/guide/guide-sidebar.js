@@ -10,11 +10,16 @@ function mountGuideSidebar(layout, topics, signal, state, navigate) {
   let overlay = false;
   const groups = new Map([...sidebar.querySelectorAll('[data-guide-group]')].map(group => [group.dataset.guideGroup, {
     button: group.querySelector('.guide-group-heading'),
-    panel: group.querySelector('.guide-nav-topics'),
+    motion: createSidebarGroupMotion(group.querySelector('.guide-nav-topics')),
   }]));
   const topicLinks = [...sidebar.querySelectorAll('[data-topic-link], [data-guide-tool]')];
   const sectionLists = [...sidebar.querySelectorAll('[data-topic-sections]')];
-  let openGroup = state.group ?? topics.registry.groups[0].id;
+  // At most one group is open; null means the reader collapsed it.
+  let openGroup = state.group === undefined ? topics.registry.groups[0].id : state.group;
+  // The topic whose group was last opened automatically. A collapsed group
+  // stays closed until a different topic is shown, including across remounts.
+  let groupTopic = state.groupTopic;
+  let groupsShown = false;
   let sections = [];
   let currentSection;
   let navigating = false;
@@ -93,15 +98,25 @@ function mountGuideSidebar(layout, topics, signal, state, navigate) {
     trackSection();
   }
 
+  function showGroup(id, animate) {
+    openGroup = id;
+    for (const [groupId, { button, motion }] of groups) {
+      button.setAttribute('aria-expanded', String(groupId === id));
+      motion.set(groupId === id, { animate });
+    }
+  }
+
   function reflect() {
     showOverlay(false);
     const { current } = topics;
-    const group = topics.registry.groups.find(group => group.topics.some(topic => topic.id === current));
-    if (group) openGroup = group.id;
-    for (const [id, { button, panel }] of groups) {
-      button.setAttribute('aria-expanded', String(id === openGroup));
-      panel.hidden = id !== openGroup;
+    if (current !== groupTopic) {
+      groupTopic = current;
+      const group = topics.registry.groups.find(group => group.topics.some(topic => topic.id === current));
+      if (group) openGroup = group.id;
     }
+    // The first reflection restores the sidebar without motion.
+    showGroup(openGroup, groupsShown);
+    groupsShown = true;
     for (const link of topicLinks) {
       if ((link.dataset.topicLink ?? link.dataset.guideTool) === current) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
@@ -125,8 +140,15 @@ function mountGuideSidebar(layout, topics, signal, state, navigate) {
   sidebar.addEventListener('click', event => {
     const group = event.target.closest('.guide-group-heading');
     if (group) {
-      const { topics: entries } = topics.registry.groups.find(entry => entry.id === group.closest('[data-guide-group]').dataset.guideGroup);
-      openGroup = group.closest('[data-guide-group]').dataset.guideGroup;
+      const id = group.closest('[data-guide-group]').dataset.guideGroup;
+      if (id === openGroup) {
+        showGroup(null, true);
+        return;
+      }
+      showGroup(id, true);
+      // Reopening the current page's group keeps the reader on that page.
+      const { topics: entries } = topics.registry.groups.find(entry => entry.id === id);
+      if (entries.some(topic => topic.id === topics.current)) return;
       const url = new URL(location.href);
       url.hash = '#' + entries[0].id;
       navigate(url);
@@ -150,6 +172,7 @@ function mountGuideSidebar(layout, topics, signal, state, navigate) {
   }, { signal });
   signal.addEventListener('abort', () => {
     state.group = openGroup;
+    state.groupTopic = groupTopic;
     pageSize.disconnect();
     if (frame !== undefined) cancelAnimationFrame(frame);
   }, { once: true });

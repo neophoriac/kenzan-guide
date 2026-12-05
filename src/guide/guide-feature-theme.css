@@ -1,6 +1,7 @@
 /* Preserve the terrain and status distinctions in the turtle sections. */
 :root[data-guide-theme='dark'] :is(
   .turtle-save-badge[data-ready='true'],
+  .shogi-beaten,
   .turtle-replacement-milestones :is([data-stage='available'], [data-stage='collected']) .turtle-milestone-step
 ) {
   background: #213329;

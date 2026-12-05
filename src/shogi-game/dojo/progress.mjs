@@ -15,7 +15,7 @@ const sortedRecord = record => Object.fromEntries(Object.keys(record).sort().map
 const ids = values => [...new Set(Array.isArray(values) ? values.filter(value => typeof value === 'string') : [])].sort();
 const time = value => Number.isFinite(value) ? value : null;
 
-// `openedRows` lists the rows opened on their own (ladder routes). It is stored only when non-empty,
+// `openedRows` lists the rows that were opened (ladder routes, Study lines). It is stored only when non-empty,
 // so records without it keep their original shape.
 export function libraryRecord(done, openedAt, openedRows) {
   const rows = ids(openedRows);

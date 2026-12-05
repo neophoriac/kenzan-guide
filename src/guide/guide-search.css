@@ -24,11 +24,64 @@
   cursor: pointer;
 }
 .guide-appearance svg { inline-size: 18px; block-size: 18px; }
+.guide-github {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 42px;
+  block-size: 42px;
+  border-radius: 10px;
+  background: var(--guide-nav-field);
+  color: var(--guide-nav-ink);
+  text-decoration: none;
+}
+.guide-github svg { inline-size: 18px; block-size: 18px; }
+.guide-github:is(:hover, :focus-visible) { text-decoration: none; }
+.guide-github:is(:focus-visible, :active) { color: var(--accent); }
+@media (hover: hover) and (pointer: fine) {
+  .guide-github:hover { color: var(--accent); }
+}
 .guide-appearance[aria-pressed='false'] .guide-appearance-sun,
 .guide-appearance[aria-pressed='true'] .guide-appearance-moon { display: none; }
 .guide-appearance:is(:focus-visible, :active) { color: var(--accent); }
 @media (hover: hover) and (pointer: fine) {
   .guide-appearance:hover { color: var(--accent); }
+}
+/* The story chip names the objective every guide list follows; its panel picks it. */
+.guide-story { position: relative; flex: none; }
+.guide-story-chip { display: flex; align-items: center; gap: .45rem; block-size: 42px; padding: 0 .6rem 0 .85rem; border: 0; border-radius: 10px; background: var(--guide-nav-field); color: var(--guide-nav-ink); font: inherit; font-size: .9rem; white-space: nowrap; cursor: pointer; }
+.guide-story-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.guide-story-key { color: var(--guide-nav-muted); }
+.guide-story-value { font-weight: 650; font-variant-numeric: tabular-nums; }
+.guide-story-follow { display: inline-flex; align-items: center; gap: .35rem; color: var(--guide-nav-accent); font-size: .85rem; font-weight: 600; }
+.guide-story-follow[hidden] { display: none; }
+.guide-story-dot { inline-size: 8px; block-size: 8px; border-radius: 50%; background: currentColor; }
+.guide-story-follow[data-state='waiting'] { color: var(--guide-nav-muted); }
+.guide-story-follow[data-state='waiting'] .guide-story-dot { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
+.guide-story-caret { flex: none; inline-size: 16px; block-size: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; color: var(--guide-nav-muted); transition: rotate .2s cubic-bezier(.16, 1, .3, 1); }
+.guide-story-chip[aria-expanded='true'] .guide-story-caret { rotate: 180deg; }
+@media (hover: hover) and (pointer: fine) {
+  .guide-story-chip:hover :is(.guide-story-value, .guide-story-caret) { color: var(--accent); }
+}
+.guide-story-panel { position: absolute; z-index: 31; inset-block-start: calc(100% + .45rem); inset-inline-start: 0; display: grid; gap: .55rem; inline-size: min(24rem, calc(100vw - 2rem)); padding: .9rem 1rem 1rem; border-radius: .75rem; background: var(--guide-overlay, var(--paper)); box-shadow: 0 .5rem 1.5rem var(--guide-shadow, rgb(37 40 32 / .2)); }
+.guide-story-panel[hidden] { display: none; }
+.guide-story-panel label { font-weight: 650; }
+.guide-story-panel select { inline-size: 100%; min-inline-size: 0; min-block-size: 42px; padding: 0 .5rem; border: 1px solid var(--guide-control-border, #827768); border-radius: 8px; background: var(--guide-nav-field); color: var(--ink); font: inherit; }
+.guide-story-panel select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.guide-story-panel p { margin: 0; color: var(--muted); font-size: .85rem; line-height: 1.45; }
+.guide-story-action { justify-self: start; min-block-size: 40px; padding: 0 1rem; border: 0; border-radius: .5rem; background: var(--primary-button-bg); color: var(--primary-button-text); font: inherit; font-weight: 650; cursor: pointer; }
+.guide-story-action[data-kind='stop'] { background: var(--guide-nav-field); color: var(--guide-nav-ink); }
+@media (pointer: coarse) {
+  .guide-story-action { min-block-size: 44px; }
+}
+.guide-story-action:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .guide-story-action[data-kind='follow']:hover { background: var(--primary-button-hover); }
+  .guide-story-action[data-kind='stop']:hover { color: var(--accent); }
+}
+@media screen {
+  :root[data-guide-theme='dark'] .guide-story-action[data-kind='follow'] { background: var(--ui-accent); color: var(--guide-on-accent); }
+  :root[data-guide-theme='dark'] .guide-story-action[data-kind='follow']:hover { background: var(--guide-action-hover); }
 }
 .guide-search { position: relative; inline-size: min(26rem, 60vw); min-inline-size: 0; margin: 0; }
 .guide-search-input { display: flex; align-items: center; gap: .5rem; min-block-size: 42px; padding: 0 .8rem; border-radius: 10px; background: var(--guide-nav-field); }
@@ -56,8 +109,18 @@
   :root[data-guide-theme='dark'] .guide-search-clear:hover { background: var(--guide-hover); }
 }
 
+/* Narrower bars keep the code and follow dot; the words stay for screen readers. */
+@media (max-width: 72rem) {
+  .guide-story-follow-text { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+
 @media (max-width: 48rem) {
   .guide-topbar { top: calc(var(--storage-notice-height, 0px) + 2.75rem); }
+  .guide-story { position: static; }
+  .guide-story-chip { gap: .35rem; padding-inline: .7rem .45rem; }
+  .guide-story-key, .guide-story-clock { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .guide-story-panel { inset-inline: var(--guide-page-gutter); inline-size: auto; }
+  .guide-story-panel select { font-size: 1rem; }
   .guide-search { flex: 1; }
   .guide-search-clear { inline-size: 2.25rem; block-size: 2.25rem; }
   .guide-search-results a { min-block-size: 2.75rem; }

@@ -41,12 +41,30 @@ export function mountCourseMoments(pane, { signal, onContinue, onCloseDone, onPa
     }
   }
 
-  function showDone() {
+  // The hanko and Mastered label lead Lesson complete when the lesson's last puzzle brought mastery.
+  const masteryStamp = create('div');
+  masteryStamp.setAttribute('data-dojo-done-mastery', '');
+  const doneHanko = create('span');
+  doneHanko.setAttribute('data-dojo-moment-hanko', '');
+  doneHanko.setAttribute('aria-hidden', 'true');
+  doneHanko.lang = 'ja';
+  const masteryLabel = create('span', ui.lesson.doneStamp);
+  masteryStamp.append(doneHanko, masteryLabel);
+  // Lesson complete is described by its visible outcome; the board moment skips the hidden ones.
+  const doneDescription = [masteryLabel,
+    ...['done-steps-left', 'chapter-done', 'tally', 'without-help', 'done-note'].map(hook => pane.querySelector(`[data-dojo-${hook}]`))];
+
+  function showDone(mastery) {
     for (const { control } of slots) if (control.parentElement !== done) done.append(control);
+    if (mastery) {
+      doneHanko.textContent = mastery.seal;
+      done.prepend(masteryStamp);
+    } else masteryStamp.remove();
+    done.toggleAttribute('data-dojo-mastered', Boolean(mastery));
     board.show('done', done, doneTitle, () => {
       hide();
       onCloseDone();
-    });
+    }, doneDescription);
   }
 
   function showMastery({ seal, skill, remaining = 0 }) {
@@ -64,28 +82,29 @@ export function mountCourseMoments(pane, { signal, onContinue, onCloseDone, onPa
       hide();
       onContinue();
     };
-    content.append(stamp, heading, create('p', ui.lesson.mastered({ skill })), pips);
-    if (remaining > 0) {
-      const more = create('p', ui.lesson.masteryMore({ count: remaining }));
+    const body = create('p', ui.lesson.mastered({ skill }));
+    content.append(stamp, heading, body, pips);
+    const more = remaining > 0 && create('p', ui.lesson.masteryMore({ count: remaining }));
+    if (more) {
       more.setAttribute('data-dojo-moment-more', '');
       content.append(more);
     }
     content.append(action(ui.lesson.continue, 'next', next, true));
-    board.show('mastery', content, heading, next);
+    board.show('mastery', content, heading, next, [body, more]);
   }
 
-  function showRankUp({ cleared, chapter, nextChapter }) {
+  function showRankUp({ cleared, chapter, nextChapter }, mastery) {
     const copy = ui.lesson.rankUp;
     const content = card();
     const heading = create('h5', copy.heading({ rank: ui.path.rank.name({ cleared }) }));
-    content.append(heading, create('p', (cleared === 12 ? copy.top : copy.body)({ chapter })),
-      renderRankPlate(document, cleared));
+    const body = create('p', (cleared === 12 ? copy.top : copy.body)({ chapter }));
+    content.append(heading, body, renderRankPlate(document, cleared));
     // Moving on is the main path forward; The Path stays as the secondary way out.
     if (nextChapter) {
       content.append(action(copy.nextChapter({ chapter: nextChapter.title }), 'next', () => onNextChapter(nextChapter.id), true));
     }
     content.append(action(copy.back, 'path', onPath, !nextChapter));
-    board.show('rank', content, heading, showDone);
+    board.show('rank', content, heading, () => showDone(mastery), [body]);
   }
 
   return { showDone, showMastery, showRankUp, hide, focusPrimary: board.focusPrimary,

@@ -1,5 +1,6 @@
 import { canFocus } from './focus.mjs';
 import { isShogiGamePage } from './lesson-layout.mjs';
+import { closeShogiPhoneCardWithin } from '../phone-card.mjs';
 
 export function mountBoardMoment(pane, signal) {
   if (!isShogiGamePage(pane)) return;
@@ -11,8 +12,11 @@ export function mountBoardMoment(pane, signal) {
   layer.setAttribute('role', 'dialog');
   layer.setAttribute('aria-modal', 'true');
   layer.setAttribute('aria-labelledby', headingId);
+  // A click on the scrim or the card's text keeps focus in the dialog, so Escape still reaches it.
+  layer.tabIndex = -1;
   layer.hidden = true;
   pane.querySelector('.shogi-board-bezel').append(layer);
+  const describedBy = new Set();
   let dismiss;
   let activeHeading;
 
@@ -37,12 +41,38 @@ export function mountBoardMoment(pane, signal) {
     activeHeading.removeAttribute('tabindex');
     activeHeading = undefined;
     dismiss = undefined;
+    undescribe();
     for (const element of blocked) element.inert = false;
     blocked.clear();
   }
 
-  function show(kind, content, heading, onDismiss) {
-    if (!layer.hidden && layer.firstElementChild === content) return;
+  function undescribe() {
+    layer.removeAttribute('aria-describedby');
+    for (const element of describedBy) element.removeAttribute('id');
+    describedBy.clear();
+  }
+
+  // The page's live regions sit in the inert rail while a moment shows, so the dialog itself is described by
+  // its visible outcome text and a screen reader reads it as focus enters. An open card shown again with
+  // updated text is described afresh.
+  function describe(elements) {
+    undescribe();
+    const shown = element => element && layer.contains(element) && !element.closest('[hidden]') && element.textContent.trim();
+    const ids = elements.filter(shown).map((element, index) => {
+      if (!element.id) {
+        element.id = `${headingId}-text-${index + 1}`;
+        describedBy.add(element);
+      }
+      return element.id;
+    });
+    if (ids.length) layer.setAttribute('aria-describedby', ids.join(' '));
+  }
+
+  function show(kind, content, heading, onDismiss, description = []) {
+    if (!layer.hidden && layer.firstElementChild === content) {
+      describe(description);
+      return;
+    }
     hide();
     activeHeading = heading;
     heading.id = headingId;
@@ -50,7 +80,10 @@ export function mountBoardMoment(pane, signal) {
     layer.dataset.dojoBoardMoment = kind;
     layer.replaceChildren(content);
     dismiss = onDismiss;
+    // On a phone a moment can open from the expanded controls; they collapse first so the moment can take focus.
+    closeShogiPhoneCardWithin(game);
     layer.hidden = false;
+    describe(description);
     for (let node = layer; node !== game; node = node.parentElement) {
       for (const sibling of node.parentElement.children) {
         if (sibling === node || sibling.inert || sibling.hasAttribute('aria-live') || sibling.getAttribute('role') === 'status') continue;
@@ -74,6 +107,10 @@ export function mountBoardMoment(pane, signal) {
     if (edge && event.target !== edge && controls.includes(event.target)) return;
     event.preventDefault();
     (event.shiftKey ? controls.at(-1) : controls[0])?.focus();
+  }, { signal });
+  // A click on the inert page beside the moment lands on an ancestor; focus stays in the dialog so Escape still works.
+  game.addEventListener('mousedown', event => {
+    if (!layer.hidden && !layer.contains(event.target)) event.preventDefault();
   }, { signal });
   signal.addEventListener('abort', hide, { once: true });
   return { show, hide, focusPrimary, get active() { return !layer.hidden; } };

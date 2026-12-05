@@ -57,6 +57,8 @@ export function mountLibraryLesson(root, {
   let promotion;
   let timelineCache;
   let choices = new Map();
+  const sessionIds = new WeakMap();
+  let sessions = 0;
 
   const view = mountLibraryLessonView(root, { tableTemplate, signal, onAction, dojoUi: shared.dojoUi });
   const { pane } = view;
@@ -156,11 +158,10 @@ export function mountLibraryLesson(root, {
     }
   }
 
-  // Ladder routes remember which row was opened, however it was reached, so each route card can say Started.
+  // Every opening remembers its row, however it was reached, so a route card or an opponent's Study step
+  // says Started only for the line that was opened.
   function recordOpened() {
-    const { id } = session.lesson;
-    const { rowId } = session.line;
-    progress.openLibraryLesson(id, ladderRoute(id, rowId) ? rowId : undefined);
+    progress.openLibraryLesson(session.lesson.id, session.line.rowId);
   }
 
   function openLesson(id, options = {}) {
@@ -337,7 +338,9 @@ export function mountLibraryLesson(root, {
     const plan = opponent ? action('return-plan', ui.done.returnToOpponent(opponent.name))
       : state.optional && state.planId ? action('return-plan', ui.done.returnToPlan)
       : next && action('next-plan', ui.done.nextInPlan(libraryCopy[next].title), { value: next });
-    const actions = [lineAction, again, excerpt?.action, plan].filter(Boolean);
+    // Line finished covers the board; reviewing the moves is the way back to it.
+    const review = action('review-moves', ui.tools.reviewMoves);
+    const actions = [lineAction, again, excerpt?.action, plan, review].filter(Boolean);
     const primary = otherReplies[0] ?? lineAction ?? excerpt?.action ?? plan ?? again;
     for (const item of [...otherReplies, ...actions]) item.primary = item === primary;
     const replies = otherReplies.length ? { label: ui.done.otherReplies, actions: otherReplies } : undefined;
@@ -348,7 +351,15 @@ export function mountLibraryLesson(root, {
       return action('related-lesson', libraryCopy[id].title,
         { value: id, description: typeof caption === 'function' ? caption(common) : caption });
     }) }] : [];
-    return { finish: libraryFinish(copy, line, session.path), note: excerpt?.note, replies, actions, groups, mode };
+    return { finish: libraryFinish(copy, line, session.path), note: excerpt?.note, replies, actions, groups, mode,
+      attempt: attemptKey() };
+  }
+
+  // Each finished attempt (a fresh line, a reply switch, a restart) presents Line finished once; reviewing its
+  // moves stays in the same attempt. The view keys its card on this session-and-attempt key.
+  function attemptKey() {
+    if (!sessionIds.has(session)) sessionIds.set(session, ++sessions);
+    return `${sessionIds.get(session)}:${session.attempt}`;
   }
 
   function render() {
@@ -402,7 +413,9 @@ export function mountLibraryLesson(root, {
       lesson, line, mode, busy: Boolean(work), positionPly: displayedPly, watchPosition: displayedPly, watchTotal: session.moves.length,
       watchPreviousDisabled: Boolean(work || trial || branch || !ply), watchNextDisabled: Boolean(work || trial || branch || done),
       feedbackHeading: heading, feedback: say, hintHistory: hints, step, announcement,
-      actions: actionContext(), timeline: timeline(displayedPly), done: finish, courseBasics, trial: Boolean(trial),
+      // Line finished waits while the Glossary is open; closing it renders the card (see glossary.onClose below).
+      actions: actionContext(), timeline: timeline(displayedPly), done: finish, finishHeld: glossary.isGlossaryOpen(),
+      courseBasics, trial: Boolean(trial),
       completedLines: progress.getLibrary(lesson.id).done,
       canTry: !work && !trial && !branch && record.legal.length > 0, attacks, attackSummary: boardModel.attackSummary,
       notes: noteList, proof: Boolean(!branch && !trial && line.proofs?.[ply]), startMove: line.firstMove + session.entryPly,
@@ -560,6 +573,7 @@ export function mountLibraryLesson(root, {
       // The finished line's card stays until White's other reply lands.
       holdStep(request);
       session.open(undefined, { mode: session.mode, reply: replyChoice });
+      recordOpened();
       const played = session.mode === 'watch' ? session.step(1) : session.reply();
       replay = undefined;
       if (played && motion) {
@@ -589,6 +603,7 @@ export function mountLibraryLesson(root, {
     if (id === 'next-plan') { onLesson(value, { planId: state.planId }); return; }
     if (id === 'related-lesson') { onLesson(value); return; }
     if (id === 'open-course') { openCourse(value, { phase: 'idea' }); return; }
+    if (id === 'review-moves') { view.reviewMoves(); return; }
     if (id === 'jump') {
       closeShogiPhoneCard(control);
       void jump(Number(value));
@@ -655,6 +670,10 @@ export function mountLibraryLesson(root, {
       event.preventDefault();
       onAction(key === 'a' ? 'attacks' : 'hint');
     }
+  }, { signal });
+  // A line that finished while the Glossary was open shows Line finished once the Glossary has closed.
+  glossary.onClose(() => {
+    if (active() && !work && session.done) render();
   }, { signal });
   signal.addEventListener('abort', () => setOpen(false), { once: true });
   return { setOpen, openLesson, refresh: render, focusFallback: view.focusFallback, focusEntry: view.focusEntry };

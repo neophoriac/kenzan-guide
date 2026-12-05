@@ -118,6 +118,8 @@ export default /* @__PURE__ */ (() => ({
       new: 'Not opened yet.',
     },
     label: ({ title, type, outcome, lines, status }) => `${title}. ${type}, ${outcome}. ${lines}. ${status}.`,
+    // A row that opens one named line of the lesson, such as a Study step.
+    withLine: ({ title, line }) => `${title}, ${line}`,
   },
 
   // ── A lesson (§4.1) ────────────────────────────────────────────────────
@@ -268,8 +270,8 @@ export default /* @__PURE__ */ (() => ({
   // ── Finishing a line (§4.4) ─────────────────────────────────────────────
   done: {
     heading: 'Line finished',
-    // A line opened from a tactic link: Watch from that move, which earns no credit (§4.5).
-    excerptNote: 'You opened this from a tactic, so it doesn’t count toward the lesson’s progress.',
+    // A line opened at a chosen move (a tactic link or an opponent's Practice, even at move 1): it earns no credit (§4.5).
+    excerptNote: 'Lines opened at a chosen move don’t count toward the lesson’s progress.',
     startFull: 'Start full lesson',
     otherReplies: 'Other replies to try',
     reply: (label) => label,
@@ -639,8 +641,10 @@ export default /* @__PURE__ */ (() => ({
       },
       rehearse: 'Rehearse',
       rehearseNote: ({ name }) => `Then play the whole recorded win against ${name}, from the first move to the finish.`,
-      momentsNote: 'Practice one part of the win from the board where it starts.',
-      moment: ({ phase, move }) => `${phase}, from move ${move}`,
+      inGame: ({ move }) => `Practice the win from move ${move}`,
+      // The accessible name is the phase plus the exact visible text, so voice control can use the words on screen.
+      inGameLabel: ({ phase, move }) => `${phase}: Practice the win from move ${move}`,
+      inGameHelp: 'Opens the recorded win at the board where this part starts and plays on to its finish. Practice earns no completion credit; Rehearse plays the whole win from the first move.',
       play: ({ name, first }) => `Play ${name}, ${first === 'w' ? 'CPU moves first' : 'you move first'}`,
       playHelp: 'A game from the first move against the original CPU with this opponent’s settings. Winning it against the original CPU marks the opponent as beaten.',
       freePlay: ({ name }) => `Play ${name} in Free play`,

@@ -176,6 +176,8 @@ const authoredSources = [
   { title: "Koichi, Yagura’s basic 32 moves", url: "https://www.koichi.jp/shogi/yagura/basis.php" },
   { title: "GameNotes, Central Rook switching to Sleeve Rook", url: "https://gamenotes.jp/shogi/nakabisha/sente?lesson=sente-anaguma" },
   { title: "GameNotes, the rapid right silver against Gokigen", url: "https://gamenotes.jp/shogi/nakabisha/counter?lesson=chosoku-exchange" },
+  // Quick Ishida (O10 ex-5, ex-6): the fast Third-File Rook push the ranked ladder's Third-File Rook wins open with.
+  { title: "Wikipedia, Quick Ishida", url: "https://en.wikipedia.org/wiki/Quick_Ishida" },
 ];
 // The ranked ladder routes follow the authored sources, one per route (library-ladder.mjs).
 export const librarySources = [...authoredSources, ...ladderSources()];
@@ -374,9 +376,12 @@ export const libraryManifest = {
       ["ex-2","analysis","cutoff","source-position",0,[157],[2,16,"1xj2vf3"]],
       ["ex-3","analysis","cutoff","source-position",0,[158],[3,10,"xyuqj"]],
       ["ex-4","analysis","cutoff","source-position",0,[158],[4,12,"1k4u8b8"]],
+      ["ex-5","analysis","cutoff","startpos",0,[166],[5,7,"4dw17c"]],
+      ["ex-6","analysis","cutoff","startpos",0,[166],[6,15,"1ttnlui"]],
     ],
-    anchors: {"main":[2,4,6,8,10,12,14,16,18],"main#r10-7c7d-7lbvqp":[12,14,16,18,20,22],"ex-1":[2,4,6,8,10,12,14],"ex-2":[2,4,6,8,10,12,14,16],"ex-3":[2,4,6,8,10],"ex-4":[2,4,6,8,10,12]},
+    anchors: {"main":[2,4,6,8,10,12,14,16,18],"main#r10-7c7d-7lbvqp":[12,14,16,18,20,22],"ex-1":[2,4,6,8,10,12,14],"ex-2":[2,4,6,8,10,12,14,16],"ex-3":[2,4,6,8,10],"ex-4":[2,4,6,8,10,12],"ex-5":[2,4,6],"ex-6":[2,4,6,8,10,12,14]},
     forks: {"main@p10":[["5a4b"],["7c7d","main#r10-7c7d-7lbvqp"]]},
+    alsoWorks: [["ex-6",11,"8h2b","8h2b+","1np3h63"]],
   },
   O11: { topic: 'openings',
     rows: [

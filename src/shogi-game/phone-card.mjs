@@ -5,6 +5,7 @@ import { phoneCardStop } from './phone-card-stops.mjs';
 import { observeShogiProgress } from './progress-line.mjs';
 
 const closeRequest = 'kenzan:close-shogi-phone-card';
+const openRequest = 'kenzan:open-shogi-phone-card';
 export const shogiPhoneCardActivation = 'kenzan:activate-shogi-phone-card-control';
 const interactive = 'button, a, input, select, textarea, summary, label, [contenteditable="true"]';
 const focusable = 'button, a[href], input, select, textarea, summary, [tabindex]';
@@ -69,6 +70,18 @@ export function closeShogiPhoneCard(control) {
   if (!card) return false;
   const { Event } = card.ownerDocument.defaultView;
   return !card.dispatchEvent(new Event(closeRequest, { cancelable: true }));
+}
+
+// Collapses an expanded phone card inside a container, so a modal opened beside it can take focus.
+export function closeShogiPhoneCardWithin(container) {
+  return closeShogiPhoneCard(container?.querySelector('[data-shogi-phone-card][data-state="expanded"]'));
+}
+
+// Asks the phone card that holds a control among its controls to expand and focus it.
+export function openShogiPhoneCard(control) {
+  if (!control?.closest('[data-shogi-phone-card]')) return false;
+  const { Event } = control.ownerDocument.defaultView;
+  return !control.dispatchEvent(new Event(openRequest, { bubbles: true, cancelable: true }));
 }
 
 function phoneNode(document, tag, role) {
@@ -416,6 +429,19 @@ export function mountShogiPhoneCard(root, {
   card.addEventListener(closeRequest, event => {
     if (close()) event.preventDefault();
   }, listen);
+  card.addEventListener(openRequest, event => {
+    if (openControls(event.target)) event.preventDefault();
+  }, listen);
+
+  function openControls(control) {
+    if (!panel.contains(control)) return false;
+    if (state !== 'expanded') display('expanded', { restoreFocus: false });
+    control.focus({ preventScroll: true });
+    // Scroll the card's own controls, not the page, so the control sits in the upper third.
+    const top = control.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop;
+    body.scrollTop = Math.max(0, top - body.clientHeight / 3);
+    return true;
+  }
   slot.addEventListener('pointerdown', () => { if (!drag) suppressClickUntil = 0; }, { ...listen, capture: true });
   workspace.addEventListener('pointerdown', event => {
     if (state === 'reading' && !card.contains(event.target)) close({ animate: false, restoreFocus: false });
@@ -616,9 +642,7 @@ export function mountShogiPhoneCard(root, {
   const controller = {
     close, destroy,
     openControls(control) {
-      if (!panel.contains(control) || state === 'expanded') return;
-      display('expanded', { restoreFocus: false });
-      control.focus({ preventScroll: true });
+      if (state !== 'expanded') openControls(control);
     },
     setTasks(next = []) {
       if (tasks === next) return;

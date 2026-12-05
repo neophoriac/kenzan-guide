@@ -5,33 +5,41 @@ export function mountDojoGlossary(root, { signal }) {
   const trigger = root.querySelector('[data-shogi-glossary-open]');
   const dialog = root.querySelector('[data-dojo-glossary-dialog]');
   const closeButton = dialog.querySelector('[data-dojo-glossary-close]');
+  const closeSubscriptions = new Set();
+  let shown = false;
   let opener;
   let restore = true;
   let backdropPress = false;
 
+  // The public controls stop working once this mount's signal aborts; a later mount owns the dialog then.
   function openGlossary(source = trigger) {
-    if (dialog.open) return false;
+    if (signal.aborted || dialog.open) return false;
     backdropPress = false;
     opener = source;
     restore = true;
+    shown = true;
     dialog.showModal();
     focusLessonControl(closeButton);
     return true;
   }
 
   function closeGlossary({ restoreFocus = true } = {}) {
-    if (!dialog.open) return false;
+    if (signal.aborted || !shown || !dialog.open) return false;
     restore = restoreFocus;
     dialog.close();
     return true;
   }
 
+  // Each opening is closed once: a close queued by an earlier mount of the same dialog is ignored here.
   dialog.addEventListener('close', () => {
-    if (dialog.open) return;
+    if (dialog.open || !shown) return;
+    shown = false;
     const previous = opener;
     opener = undefined;
-    if (!restore) return;
-    if (canFocus(previous)) focusLessonControl(previous);
+    if (restore && canFocus(previous)) focusLessonControl(previous);
+    for (const subscription of [...closeSubscriptions]) {
+      if (closeSubscriptions.has(subscription)) subscription.listener();
+    }
   }, { signal });
   trigger.addEventListener('click', () => openGlossary(), { signal });
   root.addEventListener?.('click', event => {
@@ -50,6 +58,26 @@ export function mountDojoGlossary(root, { signal }) {
     backdropPress = false;
   }, { signal });
 
-  signal.addEventListener('abort', () => closeGlossary({ restoreFocus: false }), { once: true });
-  return { openGlossary, closeGlossary, isGlossaryOpen: () => dialog.open };
+  // A mode runs work it held while the Glossary covered it once the dialog closes, after focus returns to the
+  // opener. The listener is removed when the caller's signal aborts.
+  function onClose(listener, { signal: until } = {}) {
+    if (signal.aborted || until?.aborted) return () => {};
+    const remove = () => {
+      closeSubscriptions.delete(subscription);
+      until?.removeEventListener('abort', remove);
+    };
+    const subscription = { listener, remove };
+    closeSubscriptions.add(subscription);
+    until?.addEventListener('abort', remove, { once: true });
+    return remove;
+  }
+
+  // Teardown closes the dialog only if this mount opened it, without restoring focus, and drops every subscription.
+  signal.addEventListener('abort', () => {
+    for (const subscription of [...closeSubscriptions]) subscription.remove();
+    if (shown && dialog.open) dialog.close();
+    shown = false;
+    opener = undefined;
+  }, { once: true });
+  return { openGlossary, closeGlossary, isGlossaryOpen: () => dialog.open, onClose };
 }
