@@ -1,5 +1,5 @@
 {
-  "version": "0.3.3",
+  "version": "0.3.4",
   "scope": "readable-guide-source",
   "files": [
     {
@@ -269,8 +269,8 @@
     },
     {
       "file": "docs/research/shogi-native.md",
-      "bytes": 9620,
-      "sha256": "2a3a9d1c1de333ab6948b54c72e1c7cd1c1f819acef6a981013642e8fbbd15cb"
+      "bytes": 9741,
+      "sha256": "5441f640dfbb4b296cf620403b1c85159c0ae05a30802bca39e83ae75e4bca6e"
     },
     {
       "file": "docs/research/shogi-ranked-learn.md",
@@ -1149,8 +1149,8 @@
     },
     {
       "file": "src/shogi-game/dojo/explain.mjs",
-      "bytes": 3073,
-      "sha256": "56dd52068e1595c74f11bbe52446ba67e007e0fd4c0fa2b157ec830db95e2668"
+      "bytes": 3004,
+      "sha256": "672e4c934fc5837651d7728544fbaa158894b183fba367142a82c3e26d20dd27"
     },
     {
       "file": "src/shogi-game/dojo/focus.mjs",
@@ -1169,8 +1169,8 @@
     },
     {
       "file": "src/shogi-game/dojo/goals.mjs",
-      "bytes": 8146,
-      "sha256": "71602d75cbe287e517c7c3bce74a8d0326b51cb859a40a47ea50bb5c164fe6ae"
+      "bytes": 8145,
+      "sha256": "0f536a79a82739f8ab2d83e88765d413f6e36037afe3083d22d3ea0825165ff2"
     },
     {
       "file": "src/shogi-game/dojo/hint-history.mjs",
@@ -2150,7 +2150,7 @@
     {
       "file": "VERSION",
       "bytes": 6,
-      "sha256": "a0dc8325e2fbe558e09bf7d61260ca378151b0a3f875dd8b46ecd3693e34c10b"
+      "sha256": "027a61167f091a427fa7844dcac0c5141bafbcbdcadc7e04a93578147ab956f2"
     }
   ]
 }

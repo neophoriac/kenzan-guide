@@ -83,13 +83,13 @@ The current default build applies the reviewed trial-move, king-check,
 move-ordering, threat scan, exchange, and dispatch ports after generating this base.
 Game RAM and the instruction image keep their original byte order. Local trace
 comparisons checked the exact move, score, RNG, board, instruction count and
-1,003 slice records across twelve positions. The current build also matched
+1,003 slice records across twelve positions. An earlier build also matched
 834 retail trace rows against the mechanically compiled PowerPC reference in
 WebKit.
 
-The latest change updates only the directions a piece attacks after a trial
-move. It used 2.25% less search time by the paired median across those twelve
-positions. Three Windows WebKit cases measured reductions of 0.93–5.89%.
+The current build ports more of candidate scoring, exchange evaluation, and
+trial-move application to C++. On those twelve positions, handwritten C++
+handled 93.59% of the original guest instructions charged during search.
 
 The runtime package is an on-demand classic script containing gzip-packed
 WebAssembly and the p-code image. It works with the guide's disk-backed and
@@ -116,6 +116,7 @@ files are local research inputs.
 | WASM with sparse attack updates for arriving pieces | `153812b453b13aa57ac58263dfe5d08a5e3a64e671388bc88464ed77ae24d8cc` |
 | WASM with the Take Back continuation exports | `da421a7d84b56e4ad1093c839dab9b04721ea2dcbb8a58206ba884b447906020` |
 | WASM with the full Take Back checkpoint | `7317240b3a8986ea2c744fde0cbce6d3c2285a9d5bdc4a9cdad44b1df883288a` |
+| WASM with candidate scoring and trial-move apply ports | `fd880c8dff4ab60bcce4fe0d46fbeedb5a6820ae9d929cd995e547a31d77d45e` |
 
 ## Take Back
 
