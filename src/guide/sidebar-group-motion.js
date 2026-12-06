@@ -35,8 +35,10 @@ function createSidebarGroupMotion(panel) {
     panel.hidden = false;
     const to = open ? frame(1) : closed;
     panel.setAttribute('data-moving', '');
-    // Closing is quicker than opening; both use the guide's ease-out curve.
-    animation = panel.animate([from, to], { duration: open ? 240 : 180, easing: 'cubic-bezier(.16, 1, .3, 1)' });
+    // A list can be hundreds of pixels tall. An even ease keeps every frame's step small
+    // (the guide's sharp ease-out covered half the height in the first frame), and one
+    // duration lets a closing and an opening list move together.
+    animation = panel.animate([from, to], { duration: 240, easing: 'ease' });
     animation.onfinish = settle;
   }
 

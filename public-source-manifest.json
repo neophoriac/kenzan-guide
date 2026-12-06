@@ -1,5 +1,5 @@
 {
-  "version": "0.3.5",
+  "version": "0.3.6",
   "scope": "readable-guide-source",
   "files": [
     {
@@ -614,8 +614,8 @@
     },
     {
       "file": "src/guide/guide-sidebar.css",
-      "bytes": 13005,
-      "sha256": "0de1daea70bbff5969c293fd710081bc696c353a633258953d467478c13993e7"
+      "bytes": 12958,
+      "sha256": "5d44bfa0b75536e12432d7100c3f07c1e22b286c6dc9827eb7e57df0f8265ae9"
     },
     {
       "file": "src/guide/guide-sidebar.js",
@@ -714,8 +714,8 @@
     },
     {
       "file": "src/guide/sidebar-group-motion.js",
-      "bytes": 1831,
-      "sha256": "65ae3c6aa752e8f76fd7306ec996324f4cd9ed038f820ddf84f931818b0d92aa"
+      "bytes": 1962,
+      "sha256": "ab4ad687c26c5e408553d7471aa7ecc1d2701c26347fbabb1397f109d11676d1"
     },
     {
       "file": "src/guide/story-notices.js",
@@ -2155,7 +2155,7 @@
     {
       "file": "VERSION",
       "bytes": 6,
-      "sha256": "d5d1d767be9218f02ebda081a83a2b2fede85055e910e5a94a09329966486fcc"
+      "sha256": "6d7ff4be0be7debf12dc50067f10057f5d85815ef89e542bc291bc2c893cbbbb"
     }
   ]
 }
