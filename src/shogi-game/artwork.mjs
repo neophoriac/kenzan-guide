@@ -1,6 +1,7 @@
 import artworkSets from '../../data/shogi/artwork-sets.json' with { type: 'json' };
 import { updateBoardWebGpu } from './board-webgpu.mjs';
 import { updateBoardPieceShadows } from './board-piece-shadows.mjs';
+import { warmPieceArtwork } from './artwork-warmup.mjs';
 
 export const DEFAULT_ARTWORK = 'kenzan';
 export const shogiArtworkSets = artworkSets;
@@ -22,6 +23,18 @@ export function pieceArtworkUrl(form, side, settings, away = false) {
   const source = finish ?? set;
   const faces = (away ? source?.away?.[variant] : undefined) ?? source?.[variant];
   return faces?.[form] ?? `assets/shogi/${form}.webp`;
+}
+
+// Every face these settings can show: each form, for either side, facing either way.
+export function pieceArtworkUrls(settings) {
+  const forms = Object.keys(assets[settings.pieceArtwork ?? DEFAULT_ARTWORK]?.labeled ?? {});
+  const urls = new Set();
+  for (const form of forms) {
+    for (const side of ['b', 'w']) {
+      for (const away of [false, true]) urls.add(pieceArtworkUrl(form, side, settings, away));
+    }
+  }
+  return [...urls];
 }
 
 export function applyPieceArtwork(root, image) {
@@ -54,6 +67,7 @@ export function applyShogiArtwork(root, settings) {
   for (const image of root.querySelectorAll('img.shogi-piece[data-piece-art]')) {
     applyPieceArtwork(root, image);
   }
+  warmPieceArtwork(root.ownerDocument, pieceArtworkUrls(settings));
   updateBoardWebGpu(root, settings);
   updateBoardPieceShadows(root);
 }

@@ -1,5 +1,5 @@
 {
-  "version": "0.3.4",
+  "version": "0.3.5",
   "scope": "readable-guide-source",
   "files": [
     {
@@ -249,8 +249,8 @@
     },
     {
       "file": "docs/research/shogi-browser.md",
-      "bytes": 8220,
-      "sha256": "f17fcea6bd23f0b0e9a6754b168eba1498a7bf840d021a4ff306e765a62b6d49"
+      "bytes": 8223,
+      "sha256": "3677f11160e63f458b7fb6afce9d9bfbeecf34eff3c4d8013092587d11949991"
     },
     {
       "file": "docs/research/shogi-engines-in-the-guide.md",
@@ -619,8 +619,8 @@
     },
     {
       "file": "src/guide/guide-sidebar.js",
-      "bytes": 7657,
-      "sha256": "cfe70d160f612f61d5e10a49b7f3a37e8ad2858ae135d3cc8fa9dc1a2f429b07"
+      "bytes": 8368,
+      "sha256": "b129f81e889034eaf073126fc295058927f0ccc0bcde9fc866e367cdc0cbfd59"
     },
     {
       "file": "src/guide/guide-tables.css",
@@ -883,6 +883,11 @@
       "sha256": "758b792215f5b938a3c0c0d3111e1a48cfe35b496f5fcdb9bef880acc9a19a92"
     },
     {
+      "file": "src/shogi-game/artwork-warmup.mjs",
+      "bytes": 1209,
+      "sha256": "6f954bbe872efb9b01969e65eecc7a1a22b550dd287b4adbb50c7f308bbf4e3b"
+    },
+    {
       "file": "src/shogi-game/artwork-window-layout.mjs",
       "bytes": 2070,
       "sha256": "83579d420baa7b61f226881aad925f6af1e2f78575c3807321c3d672ac5d5649"
@@ -894,13 +899,13 @@
     },
     {
       "file": "src/shogi-game/artwork.mjs",
-      "bytes": 3252,
-      "sha256": "26a221fd964fb65e301c3d0522ae825273eab548150e0806373c5e2ebc8e0f44"
+      "bytes": 3823,
+      "sha256": "8d3931f8c27c1e85c1d5b0b3848744be47a7a591b7b4621dad13c32c76afce18"
     },
     {
       "file": "src/shogi-game/board-input.mjs",
-      "bytes": 8145,
-      "sha256": "e3c4da2209df61106c6cf83525efe6b342f573c29f9befbac50fcb922db8c410"
+      "bytes": 9264,
+      "sha256": "682cd58a6707ea8bb80f5ea4f5228f26a1cd684b9f86447b571ffe880bed51fa"
     },
     {
       "file": "src/shogi-game/board-layout.css",
@@ -1429,13 +1434,13 @@
     },
     {
       "file": "src/shogi-game/game.css",
-      "bytes": 29825,
-      "sha256": "96ee898a2e76fb711ba70a351adbe4bb8ce371d8595e3a80490176013302b0be"
+      "bytes": 29928,
+      "sha256": "020be20e7e10781b350a78d8ea2c7900238ae22783f0dae74957163d0b61363b"
     },
     {
       "file": "src/shogi-game/game.mjs",
-      "bytes": 53529,
-      "sha256": "c4aef239c374147810ad4c27b86c905a67624a680737ac207f3c1ad211a821d8"
+      "bytes": 54443,
+      "sha256": "d222205800b7b5cf010e21d2229eea80c9014ff1b77fee19627299a440d1243d"
     },
     {
       "file": "src/shogi-game/hand-webgpu.mjs",
@@ -1834,18 +1839,18 @@
     },
     {
       "file": "src/shogi-game/ranked-client.mjs",
-      "bytes": 764,
-      "sha256": "f230478c365c365b53108592c6780bd43e642bf20d3fb577fd71f7b86dbac118"
+      "bytes": 1796,
+      "sha256": "693566e511328e251fce2e7d72a3f31762be9301cf3e5a1ca6400ca9973c69d5"
     },
     {
       "file": "src/shogi-game/render-about.cjs",
-      "bytes": 4750,
-      "sha256": "fe58c6eabcc6a3c69861cfcceb0c813628c4524dd21ca986aea1165b2f6c34e8"
+      "bytes": 4971,
+      "sha256": "019ef2806afcb14fc4041e6415010c649f8fa3b7abe9458287a71cd569fed8d6"
     },
     {
       "file": "src/shogi-game/render.cjs",
-      "bytes": 20870,
-      "sha256": "83db1cb066dd985414955904eb32bccf43dab69a9c2e33200dcf255af2effdb3"
+      "bytes": 21126,
+      "sha256": "868b0a0318d8f7212fdee1f68d9613203d706f0d92deda5d7afa33f3bca32fdc"
     },
     {
       "file": "src/shogi-game/rules.mjs",
@@ -1879,8 +1884,8 @@
     },
     {
       "file": "src/shogi-game/take-back.mjs",
-      "bytes": 4703,
-      "sha256": "4226abcd6c38f28a11d1bbd16a145cad6265d6b877ed54539cd1ca4e19f92953"
+      "bytes": 4936,
+      "sha256": "33670d5c00b1cff3675dc63b77320aaeab204306ab9c702c24f0ec2eaab8ff89"
     },
     {
       "file": "src/shogi-game/task-card-choices.mjs",
@@ -2150,7 +2155,7 @@
     {
       "file": "VERSION",
       "bytes": 6,
-      "sha256": "027a61167f091a427fa7844dcac0c5141bafbcbdcadc7e04a93578147ab956f2"
+      "sha256": "d5d1d767be9218f02ebda081a83a2b2fede85055e910e5a94a09329966486fcc"
     }
   ]
 }

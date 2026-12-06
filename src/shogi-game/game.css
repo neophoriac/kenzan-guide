@@ -72,6 +72,7 @@
 .shogi-preference-panel legend { padding: 0; font-size: .875rem; font-weight: 700; }
 .shogi-preference-panel label { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-block-size: 2rem; }
 .shogi-preference-panel input { inline-size: 1rem; block-size: 1rem; margin: 0; accent-color: var(--accent); }
+.shogi-preference-note { display: block; color: var(--muted); font-size: .875rem; font-weight: 400; }
 .shogi-preference-panel .shogi-engine-preferences label { display: grid; gap: .2rem; margin-block-start: .3rem; font-size: .875rem; }
 [data-shogi-dojo-mode] .shogi-preference-panel .shogi-engine-preferences,
 [data-shogi-dojo-mode] .shogi-preference-panel label:not(:has(:is(

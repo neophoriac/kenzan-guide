@@ -7,11 +7,15 @@ function squareAtPoint(rect, x, y, squareAt) {
   return squareAt(rank * 9 + file);
 }
 
+// onDrop(origin, target, from) answers a drop on a legal square: true when the move is played,
+// false when it is refused (the piece returns), or a promise of either while the game checks the
+// move first. Until that promise settles, the piece stays where it was dropped.
 export function mountBoardInput({ surface, board, squareAt, getIntent, showTargets, onDrop, createActor, signal,
   dataAttribute = name => `data-${name}` }) {
   let press;
   let suppressClick = false;
   let returning;
+  let held;
 
   // On a touch screen the dragged piece rides above the finger, larger, so the
   // finger never hides it; a wide disc marks the square under the finger.
@@ -59,9 +63,17 @@ export function mountBoardInput({ surface, board, squareAt, getIntent, showTarge
     showTargets();
   }
 
+  function releaseHeld() {
+    if (!held) return;
+    held.button.classList.remove('shogi-drag-origin');
+    removeGhost(held);
+    held = undefined;
+  }
+
   function cancel() {
     if (press?.ghost) suppressClick = true;
     removeGhost(press);
+    releaseHeld();
     if (returning) {
       returning.motion.cancel();
       removeGhost(returning);
@@ -133,31 +145,49 @@ export function mountBoardInput({ surface, board, squareAt, getIntent, showTarge
     const target = squareAtPoint(current.boardRect, event.clientX, event.clientY, squareAt);
     const from = ghostBox(current);
     current.ghost.removeAttribute('data-shogi-lifted');
-    if (current.move.has(target) && onDrop(current.origin, target, from)) {
-      removeGhost(current);
-      return;
-    }
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      removeGhost(current);
-      return;
-    }
-    current.button.classList.add('shogi-drag-returning');
-    current.actor?.settleAt(current.rect, current.boardRect);
-    const translate = current.actor ? [
-      `${from.left - current.rect.left}px ${from.top - current.rect.top}px`, '0px 0px',
-    ] : [
-      `${from.left}px ${from.top}px`, `${current.rect.left}px ${current.rect.top}px`,
-    ];
-    const motion = current.ghost.animate({ translate }, { duration: 150, easing: 'ease-out', fill: 'forwards' });
-    current.actor?.follow(motion, current.boardRect, from, current.rect);
-    motion.finished.catch(() => {}).finally(() => {
-      removeGhost(current);
-      if (returning?.ghost !== current.ghost) return;
-      returning = undefined;
-      current.button.classList.remove('shogi-drag-returning');
-    });
-    returning = { ghost: current.ghost, actor: current.actor, button: current.button, motion };
+    const answer = current.move.has(target) && onDrop(current.origin, target, from);
+    if (answer === true) removeGhost(current);
+    else if (answer) hold(current, answer, from);
+    else sendBack(current, from);
   }, { signal });
+
+  // The game is checking the move. Keep the piece where it was dropped, over its faded origin.
+  // Playing the move re-renders the board, which cancels the hold in the same frame.
+  function hold(drag, answer, from) {
+    held = drag;
+    drag.button.classList.add('shogi-drag-origin');
+    const settle = played => {
+      if (held !== drag) return;
+      held = undefined;
+      drag.button.classList.remove('shogi-drag-origin');
+      if (played) removeGhost(drag);
+      else sendBack(drag, from);
+    };
+    Promise.resolve(answer).then(settle, () => settle(false));
+  }
+
+  function sendBack(drag, from) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      removeGhost(drag);
+      return;
+    }
+    drag.button.classList.add('shogi-drag-returning');
+    drag.actor?.settleAt(drag.rect, drag.boardRect);
+    const translate = drag.actor ? [
+      `${from.left - drag.rect.left}px ${from.top - drag.rect.top}px`, '0px 0px',
+    ] : [
+      `${from.left}px ${from.top}px`, `${drag.rect.left}px ${drag.rect.top}px`,
+    ];
+    const motion = drag.ghost.animate({ translate }, { duration: 150, easing: 'ease-out', fill: 'forwards' });
+    drag.actor?.follow(motion, drag.boardRect, from, drag.rect);
+    motion.finished.catch(() => {}).finally(() => {
+      removeGhost(drag);
+      if (returning?.ghost !== drag.ghost) return;
+      returning = undefined;
+      drag.button.classList.remove('shogi-drag-returning');
+    });
+    returning = { ghost: drag.ghost, actor: drag.actor, button: drag.button, motion };
+  }
 
   // A long press on a piece must not select text or open the context menu;
   // either would cancel the drag on a touch screen.
@@ -178,7 +208,7 @@ export function mountBoardInput({ surface, board, squareAt, getIntent, showTarge
     if (event.target === surface && event.pointerId === press?.id) cancel();
   }, { signal });
   window.addEventListener('blur', cancel, { signal });
-  window.addEventListener('scroll', () => { if (press?.ghost) cancel(); }, { capture: true, signal });
+  window.addEventListener('scroll', () => { if (press?.ghost || held) cancel(); }, { capture: true, signal });
   window.addEventListener('resize', cancel, { signal });
   signal.addEventListener('abort', cancel, { once: true });
   return { cancel };

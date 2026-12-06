@@ -26,7 +26,7 @@ import { mountHintAnalysis } from './hint-analysis-view.mjs';
 import { mountMoveHelpMenu } from './move-help-view.mjs';
 import { KENZAN_NAME } from './engine-names.mjs';
 import { packNativeStart } from './kenzan-engine.mjs';
-import { loadRankedEngine } from './ranked-client.mjs';
+import { loadRankedEngine, prefetchRankedEngine } from './ranked-client.mjs';
 import { mountSearchReport } from './search-report-view.mjs';
 import { isInCheck, legalMoves, parseUsi, pieceAt, START_SFEN, toSfen } from './rules.mjs';
 import { canOfferTakeBack, takeBackAllowance, takeBackStatus, TakeBackSession } from './take-back.mjs';
@@ -247,7 +247,7 @@ export function mountShogiBoard(root, { signal, state }) {
     const choose = buttons => buttons.filter(button => !button.hidden);
     // A named match keeps Take Back and its count in the card, disabled when it cannot apply.
     // Beside the suggestion button and its arrow it shows only its icon and dots; its name stays in the label.
-    const takeBackAction = (iconOnly = false) => takeBack
+    const takeBackAction = (iconOnly = false) => takeBackEnabled()
       ? [{ button: takeBackView.button, badge: takeBackView.dots, explainDisabled: true, iconOnly }] : [];
     if (!moveHelp.button.hidden) {
       // The card's title already names the suggested move, so its button can say less.
@@ -304,6 +304,7 @@ export function mountShogiBoard(root, { signal, state }) {
 
   const practice = () => state.mode === 'practice';
   const nativePractice = () => practice() && entry !== FREE;
+  const takeBackEnabled = () => Boolean(takeBack) && !settings.allowUndo;
   const enginePreference = (suggest = false) => suggest || !practice() ? settings.suggestionEngine : settings.freeEngine;
   const suggestionsEnabled = () => practice() ? !nativePractice() || settings.rankedHints : mirror;
   function canSuggest() {
@@ -375,6 +376,11 @@ export function mountShogiBoard(root, { signal, state }) {
       layout.setInstructionPlacement(settings.instructions);
       taskCardExtras.setInstructionPlacement(settings.instructions);
     }
+    if (name === 'allowUndo' && settings.allowUndo) {
+      takeBackView.dismiss();
+      takeBack?.declineLossOffer();
+      explainTakeBack = false;
+    }
     if ((name === 'freeEngine' || name === 'suggestionEngine') && !work) {
       engineName = undefined;
       searchProgress = undefined;
@@ -406,7 +412,7 @@ export function mountShogiBoard(root, { signal, state }) {
   }
 
   function takeBackState() {
-    if (!takeBack) return { available: false, reason: '' };
+    if (!takeBackEnabled()) return { available: false, reason: '' };
     return takeBackStatus({
       allowance: takeBack.allowance, remaining: takeBack.remaining,
       // An offered Take Back holds the CPU's win until Kiryu answers.
@@ -417,7 +423,7 @@ export function mountShogiBoard(root, { signal, state }) {
   }
 
   async function activateTakeBack() {
-    if (!takeBack || !open || takeBackView.asking) return;
+    if (!takeBackEnabled() || !open || takeBackView.asking) return;
     if (!takeBackState().available) {
       // Activating an unavailable Take Back changes nothing and says why.
       explainTakeBack = true;
@@ -433,13 +439,13 @@ export function mountShogiBoard(root, { signal, state }) {
 
   /** Retail message 14: a CPU win with a use and a completed pair left. */
   async function offerTakeBack() {
-    if (!takeBack?.lossOfferPending || takeBackView.asking || !open) return;
+    if (!takeBackEnabled() || !takeBack.lossOfferPending || takeBackView.asking || !open) return;
     const session = takeBack, position = match.position;
     const answer = await takeBackView.ask('loss', { remaining: session.remaining, outcome: match.outcome?.reason });
     // Only Accept loss ends the match. Dismissing the offer or closing the board leaves it
     // open, and Take Back or reopening the board asks again.
     if (answer === 'dismissed' || answer === 'later' ||
-        session !== takeBack || position !== match.position || !session.lossOfferPending) return;
+        !takeBackEnabled() || session !== takeBack || position !== match.position || !session.lossOfferPending) return;
     if (answer === 'accept') applyTakeBack();
     else {
       session.declineLossOffer();
@@ -553,7 +559,9 @@ export function mountShogiBoard(root, { signal, state }) {
     takeBack = nativePractice() ? cached?.takeBack ?? takeBackSession(entry) : undefined;
     state.active = { key, match, seed, mirror, takeBack };
     refresh();
-    if (takeBack?.lossOfferPending) offerTakeBack();
+    // When the CPU moves first, its own request loads the engine at once.
+    if (nativePractice() && !native && match.position.turn === 'b') prefetchRankedEngine();
+    if (takeBackEnabled() && takeBack.lossOfferPending) offerTakeBack();
     else schedule();
   }
 
@@ -660,8 +668,7 @@ export function mountShogiBoard(root, { signal, state }) {
     const moves = playableMoves().filter(move => moveOrigin(move) === origin && parseUsi(move).to === square);
     if (!moves.length) return false;
     board.focus(square);
-    playDestination(moves, from);
-    return true;
+    return playDestination(moves, from);
   }
 
   function onPromote(move) {
@@ -694,9 +701,8 @@ export function mountShogiBoard(root, { signal, state }) {
     let choiceMoves = [];
     let handSide;
     const canCorrect = !practice() && !mirror && (position.turn === 'w' || match.positions.at(-2)?.turn === 'w');
-    // General CPU keeps its optional Undo. Named matches use the retail Take Back instead.
-    const undo = practice() && !takeBack && settings.allowUndo;
-    const offered = Boolean(outcome && takeBack?.lossOfferPending);
+    const undo = practice() && settings.allowUndo;
+    const offered = Boolean(outcome && takeBackEnabled() && takeBack.lossOfferPending);
     const status = outcome && !offered ? 'Match over' : `Turn ${Math.ceil(position.moveNumber / 2)} · ${turnLabel()}`;
     if (offered) {
       title = outcome.reason === 'checkmate' ? 'Checkmate.' : 'You have no legal move.';
@@ -781,7 +787,7 @@ export function mountShogiBoard(root, { signal, state }) {
     const takeBackNow = takeBackState();
     if (takeBackNow.available) explainTakeBack = false;
     // The reason has its own status, so it is announced without the rest of the panel.
-    takeBackView.render({ visible: Boolean(takeBack), allowance: takeBack?.allowance,
+    takeBackView.render({ visible: takeBackEnabled(), allowance: takeBack?.allowance,
       remaining: takeBack?.remaining, ...takeBackNow, explain: explainTakeBack });
     const move = practice() || outcome || busy || failure ? '' : title;
     setSquareText(taskNode, [status, move].filter(Boolean).join('\n'));
@@ -887,13 +893,16 @@ export function mountShogiBoard(root, { signal, state }) {
     }
   }
 
+  // True when the destination is accepted, false when nothing is played, or a promise of
+  // either while Kenzan's CPU checks the move (board-input keeps a dropped piece in place).
   function playDestination(moves, from) {
-    if (signal.aborted || !open || busy || match.outcome) return;
+    if (signal.aborted || !open || busy || match.outcome) return false;
     moveNotice = '';
     // Before five moves even the preview's additional check cannot see four
     // positive same-side history indices. Keep the first move immediate.
-    if (!nativePractice() || match.moves.length < 5) acceptDestination(moves, from);
-    else checkNativeMove(moves, from);
+    if (nativePractice() && match.moves.length >= 5) return checkNativeMove(moves, from);
+    acceptDestination(moves, from);
+    return true;
   }
 
   async function checkNativeMove(moves, from) {
@@ -907,10 +916,10 @@ export function mountShogiBoard(root, { signal, state }) {
     let rejection;
     try {
       const client = await rankedEngine(active);
-      if (!active()) return;
+      if (!active()) return false;
       rejection = await client.previewMove({ ...nativeRequest(current.signal), move: moves[0] });
     } catch {
-      if (!active()) return;
+      if (!active()) return false;
       moveNotice = 'Could not check this move. Select the destination to try again.';
     } finally {
       if (work === current) {
@@ -918,15 +927,19 @@ export function mountShogiBoard(root, { signal, state }) {
         busy = '';
       }
     }
-    if (!active()) return;
+    if (!active()) return false;
     if (rejection) {
       clearSuggestions();
       moveNotice = rejection === 'perpetual-check'
         ? 'Kenzan blocks this move for repetition with checks. Choose another destination or piece.'
         : 'This move would repeat the position for a fourth time. Choose another destination or piece.';
     }
-    if (moveNotice) refresh();
-    else acceptDestination(moves, from);
+    if (moveNotice) {
+      refresh();
+      return false;
+    }
+    acceptDestination(moves, from);
+    return true;
   }
 
   async function commit(move, { from, animate = true } = {}) {
@@ -939,7 +952,7 @@ export function mountShogiBoard(root, { signal, state }) {
     const origin = from ?? board.before(move, mover);
     match.play(move);
     // Retail offers a Take Back before a CPU win is final, when a use and a pair remain.
-    if (mover === 'w' && takeBack && canOfferTakeBack({ remaining: takeBack.remaining,
+    if (mover === 'w' && takeBackEnabled() && canOfferTakeBack({ remaining: takeBack.remaining,
       outcome: match.outcome, pairReady: match.canTakeBackPair })) takeBack.openLossOffer();
     showPlayedArrow = true;
     busy = 'Moving piece…';
@@ -948,7 +961,7 @@ export function mountShogiBoard(root, { signal, state }) {
     if (signal.aborted || id !== generation) return;
     busy = '';
     refresh();
-    if (takeBack?.lossOfferPending) offerTakeBack();
+    if (takeBackEnabled() && takeBack.lossOfferPending) offerTakeBack();
     else schedule();
   }
 
@@ -1135,12 +1148,18 @@ export function mountShogiBoard(root, { signal, state }) {
     enterMirror();
   }, { signal });
   back.addEventListener('click', () => {
-    if (practice() && (takeBack || !settings.allowUndo)) return;
+    if (!open || training() || back.disabled || (practice() && !settings.allowUndo)) return;
     cancel();
     clearSelection();
     showPlayedArrow = false;
-    if (practice()) match.undoTurn();
-    else { match.back(); paused = true; }
+    if (practice()) {
+      const removedReply = match.position.turn === 'b';
+      match.undoTurn();
+      takeBack?.rewindForUndo({ removedReply });
+    } else {
+      match.back();
+      paused = true;
+    }
     refresh();
   }, { signal });
   restart.addEventListener('click', () => newMatch(), { signal });
@@ -1180,7 +1199,7 @@ export function mountShogiBoard(root, { signal, state }) {
       else {
         setWorkspace();
         refresh();
-        if (takeBack?.lossOfferPending) offerTakeBack();
+        if (takeBackEnabled() && takeBack.lossOfferPending) offerTakeBack();
         else schedule();
       }
     } else {

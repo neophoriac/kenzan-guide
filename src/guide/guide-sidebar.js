@@ -98,11 +98,30 @@ function mountGuideSidebar(layout, topics, signal, state, navigate) {
     trackSection();
   }
 
+  function closeOtherGroups(id, animate) {
+    for (const [groupId, { button, motion }] of groups) {
+      if (groupId === id) continue;
+      button.setAttribute('aria-expanded', 'false');
+      motion.set(false, { animate });
+    }
+  }
+
   function showGroup(id, animate) {
     openGroup = id;
-    for (const [groupId, { button, motion }] of groups) {
-      button.setAttribute('aria-expanded', String(groupId === id));
-      motion.set(groupId === id, { animate });
+    closeOtherGroups(id, animate);
+    const group = groups.get(id);
+    group?.button.setAttribute('aria-expanded', 'true');
+    group?.motion.set(true, { animate });
+  }
+
+  function showSections(current) {
+    sections = [];
+    setCurrentSection(undefined);
+    arrival = undefined;
+    for (const list of sectionLists) {
+      list.hidden = list.dataset.topicSections !== current;
+      if (!list.hidden) sections = [...list.querySelectorAll('[data-section-link]')].map(link =>
+        ({ id: link.dataset.sectionLink, link }));
     }
   }
 
@@ -114,20 +133,16 @@ function mountGuideSidebar(layout, topics, signal, state, navigate) {
       const group = topics.registry.groups.find(group => group.topics.some(topic => topic.id === current));
       if (group) openGroup = group.id;
     }
-    // The first reflection restores the sidebar without motion.
+    // Each list moves between its real heights: closing lists start before the page's section
+    // links change, and the open list grows after they are in place. The first reflection
+    // restores the sidebar without motion.
+    closeOtherGroups(openGroup, groupsShown);
+    showSections(current);
     showGroup(openGroup, groupsShown);
     groupsShown = true;
     for (const link of topicLinks) {
       if ((link.dataset.topicLink ?? link.dataset.guideTool) === current) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
-    }
-    sections = [];
-    setCurrentSection(undefined);
-    arrival = undefined;
-    for (const list of sectionLists) {
-      list.hidden = list.dataset.topicSections !== current;
-      if (!list.hidden) sections = [...list.querySelectorAll('[data-section-link]')].map(link =>
-        ({ id: link.dataset.sectionLink, link }));
     }
     pageSize.disconnect();
     if (sections.length) pageSize.observe(topics.page);
@@ -145,13 +160,16 @@ function mountGuideSidebar(layout, topics, signal, state, navigate) {
         showGroup(null, true);
         return;
       }
-      showGroup(id, true);
-      // Reopening the current page's group keeps the reader on that page.
+      // Another group shows its first page, and showing that page opens the group with the
+      // page's section links already in place. Reopening the current page's group keeps the
+      // reader on that page. Either way the group is open once the click is handled.
       const { topics: entries } = topics.registry.groups.find(entry => entry.id === id);
-      if (entries.some(topic => topic.id === topics.current)) return;
-      const url = new URL(location.href);
-      url.hash = '#' + entries[0].id;
-      navigate(url);
+      if (!entries.some(topic => topic.id === topics.current)) {
+        const url = new URL(location.href);
+        url.hash = '#' + entries[0].id;
+        navigate(url);
+      }
+      showGroup(id, true);
       return;
     }
     const link = event.target.closest('a[href]');

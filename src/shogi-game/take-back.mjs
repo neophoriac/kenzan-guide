@@ -49,7 +49,7 @@ export class TakeBackSession {
   get remaining() { return this.#remaining; }
   /** The state after the latest completed, accepted CPU search, or null before one. */
   get continuation() { return this.#continuation; }
-  /** Changes with each Take Back, so the worker never extends a discarded branch. */
+  /** Changes with each rewind, so the worker never extends a discarded branch. */
   get branch() { return this.#branch; }
   get lossOfferPending() { return this.#lossOffer; }
 
@@ -63,6 +63,13 @@ export class TakeBackSession {
   spend() {
     if (!this.#remaining) throw new Error('No Take Backs left');
     this.#remaining--;
+    this.#branch++;
+    this.#lossOffer = false;
+  }
+
+  /** Undo leaves the allowance alone and only keeps a search for a reply still on the board. */
+  rewindForUndo({ removedReply }) {
+    if (removedReply) this.#continuation = null;
     this.#branch++;
     this.#lossOffer = false;
   }

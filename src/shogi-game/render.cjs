@@ -193,7 +193,11 @@ function renderShogiTools() {
           <label><span>English names on hover</span><input type="checkbox" role="switch" data-shogi-preference="pieceNames"></label>
           <label><span>Show last-move arrow</span><input type="checkbox" role="switch" data-shogi-preference="showLastMove"></label>
           <label><span>Animate moves</span><input type="checkbox" role="switch" data-shogi-preference="animateMoves"></label>
-          <label><span>Allow Undo with General CPU</span><input type="checkbox" role="switch" data-shogi-preference="allowUndo"></label>
+          <label>
+            <span><span id="shogi-undo-label">Allow Undo in Free Play</span>
+              <small id="shogi-undo-note" class="shogi-preference-note">Disables Take Back while enabled.</small></span>
+            <input type="checkbox" role="switch" data-shogi-preference="allowUndo" aria-labelledby="shogi-undo-label" aria-describedby="shogi-undo-note">
+          </label>
           <label><span>Hints in Kenzan Free Play</span><input type="checkbox" role="switch" data-shogi-preference="rankedHints"></label>
           <label><span>Show engine search details</span><input type="checkbox" role="switch" data-shogi-preference="showSearchDetails"></label>
         </fieldset>
