@@ -1,7 +1,8 @@
 const { renderShogiAbout } = require('./render-about.cjs');
 const { renderDojo, renderShogiTable, renderShogiGlossary } = require('./dojo/render.cjs');
 const { ui: dojoCopy } = require('./dojo/copy/index.mjs');
-const { attackVariants } = require('./kenzan-tuning-copy.cjs');
+const { styleEffects } = require('./kenzan-tuning-copy.cjs');
+const { KENZAN_STYLE_NAMES } = require('./kenzan-tuning-names.mjs');
 const { renderShogiMarkLegend } = require('./board-mark-legend.mjs');
 const { renderGuideAppearance } = require('../guide/render-appearance.cjs');
 const artworkSets = require('../../data/shogi/artwork-sets.json');
@@ -56,28 +57,29 @@ function renderMoveHelp() {
           </div>`;
 }
 
+// Labels follow the game's own debug menu, in its order: AI, AI level, Style, Blunder rate.
 const tuningFields = [
   {
-    preference: 'kenzanDepth', label: 'Search depth',
+    preference: 'kenzanProfile', label: 'AI',
+    description: 'Which of the game’s 11 AIs plays. Each favors its own openings and formations.',
+    values: ['USAPYON sometimes favors shifting its rook across the board early.',
+      'HURIANA favors moving its king toward a back corner for shelter.']
+  },
+  {
+    preference: 'kenzanDepth', label: 'AI level',
     description: 'How far ahead the CPU looks.',
     values: ['At 1, it scores its next move.', 'At 6, it can look up to three moves per side. Expect a longer wait.']
   },
   {
-    preference: 'kenzanProfile', label: 'Playing profile',
-    description: 'Changes which openings and formations the CPU favors.',
-    values: ['Profile 1 sometimes favors shifting its rook across the board early.',
-      'Profile 11 favors moving its king toward a back corner for shelter.']
-  },
-  {
-    preference: 'kenzanVariant', label: 'Attack variant',
+    preference: 'kenzanVariant', label: 'Style',
     description: 'Changes how the CPU scores an exchange of pieces, from the first capture through possible recaptures.',
-    values: attackVariants.map((effect, value) => `<strong>${value}</strong> · ${effect}`)
+    values: styleEffects.map((effect, value) => `<strong>${KENZAN_STYLE_NAMES[value]}</strong> · ${effect}`)
   },
   {
-    preference: 'kenzanVariety', label: 'Variety',
-    description: 'Changes the order in which the CPU considers moves.',
-    values: ['At 0, it always looks for attacks that could open up behind another piece.',
-      'At 15, it skips those extra checks on 15 of the 16 possible rolls.']
+    preference: 'kenzanVariety', label: 'Blunder rate',
+    description: 'How often the CPU overlooks attacks that could open up behind another piece while it orders the moves to examine.',
+    values: ['At Off (0), it always looks for them.',
+      'At 15, it skips that check on 15 of the 16 possible rolls.']
   }
 ];
 
@@ -86,7 +88,7 @@ function renderTuningField({ preference, label, description, values }) {
   return `<div class="shogi-tuning-option">
     <div class="shogi-tuning-heading" data-shogi-tuning-help>
       <label for="${id}">${label}</label>
-      <button type="button" class="shogi-tuning-info" aria-label="About ${label.toLowerCase()}" aria-describedby="${id}-help" aria-controls="${id}-help" aria-expanded="false">
+      <button type="button" class="shogi-tuning-info" aria-label="About ${label}" aria-describedby="${id}-help" aria-controls="${id}-help" aria-expanded="false">
         ${icon('M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 11v5m0-8h.01')}
       </button>
       <div class="shogi-tuning-tooltip" id="${id}-help" role="tooltip" hidden>

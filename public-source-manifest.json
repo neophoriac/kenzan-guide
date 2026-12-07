@@ -1,5 +1,5 @@
 {
-  "version": "0.3.6",
+  "version": "0.3.7",
   "scope": "readable-guide-source",
   "files": [
     {
@@ -249,8 +249,8 @@
     },
     {
       "file": "docs/research/shogi-browser.md",
-      "bytes": 8223,
-      "sha256": "3677f11160e63f458b7fb6afce9d9bfbeecf34eff3c4d8013092587d11949991"
+      "bytes": 8358,
+      "sha256": "7002830f6ba25854c1bf259384e0af290a04b451dc6f2e99fdacb68b4a0310bb"
     },
     {
       "file": "docs/research/shogi-engines-in-the-guide.md",
@@ -259,13 +259,13 @@
     },
     {
       "file": "docs/research/shogi-finding-winning-routes.md",
-      "bytes": 11884,
-      "sha256": "a25ddd7220f12bae56acbd0dd53d6f4b351f779cec962d388855de482d48d735"
+      "bytes": 12021,
+      "sha256": "a86869e422e20e199f82ce05f47afb3492eb168e33fb0060ce22112e5d4a399a"
     },
     {
       "file": "docs/research/shogi-how-kenzan-chooses-a-move.md",
-      "bytes": 25954,
-      "sha256": "9c4a3ac039e533722c08b9e2a47a770c6cbddea1b02c2c6431e3e59857611355"
+      "bytes": 26839,
+      "sha256": "78a1e4a8840e73d88bd0c18af49248586ca01b256072e36ef1a228ac81396bac"
     },
     {
       "file": "docs/research/shogi-native.md",
@@ -1029,8 +1029,8 @@
     },
     {
       "file": "src/shogi-game/dojo/copy/library/ladder-prep.mjs",
-      "bytes": 55524,
-      "sha256": "7000c7408d691663a3201acf6428bb42148572c524cb257eaf585706b9c5b0b2"
+      "bytes": 55521,
+      "sha256": "ecf93829e654a9b4cd141b6d2fe7a0f2d1db40024de11efc0c081d20d9658a82"
     },
     {
       "file": "src/shogi-game/dojo/copy/library/middle.mjs",
@@ -1484,18 +1484,23 @@
     },
     {
       "file": "src/shogi-game/kenzan-setup-view.mjs",
-      "bytes": 2296,
-      "sha256": "70fcaa328be1d3c893aafef11a2a7fd1d77f23c65acbb8984c3e273519c69ba3"
+      "bytes": 2305,
+      "sha256": "d0d32a43ae710b46497b28b9f7cba35e73b600d5e5ae036350e2aabe56ea05c9"
     },
     {
       "file": "src/shogi-game/kenzan-tuning-copy.cjs",
-      "bytes": 264,
-      "sha256": "d82bf7585722b02595dfb740f5fa910ae3eecbd99c76837246dde4772b6208fa"
+      "bytes": 324,
+      "sha256": "14fd89961e5a8072e220f7b0dcee239b57ea10b6ffa11d8f07871e6424fba6fb"
     },
     {
       "file": "src/shogi-game/kenzan-tuning-help.mjs",
       "bytes": 1946,
       "sha256": "51d02d00ed0b6e6e2ee19a70fdabba42cd8804e0cc8eb13b77196e4fe423a31e"
+    },
+    {
+      "file": "src/shogi-game/kenzan-tuning-names.mjs",
+      "bytes": 927,
+      "sha256": "b5ce2b4d198705f796f37eb66e20747f248f4f170c4382986d7b11d4fb54c212"
     },
     {
       "file": "src/shogi-game/learn/boat-ranked.mjs",
@@ -1849,8 +1854,8 @@
     },
     {
       "file": "src/shogi-game/render.cjs",
-      "bytes": 21126,
-      "sha256": "868b0a0318d8f7212fdee1f68d9613203d706f0d92deda5d7afa33f3bca32fdc"
+      "bytes": 21310,
+      "sha256": "04ea5119bc7c345bbae0a82820974c029d0acbab861659623cae6e6f0e6e3cac"
     },
     {
       "file": "src/shogi-game/rules.mjs",
@@ -2155,7 +2160,7 @@
     {
       "file": "VERSION",
       "bytes": 6,
-      "sha256": "6d7ff4be0be7debf12dc50067f10057f5d85815ef89e542bc291bc2c893cbbbb"
+      "sha256": "2e376439ec341f14ae018b8aa4796b9336702e6a59d6c42b91f61d84baac9807"
     }
   ]
 }

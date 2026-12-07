@@ -12,17 +12,17 @@ That suggested two ideas. If opponents with similar habits respond similarly, a 
 
 ## What the game’s code revealed
 
-To test the idea we read the opponent’s code. Every opponent is built from a few settings:
+To test the idea we read the opponent’s code. Every opponent is built from a few settings, named here as the debug menu in the game’s Shogi code names them:
 
-- **Playing profile.** One of 11 rule sets. A profile can add small bonuses or penalties to particular moves, change how the computer rates where its pieces stand, or do both, and several profiles share the same placement ratings.
-- **Search depth.** The maximum number of half-moves it looks ahead, where a half-move is one action by one side. Kantaro looks one ahead, while Houo looks up to six, or three turns each.
-- **Attack variant.** How much weight it gives to the best piece exchange available and, later in the game, to where pieces stand near the two kings.
-- **Variety.** How often it skips extra attack checks while ordering which moves to examine first. This is one source of randomness, and some profiles also draw their own random bonuses, even at variety 0.
-- **Resignation mode.** When it gives up. Some opponents never resign, and others resign once their position looks hopeless.
+- **AI.** One of 11 named rule sets, such as JOSIKOUSEI or HIDARIMINO. An AI can add small bonuses or penalties to particular moves, change how the computer rates where its pieces stand, or do both, and several AIs share the same placement ratings.
+- **AI level.** The search depth: the maximum number of half-moves it looks ahead, where a half-move is one action by one side. Kantaro looks one ahead, while Houo looks up to six, or three turns each.
+- **Style.** Normal, Attack or Defend: how much weight it gives to the best piece exchange available and, later in the game, to where pieces stand near the two kings.
+- **Blunder rate.** How often it overlooks attacks hidden behind another piece while ordering which moves to examine first. This is one source of randomness, and some AIs also draw their own random bonuses, even with the blunder rate off.
+- **Resigns.** When it gives up: never, early or late. Some opponents never resign, and others resign once their position looks hopeless.
 
-The profile bonuses explained several descriptions. Profile 8, which Kantaro uses, gives each eligible pawn move its own random bonus, so which opening he plays depends on those draws. Profile 10, shared by Houo and Yujiro among others, gives a small bonus (+5) for moving White’s pawn off 3c and a 10-point penalty for moving a pawn that has reached 2d or 3d. (Shogi squares are named by file and rank, so 3c is file 3, rank c.) This nudges it away from simply pushing pawns forward. The settings also showed which opponents were related. Challenge 10 shares four settings with Yujiro, whose description says he cleverly manipulates rooks: profile, attack variant, variety and resignation mode. It differs in search depth (4 versus his 5), in its starting board, and in who moves first.
+The AIs’ bonuses explained several descriptions. JOSIKOUSEI, which Kantaro uses, gives each eligible pawn move its own random bonus, so which opening he plays depends on those draws. HIDARIMINO, shared by Houo and Yujiro among others, gives a small bonus (+5) for moving White’s pawn off 3c and a 10-point penalty for moving a pawn that has reached 2d or 3d. (Shogi squares are named by file and rank, so 3c is file 3, rank c.) This nudges it away from simply pushing pawns forward. The settings also showed which opponents were related. Challenge 10 shares four settings with Yujiro, whose description says he cleverly manipulates rooks: AI, style, blunder rate and resigns. It differs in AI level (4 versus his 5), in its starting board, and in who moves first.
 
-Transfers sometimes worked. Kyuhei and Torachiyo share a profile, and in one test their first six replies matched, so an adapted line beat Kyuhei in 14 moves. Matching openings also helped Kotetsu and Kyubei. Transfers also failed. In another first-mover case Kyuhei moved his rook early and the borrowed plan collapsed. The bonuses are small, so they can decide between moves that look about equally good, and a capture or checkmate threat can override them. So we used each habit to choose what to test, never as a script.
+Transfers sometimes worked. Kyuhei and Torachiyo share an AI, and in one test their first six replies matched, so an adapted line beat Kyuhei in 14 moves. Matching openings also helped Kotetsu and Kyubei. Transfers also failed. In another first-mover case Kyuhei moved his rook early and the borrowed plan collapsed. The bonuses are small, so they can decide between moves that look about equally good, and a capture or checkmate threat can override them. So we used each habit to choose what to test, never as a script.
 
 ## Methodology
 

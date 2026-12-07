@@ -1,5 +1,6 @@
 import { KENZAN_TUNING_RANGES } from './kenzan-engine.mjs';
 import { mountKenzanTuningHelp } from './kenzan-tuning-help.mjs';
+import { kenzanTuningOptionLabel } from './kenzan-tuning-names.mjs';
 import { KENZAN_PREFERENCE_FIELDS } from './preferences.mjs';
 
 export function mountKenzanSetup({ root, preferences, update, signal }) {
@@ -19,8 +20,7 @@ export function mountKenzanSetup({ root, preferences, update, signal }) {
     const range = KENZAN_TUNING_RANGES[key];
     select.replaceChildren(...Array.from({ length: range.max - range.min + 1 }, (_, index) => {
       const value = range.min + index;
-      const label = key === 'randomThreshold' && value === 0 ? 'Off (0)' : String(value);
-      return new Option(label, String(value));
+      return new Option(kenzanTuningOptionLabel(key, value), String(value));
     }));
   }
 

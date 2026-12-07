@@ -977,7 +977,7 @@ export default {
     name: 'Seio',
     rank: 'Shogi King',
     statements: [
-      { label: 'setting', text: 'Seio searches up to six moves deep, with its variety setting at zero.' },
+      { label: 'setting', text: 'Seio searches up to six moves deep, with its blunder rate at zero.' },
       { label: 'seen', text: 'In a recorded game Seio puts its rook on 4b after your early rook swing.' },
     ],
     routes: {
