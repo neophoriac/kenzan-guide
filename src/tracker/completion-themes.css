@@ -207,7 +207,7 @@
 [data-completion-theme="original"] .completion-category:hover { border-color: #c28e67; }
 [data-completion-theme="original"] #story-pickup-review { border-color: #80664f; }
 [data-completion-theme="original"] :is(#save-story-chapter, #story-pickup-review h3) { color: #ffe0af; }
-[data-completion-theme="original"] :is(#save-story-playtime, #save-player-money) { background: #392c28; border-color: #80664f; }
+[data-completion-theme="original"] #save-story-playtime { background: #392c28; border-color: #80664f; }
 [data-completion-theme="original"] :is(#save-story-use, #save-story-reconnect) { border-color: #ab8569; }
 [data-completion-theme="original"] #save-story-reconnect { background: #47342b; }
 [data-completion-theme="original"] #save-story-reconnect:hover:not(:disabled) { background: #5a3e31; }

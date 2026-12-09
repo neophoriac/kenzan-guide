@@ -150,8 +150,16 @@ guideLayout.addEventListener('change', event => {
   document.dispatchEvent(new Event('kenzan:collectible-progress'));
 });
 
+// A checklist row opened from a link (followHash) stays shown while the address names
+// it, even when Hide completed or the story objective would hide it; the filters
+// apply again once the route moves on or the reader changes that filter.
 function hideCompletedEntry(entry, done) {
   return hideCompleted.checked && done && entry !== linkedChecklistEntry;
+}
+
+// `reason` comes from the list's story rule; `revealed` is its topic's Show choice.
+function hideStoryEntry(entry, reason, revealed) {
+  return Boolean(reason) && !revealed && entry !== linkedChecklistEntry;
 }
 
 function filterCollectibles() {
@@ -182,7 +190,7 @@ function filterTraining() {
       const reason = trainingStoryHiddenReason(storyData, rule, checkpoint);
       const excluded = checklistClosest(row, '[data-completion-excluded]');
       if (!excluded) tally.add(topic, reason, filtered);
-      row.hidden = filtered || Boolean(reason && !revealed);
+      row.hidden = filtered || hideStoryEntry(row, reason, revealed);
       markStoryRow(row, row.hidden ? null : reason);
       if (row.hidden || excluded) continue;
       shown += 1;
@@ -297,9 +305,11 @@ function filterQuests({ linkedEntry } = {}) {
 
 function followHash(reveal = true, id = guideHashId()) {
   guideView.pendingNavigation = undefined;
-  const inventoryTarget = guideView.revealInventoryLink?.();
-  guideView.revealEquipmentLink?.();
-  const target = inventoryTarget ?? findGuideTarget(id);
+  // Each filtered or windowed catalogue clears what hides its own linked row
+  // and returns that row; it returns nothing for IDs it does not own.
+  let revealed;
+  for (const revealLink of guideLinkRevealers) revealed = revealLink(id) ?? revealed;
+  const target = revealed ?? findGuideTarget(id);
   if (target?.id === 'save-sync') target.open = true;
   const previousEntry = linkedChecklistEntry;
   const excluded = checklistClosest(target, '[data-completion-excluded]');
@@ -307,9 +317,10 @@ function followHash(reveal = true, id = guideHashId()) {
   const previousQuest = linkedQuestEntry;
   const linkedQuest = !excluded && entry && (entry === previousQuest || (reveal && entry.quest.hidden))
     ? entry : undefined;
-  const openCompletedEntry = hideCompleted.checked && !excluded && target?.matches('tr, .revelation-entry')
+  // Any filter may hide the row: Hide completed, the story objective or both.
+  const openHiddenEntry = !excluded && target?.matches('tr, .revelation-entry')
     && (target.hidden || target === previousEntry);
-  linkedChecklistEntry = openCompletedEntry ? target : undefined;
+  linkedChecklistEntry = openHiddenEntry ? target : undefined;
   if (previousEntry !== linkedChecklistEntry || previousQuest !== linkedQuest) {
     // A link may temporarily reveal a quest outside the current filters. Its
     // article and index row must return to those filters when the route changes.
@@ -336,6 +347,8 @@ hideCompleted.addEventListener('change', () => {
 });
 missableOnly.addEventListener('change', () => { filterQuests(); flushGuideFilterURL(); });
 storyObjective.addEventListener('change', () => {
+  // A new objective applies to every row, the linked one included (as Hide completed does).
+  linkedChecklistEntry = undefined;
   window.kenzanStoryFollow.pause();
   try {
     window.kenzanStorage.setItem(storyWindowKey, storyObjective.value);
@@ -349,15 +362,38 @@ function guideDetailsPanels() {
     !panel.closest('tbody, .quest-full-content, #save-sync-manual-list, #story-pickup-review, [data-inventory-reference], [data-equipment-reference]'));
 }
 
+// Guide links use pushState, which leaves `:target` unchanged. Routing marks
+// the item the current address names instead; the jump highlights select
+// `[data-guide-target]`. Each settled navigation moves or clears the mark.
+// Windowed catalogues rebuild rows from stored markup, so a remounted row is a
+// new element with the same ID; clearing looks the ID up as well.
+let routedTarget, routedTargetId;
+function markRoutedTarget(element) {
+  const remounted = routedTargetId && document.getElementById(routedTargetId);
+  for (const marked of [routedTarget, remounted]) if (marked !== element) marked?.removeAttribute('data-guide-target');
+  routedTarget = element;
+  routedTargetId = element?.id;
+  element?.setAttribute('data-guide-target', '');
+}
+
 viewSignal.addEventListener('abort', () => {
+  markRoutedTarget(undefined);
   cancelFilterURLWrite();
   viewState.sidebarScroll = sidebar.scrollTop;
   viewState.openPanels = guideDetailsPanels().map(panel => panel.open);
 }, { once: true });
 
+const guideLinkRevealers = new Set();
 const guideView = {
   navigation: 0,
   focusLinkDestination(hash) { linkedFocusHash = guideHashId(hash); },
+  // Guide routing does not fire hashchange, so catalogues that filter or
+  // window their rows register here for the view's lifetime. `reveal(id)`
+  // runs on every guide navigation and returns the mounted row it owns.
+  addLinkRevealer(reveal) { guideLinkRevealers.add(reveal); },
+  // A windowed catalogue's row factory restores the jump highlight on a
+  // remounted row: `row.toggleAttribute('data-guide-target', isRoutedTarget(id))`.
+  isRoutedTarget(id) { return Boolean(id) && id === routedTargetId; },
   flushFiltersURL: flushGuideFilterURL,
   async open({ restoreScroll, initial = false, preservePosition = false, focus = false } = {}) {
     const hashId = guideHashId();
@@ -368,7 +404,10 @@ const guideView = {
     const restoring = restoreScroll !== undefined;
     guideSidebar.beginSectionNavigation(id, { trackPosition: restoring || preservePosition });
     shogiPage.sync(topic === 'shogi-game', location.search, id);
-    focus ||= linkedFocusHash === id;
+    // A chosen search result or quest index link names one item; focus that
+    // item even when the link also changed the topic page.
+    const linked = Boolean(id) && linkedFocusHash === id;
+    focus ||= linked;
     linkedFocusHash = undefined;
     if (readGuideFilterURL()) filterQuests();
     const heading = guideTopics.page.querySelector('.guide-topic-header h1');
@@ -380,21 +419,30 @@ const guideView = {
     await materializeGuideTarget(id, isCurrent);
     if (!isCurrent()) return;
     const target = followHash(true, id);
-    showLinkedTournament();
     await guideView.pendingNavigation;
     await settleGuideContent(guideTopics.page);
     if (!isCurrent()) return;
+    // A windowed catalogue can remount its row while content settles. A panel
+    // shown only when it applies (such as pickups to confirm) can stay hidden;
+    // land on its nearest shown container instead of keeping the old position.
+    // Look a remounted row up by its own ID: an inventory alias names the
+    // merged row, whose ID differs from the address.
+    let settled = target?.isConnected ? target : (target?.id && document.getElementById(target.id)) || findGuideTarget(id);
+    markRoutedTarget(atTop ? undefined : settled);
+    while (settled && !settled.getClientRects().length && settled.parentElement && guideTopics.page.contains(settled.parentElement)) {
+      settled = settled.parentElement;
+    }
     if (restoring) {
       sidebar.scrollTop = viewState.sidebarScroll ?? sidebar.scrollTop;
       window.scrollTo(0, restoreScroll);
     } else if (!preservePosition) {
       if (atTop) window.scrollTo(0, 0);
-      else (target ?? findGuideTarget(id))?.scrollIntoView();
+      else settled?.scrollIntoView();
     }
     guideHost.removeAttribute('data-restoring-scroll');
-    guideSidebar.finishSectionNavigation();
-    if (!changed && focus) {
-      const destination = target?.querySelector(':scope > summary, :scope > h2, :scope > h3, :scope > .quest-heading > h4') ?? target;
+    guideSidebar.finishSectionNavigation(atTop ? undefined : settled);
+    if ((!changed || linked) && focus) {
+      const destination = settled?.querySelector(':scope > summary, :scope > h2, :scope > h3, :scope > .quest-heading > h4') ?? settled;
       const element = destination?.getClientRects().length ? destination : heading;
       if (element.tabIndex < 0 && !element.hasAttribute('tabindex')) element.tabIndex = -1;
       element.focus({ preventScroll: true });

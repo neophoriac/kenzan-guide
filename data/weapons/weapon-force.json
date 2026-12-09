@@ -1,0 +1,1568 @@
+{
+  "version": 1,
+  "source": "Local decrypted English ELF and arms_param_ps3.bin. Native kinds come from each weapon's arms record.",
+  "sourceTables": {
+    "kenzan_english.elf": "aa11d061b53b081f04f728a3da6e3b8cf9ec8ab13430e754d3b450366757d781",
+    "arms_param_ps3.bin": "ecaad5d619b00f57ac2f0c6bd946d07d852eb542c9b438b98d6e0bb0910b056b"
+  },
+  "summary": "Force never enters the hit-damage calculation. It is read only by the contact decision, which settles guard breaks and clashes between fighters whose weapon classes are equal.",
+  "rules": {
+    "guardBreakMargin": 15,
+    "clashRecoilBelow": 3,
+    "guardTerm": 20,
+    "powerShare": 0.1,
+    "attackTotal": "weapon Force + move Force + character power x 0.1",
+    "guardTotal": "weapon Force + guard term (20) + character power x 0.1",
+    "guardBreak": "Same class: the guard breaks when attacker total >= guard total + 15.",
+    "clash": "Both attacks active and meeting, same class: totals less than 3 apart make the struck fighter recoil; otherwise the contact is ignored unless attacker total >= defender total + 15.",
+    "classOrder": "Different classes: the higher class wins and Force is not compared.",
+    "trainingMail": "Swordsman Training Mail (item 282) sets the wearer's attacking total to 1; the guarding total is unaffected."
+  },
+  "classes": [
+    {
+      "id": "high",
+      "rank": 2,
+      "label": "High",
+      "nativeKinds": [
+        7,
+        8
+      ]
+    },
+    {
+      "id": "middle",
+      "rank": 1,
+      "label": "Middle",
+      "nativeKinds": [
+        1,
+        9,
+        10,
+        12
+      ]
+    },
+    {
+      "id": "low",
+      "rank": 0,
+      "label": "Low",
+      "nativeKinds": [
+        0,
+        2,
+        3,
+        4,
+        5,
+        6,
+        13,
+        14,
+        15
+      ]
+    }
+  ],
+  "contextDependentKinds": [
+    11
+  ],
+  "styles": {
+    "dualSwords": {
+      "kind": 9,
+      "forceClass": "middle"
+    },
+    "unarmed": {
+      "kind": 0,
+      "forceClass": "low"
+    }
+  },
+  "kinds": [
+    {
+      "kind": 0,
+      "baseModel": null,
+      "nativeLabel": null,
+      "note": "No weapon held: the Force cache stays 0.",
+      "forceClass": "low"
+    },
+    {
+      "kind": 1,
+      "baseModel": "WEBAS0100",
+      "nativeLabel": "刀ベース",
+      "forceClass": "middle"
+    },
+    {
+      "kind": 2,
+      "baseModel": "WEBAS0200",
+      "nativeLabel": "脇差ベース",
+      "forceClass": "low"
+    },
+    {
+      "kind": 3,
+      "baseModel": "WEBAS0300",
+      "nativeLabel": "片手長物ベース",
+      "forceClass": "low"
+    },
+    {
+      "kind": 4,
+      "baseModel": "WEBAS0400",
+      "nativeLabel": "片手塊ベース",
+      "forceClass": "low"
+    },
+    {
+      "kind": 5,
+      "baseModel": "WEBAS0500",
+      "nativeLabel": "両手長物ベース",
+      "forceClass": "low"
+    },
+    {
+      "kind": 6,
+      "baseModel": "WEBAS0600",
+      "nativeLabel": "両手対象(軽)ベース",
+      "forceClass": "low"
+    },
+    {
+      "kind": 7,
+      "baseModel": "WEBAS0700",
+      "nativeLabel": "両手対象(重)ベース",
+      "forceClass": "high"
+    },
+    {
+      "kind": 8,
+      "baseModel": "WEBAS0800",
+      "nativeLabel": "大剣ベース",
+      "forceClass": "high"
+    },
+    {
+      "kind": 9,
+      "baseModel": "WEBAS0900",
+      "nativeLabel": "二刀ベース",
+      "forceClass": "middle"
+    },
+    {
+      "kind": 10,
+      "baseModel": "WEBAS1000",
+      "nativeLabel": "鎖鎌ベース",
+      "forceClass": "middle"
+    },
+    {
+      "kind": 11,
+      "baseModel": "WEBAS1100",
+      "nativeLabel": "火縄銃ベース",
+      "forceClass": null
+    },
+    {
+      "kind": 12,
+      "baseModel": "WEBAS1200",
+      "nativeLabel": "槍（刃物）ベース",
+      "forceClass": "middle"
+    },
+    {
+      "kind": 13,
+      "baseModel": "WEBAS1300",
+      "nativeLabel": "手裏剣ベース",
+      "forceClass": "low"
+    },
+    {
+      "kind": 14,
+      "baseModel": "WEBAS1400",
+      "nativeLabel": "爆弾ベース",
+      "forceClass": "low"
+    },
+    {
+      "kind": 15,
+      "baseModel": "WEBAS1500",
+      "nativeLabel": "弓ベース",
+      "forceClass": "low"
+    }
+  ],
+  "weapons": [
+    {
+      "id": "weori1004",
+      "name": "Sakushu Katana",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori7042",
+      "name": "Sakushu Katana +1",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori7043",
+      "name": "Sakushu Katana +2",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori7044",
+      "name": "Sakushu Katana EX",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori1003",
+      "name": "Nameless Katana",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori7032",
+      "name": "Nameless Katana +1",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori7033",
+      "name": "Nameless Katana EX",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori1016",
+      "name": "Brittle Katana",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori7162",
+      "name": "Brittle Katana EX",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori1005",
+      "name": "Red Oak Bokuto",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori1006",
+      "name": "Dark Purple Bokuto",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori1011",
+      "name": "Juzumaru",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori1008",
+      "name": "Mikazuki Munechika",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori1009",
+      "name": "Onimaru Kunitsuna",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori1010",
+      "name": "Dojigiri Yasutsuna",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori1007",
+      "name": "Odenta",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori1014",
+      "name": "Masamune",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori1015",
+      "name": "Muramasa",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori1012",
+      "name": "Kuji Kanesada",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori1013",
+      "name": "Bullet-Cutter Kanemitsu",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori1037",
+      "name": "Peerless Tachi",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori1040",
+      "name": "Beckoning Sword",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori1041",
+      "name": "Drunken Blade",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori1042",
+      "name": "Greedy Katana",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori1043",
+      "name": "Bassarimaru",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori1044",
+      "name": "Mortal Blade",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori1039",
+      "name": "Blood Storm",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori1038",
+      "name": "Nue Slayer",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori1017",
+      "name": "Treasured Katana",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori7172",
+      "name": "Treasured Katana +1",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori7173",
+      "name": "Treasured Katana EX",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori1018",
+      "name": "Fine Treasured Katana",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori7182",
+      "name": "Fine Treasured Katana +1",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori7183",
+      "name": "Fine Treasured Katana +2",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori7184",
+      "name": "Fine Treasured Katana EX",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori1019",
+      "name": "Excellent Treasured Katana",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori7192",
+      "name": "Excellent Treasured Katana +1",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori7193",
+      "name": "Excellent Treasured Katana +2",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori7194",
+      "name": "Excellent Treasured Katana +3",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori7195",
+      "name": "Excellent Treasured Katana EX",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori1020",
+      "name": "Nature Blade",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori1021",
+      "name": "Ornate Blade",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori7212",
+      "name": "Ornate Blade +1",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori7213",
+      "name": "Ornate Blade EX",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori1022",
+      "name": "Shadow Blade",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori7222",
+      "name": "Shadow Blade +1",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori7223",
+      "name": "Shadow Blade EX",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori1023",
+      "name": "Sakura Storm",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori7232",
+      "name": "Sakura Storm +1",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori7233",
+      "name": "Sakura Storm EX",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori1045",
+      "name": "Bat",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori1046",
+      "name": "Red Bat",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori1047",
+      "name": "Sturdy Bat",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori1024",
+      "name": "Tessaimaru",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori1025",
+      "name": "Kosaimaru",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori1026",
+      "name": "Hakuginmaru",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori1027",
+      "name": "Kongomaru",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori1028",
+      "name": "Vitreous Tachi",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori7282",
+      "name": "Vitreous Tachi +1",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori7283",
+      "name": "Vitreous Tachi +2",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori7284",
+      "name": "Vitreous Tachi +3",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori7285",
+      "name": "Vitreous Tachi EX",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori1029",
+      "name": "Suijin Tachi",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori7292",
+      "name": "Suijin Tachi EX",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori1030",
+      "name": "White Lion Tachi",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori7302",
+      "name": "White Lion Tachi +1",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori7303",
+      "name": "White Lion Tachi EX",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori1031",
+      "name": "Silver Tachi",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori1032",
+      "name": "Golden Tachi",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori1033",
+      "name": "Brilliant Tachi",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori7332",
+      "name": "Brilliant Tachi +1",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori7333",
+      "name": "Brilliant Tachi EX",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori1034",
+      "name": "Holy Spirit Tachi",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori7342",
+      "name": "Holy Spirit Tachi +1",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori7343",
+      "name": "Holy Spirit Tachi +2",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori7344",
+      "name": "Holy Spirit Tachi +3",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori7345",
+      "name": "Holy Spirit Tachi EX",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori1035",
+      "name": "Oni Fang",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori7352",
+      "name": "Oni Fang +1",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori7353",
+      "name": "Oni Fang +2",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori7354",
+      "name": "Oni Fang +3",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori7355",
+      "name": "Oni Fang EX",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori1036",
+      "name": "Twin Dragon Tachi",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori7362",
+      "name": "Twin Dragon Tachi EX",
+      "kind": 1,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori2001",
+      "name": "Sakushu Kodachi",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori8012",
+      "name": "Sakushu Kodachi +1",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori8013",
+      "name": "Sakushu Kodachi EX",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori2000",
+      "name": "Nameless Kodachi",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori8002",
+      "name": "Nameless Kodachi +1",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori8003",
+      "name": "Nameless Kodachi +2",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori8004",
+      "name": "Nameless Kodachi EX",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori2006",
+      "name": "Brittle Wakizashi",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori8062",
+      "name": "Brittle Wakizashi EX",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori2002",
+      "name": "Red Oak Kodachi",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori2003",
+      "name": "Legendary Shintogo",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori2004",
+      "name": "Kogarasumaru",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori2005",
+      "name": "Masamune Tanto",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori2018",
+      "name": "Peerless Wakizashi",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori2007",
+      "name": "Wakizashi",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori8072",
+      "name": "Wakizashi +1",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori8073",
+      "name": "Wakizashi EX",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori2008",
+      "name": "Fine Wakizashi",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori8082",
+      "name": "Fine Wakizashi +1",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori8083",
+      "name": "Fine Wakizashi EX",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori2009",
+      "name": "Excellent Wakizashi",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori8092",
+      "name": "Excellent Wakizashi +1",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori8093",
+      "name": "Excellent Wakizashi +2",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori8094",
+      "name": "Excellent Wakizashi EX",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori2010",
+      "name": "Botanic Kodachi",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori2011",
+      "name": "Ume Storm",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori8112",
+      "name": "Ume Storm +1",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori8113",
+      "name": "Ume Storm +2",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori8114",
+      "name": "Ume Storm +3",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori8115",
+      "name": "Ume Storm EX",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori2012",
+      "name": "Suijin Kodachi",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori8122",
+      "name": "Suijin Kodachi EX",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori2013",
+      "name": "Red Lion Kodachi",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori8132",
+      "name": "Red Lion Kodachi +1",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori8133",
+      "name": "Red Lion Kodachi EX",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori2014",
+      "name": "Thick Owakizashi",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori8142",
+      "name": "Thick Owakizashi +1",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori8143",
+      "name": "Thick Owakizashi +2",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori8144",
+      "name": "Thick Owakizashi +3",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori8145",
+      "name": "Thick Owakizashi EX",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori2015",
+      "name": "Dark Void Kodachi",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori8152",
+      "name": "Dark Void Kodachi +1",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori8153",
+      "name": "Dark Void Kodachi EX",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori2016",
+      "name": "Oni Claw",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori8162",
+      "name": "Oni Claw +1",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori8163",
+      "name": "Oni Claw +2",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori8164",
+      "name": "Oni Claw +3",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori8165",
+      "name": "Oni Claw EX",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori2017",
+      "name": "Twin Dragon Kodachi",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori8172",
+      "name": "Twin Dragon Kodachi +1",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori8173",
+      "name": "Twin Dragon Kodachi +2",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori8174",
+      "name": "Twin Dragon Kodachi +3",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori8175",
+      "name": "Twin Dragon Kodachi EX",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori2019",
+      "name": "Mizuchi Slayer",
+      "kind": 2,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori3000",
+      "name": "Iron Odachi",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9002",
+      "name": "Iron Odachi +1",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9003",
+      "name": "Iron Odachi +2",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9004",
+      "name": "Iron Odachi +3",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9005",
+      "name": "Iron Odachi EX",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori3003",
+      "name": "Old Taiken",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori3004",
+      "name": "Futsumitama no Tsurugi",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9042",
+      "name": "Futsumitama no Tsurugi +1",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9043",
+      "name": "Futsumitama no Tsurugi EX",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori3005",
+      "name": "Antique Taiken",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori3006",
+      "name": "Ame no Habakiri",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9062",
+      "name": "Ame no Habakiri +1",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9063",
+      "name": "Ame no Habakiri +2",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9064",
+      "name": "Ame no Habakiri EX",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori3007",
+      "name": "Rusted Old Taiken",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori3008",
+      "name": "Kusanagi no Tsurugi",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9082",
+      "name": "Kusanagi no Tsurugi +1",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9083",
+      "name": "Kusanagi no Tsurugi +2",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9084",
+      "name": "Kusanagi no Tsurugi +3",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9085",
+      "name": "Kusanagi no Tsurugi EX",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori3010",
+      "name": "Brittle Odachi",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9102",
+      "name": "Brittle Odachi +1",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9103",
+      "name": "Brittle Odachi +2",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9104",
+      "name": "Brittle Odachi EX",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori3011",
+      "name": "Odachi",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9112",
+      "name": "Odachi +1",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9113",
+      "name": "Odachi +2",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9114",
+      "name": "Odachi EX",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori3012",
+      "name": "Fine Odachi",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9122",
+      "name": "Fine Odachi +1",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9123",
+      "name": "Fine Odachi +2",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9124",
+      "name": "Fine Odachi +3",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9125",
+      "name": "Fine Odachi EX",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori3013",
+      "name": "Excellent Odachi",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9132",
+      "name": "Excellent Odachi +1",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9133",
+      "name": "Excellent Odachi +2",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9134",
+      "name": "Excellent Odachi +3",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9135",
+      "name": "Excellent Odachi EX",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori3014",
+      "name": "Akki Rasetsu",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9142",
+      "name": "Akki Rasetsu EX",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori3015",
+      "name": "Adamantine Odachi",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9152",
+      "name": "Adamantine Odachi +1",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9153",
+      "name": "Adamantine Odachi EX",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori3016",
+      "name": "Celestial Odachi",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9162",
+      "name": "Celestial Odachi +1",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9163",
+      "name": "Celestial Odachi +2",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9164",
+      "name": "Celestial Odachi EX",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori3017",
+      "name": "Ancient Shichishito",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori3018",
+      "name": "Divine Shichishito",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9182",
+      "name": "Divine Shichishito +1",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9183",
+      "name": "Divine Shichishito +2",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9184",
+      "name": "Divine Shichishito EX",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori3019",
+      "name": "Yatsuka no Tsurugi",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9192",
+      "name": "Yatsuka no Tsurugi +1",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9193",
+      "name": "Yatsuka no Tsurugi +2",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9194",
+      "name": "Yatsuka no Tsurugi +3",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9195",
+      "name": "Yatsuka no Tsurugi EX",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori3020",
+      "name": "Crude Taiken",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9202",
+      "name": "Crude Taiken +1",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9203",
+      "name": "Crude Taiken +2",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9204",
+      "name": "Crude Taiken +3",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9205",
+      "name": "Crude Taiken EX",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori3021",
+      "name": "Dragonslayer Taiken",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9212",
+      "name": "Dragonslayer Taiken +1",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori9213",
+      "name": "Dragonslayer Taiken EX",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori3022",
+      "name": "Non-Lethal Taiken",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori3023",
+      "name": "Hame Yumimaru",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori3024",
+      "name": "Raijin Hame Yumimaru",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori3025",
+      "name": "Firedrinker Tenjiro",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori4000",
+      "name": "Cast-Iron Kanabo",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori5002",
+      "name": "Cast-Iron Kanabo +1",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori5003",
+      "name": "Cast-Iron Kanabo +2",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori5004",
+      "name": "Cast-Iron Kanabo +3",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori5005",
+      "name": "Cast-Iron Kanabo EX",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori4001",
+      "name": "Spiked Kanabo",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori5012",
+      "name": "Spiked Kanabo +1",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori5013",
+      "name": "Spiked Kanabo +2",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori5014",
+      "name": "Spiked Kanabo +3",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori5015",
+      "name": "Spiked Kanabo EX",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori4003",
+      "name": "Yomigaeshi",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori4004",
+      "name": "Onigami Kanabo",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori3002",
+      "name": "Ganryu Bokuto",
+      "kind": 8,
+      "forceClass": "high"
+    },
+    {
+      "id": "weori4002",
+      "name": "Tengu Staff",
+      "kind": 12,
+      "forceClass": "middle"
+    },
+    {
+      "id": "weori6000",
+      "name": "Jutte",
+      "kind": 3,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori6001",
+      "name": "Golden Kiseru",
+      "kind": 3,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori6002",
+      "name": "Iron Kiseru",
+      "kind": 3,
+      "forceClass": "low"
+    },
+    {
+      "id": "weori6003",
+      "name": "Stylish Kiseru",
+      "kind": 3,
+      "forceClass": "low"
+    },
+    {
+      "id": "wetak0004",
+      "name": "Stylish Parasol",
+      "kind": 3,
+      "forceClass": "low"
+    },
+    {
+      "id": "weyam0122",
+      "name": "Star Parasol",
+      "kind": 3,
+      "forceClass": "low"
+    }
+  ],
+  "native": {
+    "cacheFill": "0x001a5008",
+    "pairGetter": "0x00269b64",
+    "classRank": "0x00198324",
+    "forceTotal": "0x00198494",
+    "contactDecision": "0x00194304",
+    "incomingToc": "0x00b44cc8",
+    "forceToc": "0x00b44e58",
+    "verifiedOpcodes": {
+      "0x001983b4": "2b83000c",
+      "0x001983c8": "39201602",
+      "0x001983d8": "39200180",
+      "0x001983e8": "54000528",
+      "0x00198360": "2f830032",
+      "0x0019841c": "2f83002c",
+      "0x0019844c": "2f830052",
+      "0x00194b60": "c01e8130ec1f002aff810000419c000c",
+      "0x00194b78": "ec1f0828",
+      "0x00194b84": "c1be8138",
+      "0x00194ba0": "ff806800",
+      "0x001974a0": "38000014",
+      "0x0019750c": "981f0d77",
+      "0x001a51fc": "b07b0d8a",
+      "0x001a5268": "b13b0d8a"
+    }
+  },
+  "limits": [
+    "Static native evidence and instruction replays, not an observed fight.",
+    "Move Force and character power are runtime inputs; this file does not choose a move or opponent.",
+    "Some attack flags always break guards, some enemies are protected from guard breaks, and context 0x32 ranks any fighter top. Their player-facing move names are not mapped.",
+    "Matchlock guns (kind 11) rank by move context and are not completion weapons."
+  ],
+  "audit": "docs/research/weapons/weapon-force-audit.md"
+}

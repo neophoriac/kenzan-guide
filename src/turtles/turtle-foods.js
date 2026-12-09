@@ -56,7 +56,7 @@
   }
 
   function remember() {
-    viewState.turtleFoods = { hash: location.hash, exactName, search: search.value, effect: effect.value, source: source.value, ownedOnly: ownedOnly.checked, open: root.open,
+    viewState.turtleFoods = { exactName, search: search.value, effect: effect.value, source: source.value, ownedOnly: ownedOnly.checked, open: root.open,
       sources: rows.filter(row => row.querySelector('.turtle-food-sources')?.open).map(row => row.id) };
   }
   function filter() {
@@ -105,21 +105,17 @@
     remember();
     if (focusedRow?.hidden || (focusedEmpty && (empty.hidden || !focused.isConnected))) ownedOnly.focus({ preventScroll: true });
   }
-  function revealLink({ focus = false } = {}) {
-    const nameTarget = document.getElementById(location.hash.slice(1));
-    const nameRow = location.hash.startsWith('#turtle-food-name-') && root.contains(nameTarget) ? nameTarget?.closest('[data-food-item]') : null;
-    const row = nameRow ?? rows.find(row => '#' + row.id === location.hash);
-    if (!row && location.hash !== '#turtle-foods') return;
+  // Guide routing calls this on every navigation, then scrolls to and focuses
+  // the returned row. A food-name link narrows the list to that name.
+  function revealLink(id) {
+    const nameTarget = id.startsWith('turtle-food-name-') ? document.getElementById(id) : null;
+    const nameRow = nameTarget && root.contains(nameTarget) ? nameTarget.closest('[data-food-item]') : null;
+    const row = nameRow ?? rows.find(row => row.id === id);
+    if (!row && id !== root.id) return;
     root.open = true;
     if (nameRow || row?.hidden) { exactName = nameRow?.dataset.foodName ?? ''; search.value = exactName; effect.value = 'all'; source.value = 'all'; ownedOnly.checked = false; filter(); }
     remember();
-    if (focus) requestAnimationFrame(() => {
-      const target = row ?? root;
-      if (!viewSignal.aborted && (location.hash === '#' + target.id || (nameRow && location.hash === '#' + nameTarget.id))) {
-        target.scrollIntoView({ block: 'start' });
-        (row ?? root.querySelector('summary')).focus({ preventScroll: true });
-      }
-    });
+    return row ?? root;
   }
   fields.hidden = false;
   fields.addEventListener('submit', event => event.preventDefault(), { signal: viewSignal });
@@ -132,11 +128,6 @@
     filter(); search.focus();
   }, { signal: viewSignal });
   root.addEventListener('toggle', remember, { capture: true, signal: viewSignal });
-  window.addEventListener('hashchange', () => revealLink({ focus: true }), { signal: viewSignal });
-  document.addEventListener('click', event => {
-    const link = event.target.closest('a[href^="#turtle-food"]');
-    if (link?.hash === location.hash) revealLink({ focus: true });
-  }, { signal: viewSignal });
+  guideView.addLinkRevealer(revealLink);
   filter();
-  if (saved.hash !== location.hash) revealLink();
 })();

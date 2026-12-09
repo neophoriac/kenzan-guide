@@ -21,7 +21,7 @@
 .forging-material-list { list-style: none; margin: 0; padding: 0; }
 .forging-material-list > .forging-material-row { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.2fr); gap: 2rem; margin: 0; padding-block: 1.5rem; border-block-start: 1px solid var(--line); scroll-margin-block: 1.5rem; font-size: .9375rem; line-height: 1.5; }
 .weapon-materials .forging-material-list > .forging-material-row { grid-template-columns: minmax(0, 1fr); }
-.forging-material-row:target { background: var(--tint); outline: .65rem solid var(--tint); }
+.forging-material-row[data-guide-target] { background: var(--tint); outline: .65rem solid var(--tint); }
 .forging-material-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; }
 .forging-material-title { display: flex; align-items: center; gap: .75rem; min-block-size: 3.5rem; }
 .forging-material-title img { inline-size: 3.5rem; block-size: 3.5rem; object-fit: contain; flex: 0 0 auto; }

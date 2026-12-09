@@ -30,7 +30,7 @@ function routeSteps(entry, shichigoro, training, quests) {
         mapped(shichigoro, 'Follow Shichigoro to Gion Inari Shrine for the painting, Paintbrush and Inkwell.'),
         mapped(pin, second), action(third)];
     case 'monkey-drop':
-      return [mapped(shichigoro, 'After learning Oblivious Cat and finishing the greatsword tutorial, reach level 17 and get the painting from Shichigoro.'),
+      return [mapped(shichigoro, 'After the Dog painting and the greatsword tutorial, reach level 17 and get the painting from Shichigoro.'),
         mapped(extraStops.udon, 'Eat four times at Shirohebi Udon in Rakugai for Ticket (Leaping Monkey).'),
         mapped(extraStops.sideshow, 'Speak to the attendant outside Rakugai’s Sideshow Tent. The first showing is free with the ticket.'),
         mapped(pin, 'Choose “An Extraordinary Trick! The Amazing Jumping Monkey!” Repeat showings cost 50 mon.'), action(third)];

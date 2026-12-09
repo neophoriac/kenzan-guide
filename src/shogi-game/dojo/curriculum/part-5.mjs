@@ -1,4 +1,5 @@
-import routes from '../../../../data/shogi/routes.json' with { type: 'json' };
+// The dojo's own copy of the recorded lines it teaches.
+import routes from '../dojo-route-catalogue.mjs';
 import { arrow, cross, fileFocus, frame, position, puzzle, region, ring } from './positions.mjs';
 
 function challenge(number, side = 'b') {

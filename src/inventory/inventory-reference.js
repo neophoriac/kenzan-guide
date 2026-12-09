@@ -38,6 +38,8 @@
       const template = document.createElement('template'); template.innerHTML = record.html;
       const row = template.content.firstElementChild;
       for (const panel of row.querySelectorAll('[data-inventory-panel]')) panel.open = openPanels.has(panel.dataset.inventoryPanel);
+      // A linked row keeps its jump highlight when it scrolls back into view.
+      row.toggleAttribute('data-guide-target', guideView.isRoutedTarget(record.id));
       return row;
     } });
 
@@ -73,8 +75,7 @@
     }
     render(true);
   }
-  function reveal() {
-    const id = location.hash.slice(1);
+  function reveal(id) {
     const named = id === root.id ? new URLSearchParams(location.search).get('inventory') : undefined;
     const sameName = named && records.filter(record => fold(record.name) === fold(named));
     const match = /^inventory-item-(\d+)$/.exec(id);
@@ -96,7 +97,7 @@
     return record ? document.getElementById(record.id) : root;
   }
 
-  guideView.revealInventoryLink = reveal;
+  guideView.addLinkRevealer(reveal);
   form.hidden = false;
   form.addEventListener('submit', event => event.preventDefault(), { signal: viewSignal });
   search.addEventListener('input', filter, { signal: viewSignal });
@@ -129,5 +130,4 @@
   viewSignal.addEventListener('abort', remember, { once: true });
   render();
   if (Number.isFinite(saved.scrollTop)) { list.scrollTop = Math.max(0, saved.scrollTop); windowed.refresh(); }
-  reveal();
 })();

@@ -1,3 +1,4 @@
+const childProcess = require('node:child_process');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -84,6 +85,8 @@ function writeFairyWorker() {
 
 function writeShogiBoard() {
   const esbuild = require(require.resolve('esbuild', { paths: [path.join(root, 'atlas')] }));
+  // The board bundles routes-packed.deflated.json (route-catalogue.mjs): write it from routes.json first.
+  childProcess.execFileSync(process.execPath, [path.join(root, 'tools/game-data/pack_shogi_routes.mjs')], { stdio: 'inherit' });
   const common = { absWorkingDir: root, bundle: true, write: false, format: 'iife',
     platform: 'browser', target: ['chrome108', 'firefox115', 'safari16.4'], legalComments: 'inline' };
   const bundle = (entry, options) => esbuild.buildSync({

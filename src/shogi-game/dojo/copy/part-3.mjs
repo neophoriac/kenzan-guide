@@ -258,36 +258,62 @@ export default {
     '8.4': {
       title: 'Yagura castle',
       idea: [
-        { caption: 'Yagura is a tall castle: a silver in front, two golds, and the king tucked behind. Faded pieces mark the empty squares of the finished castle.',
-          note: 'Your gold steps from 5h to 6g. Faded pieces mark the empty targets 8h and 6g. Your silver on 7g and gold on 7h are already in place.' },
-        { caption: 'The king steps in last, once its square is clear.',
-          note: 'Your king steps from 8i to 8h. Your silver on 7g is ringed.' },
+        { caption: 'Gold Yagura goes with Static Rook. It is strong from the front, but it takes many moves to build, so you build it in stages. Each stage waits until it is safe.',
+          note: 'The finished castle. Your king on 8h is ringed. Around it stand the silver on 7g, the golds on 7h and 6g, and the bishop on 6h.' },
+        { caption: 'Stage one: once your silver leaves 7i, nothing defends your bishop on 8h. When their bishop’s diagonal opens, close it at once with the pawn to 6f.',
+          note: 'Their bishop’s line from 2b to 8h is marked. Your pawn steps from 6g to 6f to block it.' },
+        { caption: 'The 6f pawn needs a guard. Bring the gold to 6g and the silver to 7g before the bishop leaves 8h. The king walks in last.',
+          note: 'Faded pieces mark the empty targets 6g and 7g. Your pawn on 6f is ringed.' },
+        { caption: 'Building is not automatic. When they push a pawn to 6e, stop and defend 6f before you walk the king.',
+          note: 'Their pawn on 6e threatens to take on 6f. Your silver steps from 4h to 5g.' },
       ],
       exercises: {
-        'ch8.yagura.king-and-gold': {
-          prompt: 'Finish Yagura: the gold on 5h up to 6g, king to 8h.',
-          hints: ['Two pieces, one move each. Any order works.', 'Your gold on 5h and 6g are lit.', 'Step the gold to 6g.'],
-          solved: 'Yagura complete.',
+        'ch8.yagura.open-and-close': {
+          prompt: 'Start Yagura: pawn to 7f, silver to 6h, then pawn to 6f to close the diagonal.',
+          hints: ['Once their bishop’s diagonal is open, your bishop on 8h needs the 6f pawn in front of it.', 'Your pawns on 7g and 6g and your silver on 7i are lit.', 'Push the pawn to 7f.'],
+          solved: 'Stage one done. The diagonal is closed, and your bishop on 8h is safe.',
+          missFor: { '6h7g': 'A silver on 7g also closes the diagonal, and the next drill shows when to choose it. Here, push the pawn to 6f.' },
+        },
+        'ch8.yagura.guard-8f': {
+          prompt: 'Their rook pawn has reached 8e. Guard 8f before anything else.',
+          hints: ['Which piece can guard both 8f and your pawn on 7f?', 'Your silver on 6h and 7g are lit.', 'Step the silver to 7g.'],
+          miss: 'Their rook pawn can push to 8f now. Guard 8f with the silver first.',
+          refutations: { '6g6f': 'After the pawns trade on 8f, their rook can take your pawn on 7f, because no silver on 7g guards it.' },
+          solved: 'The silver on 7g guards 8f and 7f, so their rook pawn cannot break through.',
+        },
+        'ch8.yagura.crab': {
+          prompt: 'Build the Crab: pawn to 5f, silver to 4h, golds to 5h and 7h, king to 6i.',
+          hints: ['Five pieces, one move each. The gold on 6i must move before the king can take its square.', 'The five empty Crab squares are lit.', 'Push the pawn to 5f.'],
+          solved: 'That is the Crab, a safe place to pause before you finish Yagura.',
+          missFor: { '6h7g': 'Not yet. In the Crab the silver stays on 6h; it moves up in the next stage.' },
+        },
+        'ch8.yagura.gold-and-silver': {
+          prompt: 'Grow the Crab into Yagura: gold to 6g and silver to 7g.',
+          hints: ['Which of your pieces guards the pawn on 6f right now?', 'Your gold on 5h, your silver on 6h, and 6g and 7g are lit.', 'Step the gold to 6g.'],
+          refutations: { '8h7i': 'Your bishop on 8h was the pawn’s only guard. Bring the gold or the silver up before the bishop leaves.' },
           missFor: { '7h6g': 'That gold already stands on its Yagura square, 7h. Move the gold on 5h instead.' },
+          solved: 'The gold and silver now guard 6f, so your bishop is free to leave 8h.',
         },
-        'ch8.yagura.make-space': {
-          prompt: 'Finish Yagura. The king is standing on a gold’s square.',
-          hints: ['Which piece needs to move first to free 7h?', 'Your king and 8h are lit.', 'Step the king to 8h, then the gold to 7h.'],
-          solved: 'One move made room for the next.',
+        'ch8.yagura.king-last': {
+          prompt: 'Finish Gold Yagura: bishop to 6h, then king to 8h.',
+          hints: ['The bishop and the king share one road through 7i. Which must go first?', 'Your bishop on 8h, and 7i and 6h, are lit.', 'Step the bishop to 7i.'],
+          missFor: { '6i7i': 'Your king now stands on 7i, the bishop’s only way out of 8h. Move the bishop first, then walk the king in.' },
+          solved: 'Gold Yagura complete. The king walked in last.',
         },
-        'ch8.yagura.guards-forward': {
-          prompt: 'Bring the silver and gold up into Yagura.',
-          hints: ['Which ghost squares are still empty?', 'Your silver and 7g are lit.', 'Step the silver to 7g.'],
-          solved: 'Yagura complete.',
-        },
-        'ch8.yagura.bishop-in-the-seat': {
-          prompt: 'Finish Yagura. Your bishop is sitting where the king belongs.',
-          hints: ['The bishop on 8h must leave before the king can enter.', 'Your bishop and 7i are lit.', 'Move the bishop to 7i first.'],
-          miss: {
-            first: 'This shape needs the bishop on 7i, so the king can move into 8h.',
-            later: 'Keep building: the faded squares show what is left.',
+        'ch8.yagura.stop-building': {
+          prompt: 'Their pawn reached 6e. Defend 6f, then take back there with a silver.',
+          hints: ['Count what attacks 6f and what defends it. Their rook and bishop both aim at it too.', 'Your silver on 4h and 5g are lit.', 'Step the silver to 5g.'],
+          refutations: {
+            '5i6i': 'Their rook and bishop back that pawn up, and only your gold and bishop defend 6f, so you cannot take back safely. Defend 6f before you walk the king.',
+            '8h7i': 'With your bishop off 8h, only the gold defends 6f against their rook and bishop, so you cannot take back safely.',
+            '6f6e': 'Taking on 6e opened the diagonal. Leave the pawn on 6f and defend it.',
           },
-          solved: 'Clear the seat, then seat the king.',
+          missFor: {
+            '6h5g': 'Use the other silver. The one on 6h stays beside your king; bring the silver on 4h to 5g.',
+            '6h7g': 'That guards 6f too, but it leaves 6h empty beside your king. The silver on 4h is free: bring it to 5g.',
+            '6g6f': 'Take back with the silver, so the gold stays on 6g. A gold on 6f is easily chased by their silver from 5d.',
+          },
+          solved: 'You stopped building and kept 6f. Walk the king in once the center is quiet.',
         },
       },
     },

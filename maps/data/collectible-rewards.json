@@ -225,7 +225,7 @@
     "revelationId": "two-bones",
     "step": 0,
     "window": "5-4",
-    "detail": "After learning Oblivious Cat, reach level 15 and speak to Shichigoro at Gion Inari Shrine for the painting."
+    "detail": "After the Flying Squirrel painting, reach level 15 and speak to Shichigoro at Gion Inari Shrine for the painting."
   },
   {
     "id": "revelation-picture-true-dual-sword-dance",
@@ -242,8 +242,8 @@
     "name": "Painting of a Monkey",
     "revelationId": "monkey-drop",
     "step": 0,
-    "window": "5-13",
-    "detail": "Learn Oblivious Cat and finish the greatsword tutorial, then reach level 17 and get the painting from Shichigoro at Gion Inari Shrine."
+    "window": "5-15",
+    "detail": "After the Dog painting and the greatsword tutorial, reach level 17 and get the painting from Shichigoro at Gion Inari Shrine."
   },
   {
     "id": "revelation-picture-dancing-cat",
@@ -251,8 +251,8 @@
     "name": "Painting of a Sleeping Cat",
     "revelationId": "dancing-cat",
     "step": 0,
-    "window": "5-13",
-    "detail": "After learning Oblivious Cat and finishing the greatsword tutorial, reach level 18 and collect the painting from Shichigoro at Gion Inari Shrine."
+    "window": "5-15",
+    "detail": "After the Monkey painting, reach level 18 and collect the painting from Shichigoro at Gion Inari Shrine."
   },
   {
     "id": "revelation-picture-karakuri-spin",
@@ -479,8 +479,8 @@
     "area": "st_kaido_rakunai",
     "x": 0.608925,
     "y": 0.67528,
-    "window": "6-3",
-    "detail": "After beginning training in Chapter 6, speak to the monk near Shijo Bridge on Kawaramachi and choose the first option to hear him out."
+    "window": "6-1",
+    "detail": "From Chapter 6, speak to the monk near Shijo Bridge on Kawaramachi and choose the first option to hear him out."
   },
   {
     "id": "recipe-ancient",
@@ -489,8 +489,8 @@
     "area": "st_kajiya",
     "x": 0.346413,
     "y": 0.178261,
-    "window": "5-13",
-    "detail": "After the Rakugai Blacksmith opens for crafting, ask him about the Ancient Shichishito to get this scroll."
+    "window": "5-15",
+    "detail": "After the greatsword lesson, go into the Rakugai Blacksmith and talk to him. He gives you this scroll on your first visit."
   },
   {
     "id": "recipe-divine-age",

@@ -1,7 +1,7 @@
 // Dojo copy · Part Five · Kenzan.
 // Authored text. Wire it in without rewording. Report factual problems
 // instead of editing them. See copy/README.md for the schema.
-// Facts here come from data/shogi/routes.json. If a test finds a
+// Facts here come from data/shogi/dojo-routes.json. If a test finds a
 // mismatch, report it rather than editing the sentence.
 // Skill 12.4 is redesigned in the fix brief. Its exercise ids are NEW.
 

@@ -8,12 +8,13 @@ export { isCpuContinuation, isLegacyCpuContinuation, MAX_CPU_CONTINUATION_LENGTH
 export const TAKE_BACK_LIMIT = 3;
 
 // The named-match initializer 0x0ccb4 reads the Shift-JIS field at 0x30c of the
-// installed preset. なし gives no Take Backs; every other value gives three.
+// installed preset. なし gives no Take Backs; every other value gives three. The
+// Chapter 10 story match (story-01 and story-02, both test01.bin) has あり.
 const WITHOUT_TAKE_BACKS = new Set([
   'challenge-01', 'challenge-05', 'challenge-11', // touha0000, touha0004, touha0010
   'ranked-27', 'ranked-28', 'ranked-29', 'ranked-30', // kyokumen0027–kyokumen0030
 ]);
-const NAMED_PRESET = /^(?:challenge-(?:0[1-9]|1[01])|ranked-(?:[0-2]\d|30))$/;
+const NAMED_PRESET = /^(?:challenge-(?:0[1-9]|1[01])|ranked-(?:[0-2]\d|30)|story-0[12])$/;
 
 /** Uses for a named preset, or null when the match has no retail Take Back. */
 export function takeBackAllowance(presetId) {

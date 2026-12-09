@@ -1,4 +1,6 @@
 import boatReceipt from '../../../data/shogi/nukesaku-boat-receipt.json' with { type: 'json' };
+// The dojo's own copy of the lines it teaches: these rows keep citing the lines they were written for.
+import routes from './dojo-route-catalogue.mjs';
 import { ladderNativeRows } from './library-ladder.mjs';
 
 // Gate 2's allowlist uses one-based starting records and ledger lines.
@@ -27,7 +29,7 @@ const proofs = {
   25: { checked: 26, mate: '7i8h' },
 };
 
-export function createLibraryKenzan(routes) {
+export function createLibraryKenzan() {
   const rows = {
     'M23:main': {
       rootSfen: boatReceipt.start,

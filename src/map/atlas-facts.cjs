@@ -2529,7 +2529,7 @@ const patches = [
     "expected": [
       [
         "steps.0.text",
-        "After learning Oblivious Cat, reach level 15 and speak to Shichigoro at Gion Inari Shrine for the painting."
+        "After the Flying Squirrel painting, reach level 15 and speak to Shichigoro at Gion Inari Shrine for the painting."
       ],
       [
         "steps.1.text",
@@ -2562,7 +2562,7 @@ const patches = [
     "expected": [
       [
         "steps.0.text",
-        "After learning Oblivious Cat, reach level 15 and speak to Shichigoro at Gion Inari Shrine for the painting."
+        "After the Flying Squirrel painting, reach level 15 and speak to Shichigoro at Gion Inari Shrine for the painting."
       ],
       [
         "steps.1.text",
@@ -2577,7 +2577,7 @@ const patches = [
       {
         "label": "Level needed",
         "value": "At least 15",
-        "note": "After learning Oblivious Cat, reach level 15 and speak to Shichigoro at Gion Inari Shrine for the painting."
+        "note": "After the Flying Squirrel painting, reach level 15 and speak to Shichigoro at Gion Inari Shrine for the painting."
       }
     ]
   },
@@ -2590,7 +2590,7 @@ const patches = [
     "expected": [
       [
         "steps.0.text",
-        "After learning Oblivious Cat, reach level 15 and speak to Shichigoro at Gion Inari Shrine for the painting."
+        "After the Flying Squirrel painting, reach level 15 and speak to Shichigoro at Gion Inari Shrine for the painting."
       ],
       [
         "steps.1.text",
@@ -2605,7 +2605,7 @@ const patches = [
       {
         "label": "Level needed",
         "value": "At least 15",
-        "note": "After learning Oblivious Cat, reach level 15 and speak to Shichigoro at Gion Inari Shrine for the painting."
+        "note": "After the Flying Squirrel painting, reach level 15 and speak to Shichigoro at Gion Inari Shrine for the painting."
       }
     ]
   },
@@ -2652,7 +2652,7 @@ const patches = [
     "expected": [
       [
         "steps.0.text",
-        "After learning Oblivious Cat and finishing the greatsword tutorial, reach level 17 and get the painting from Shichigoro."
+        "After the Dog painting and the greatsword tutorial, reach level 17 and get the painting from Shichigoro."
       ],
       [
         "steps.1.text",
@@ -2693,7 +2693,7 @@ const patches = [
     "expected": [
       [
         "steps.0.text",
-        "After learning Oblivious Cat and finishing the greatsword tutorial, reach level 17 and get the painting from Shichigoro."
+        "After the Dog painting and the greatsword tutorial, reach level 17 and get the painting from Shichigoro."
       ],
       [
         "steps.1.text",
@@ -2730,7 +2730,7 @@ const patches = [
     "expected": [
       [
         "steps.0.text",
-        "After learning Oblivious Cat and finishing the greatsword tutorial, reach level 17 and get the painting from Shichigoro."
+        "After the Dog painting and the greatsword tutorial, reach level 17 and get the painting from Shichigoro."
       ],
       [
         "steps.1.text",
@@ -2767,7 +2767,7 @@ const patches = [
     "expected": [
       [
         "steps.0.text",
-        "After learning Oblivious Cat and finishing the greatsword tutorial, reach level 17 and get the painting from Shichigoro."
+        "After the Dog painting and the greatsword tutorial, reach level 17 and get the painting from Shichigoro."
       ],
       [
         "steps.1.text",
@@ -2790,7 +2790,7 @@ const patches = [
       {
         "label": "Level needed",
         "value": "At least 17",
-        "note": "After learning Oblivious Cat and finishing the greatsword tutorial, reach level 17 and get the painting from Shichigoro."
+        "note": "After the Dog painting and the greatsword tutorial, reach level 17 and get the painting from Shichigoro."
       }
     ]
   },
@@ -2803,7 +2803,7 @@ const patches = [
     "expected": [
       [
         "steps.0.text",
-        "After learning Oblivious Cat and finishing the greatsword tutorial, reach level 17 and get the painting from Shichigoro."
+        "After the Dog painting and the greatsword tutorial, reach level 17 and get the painting from Shichigoro."
       ],
       [
         "steps.1.text",
@@ -2826,7 +2826,7 @@ const patches = [
       {
         "label": "Level needed",
         "value": "At least 17",
-        "note": "After learning Oblivious Cat and finishing the greatsword tutorial, reach level 17 and get the painting from Shichigoro."
+        "note": "After the Dog painting and the greatsword tutorial, reach level 17 and get the painting from Shichigoro."
       }
     ]
   },
@@ -2840,7 +2840,7 @@ const patches = [
     "expected": [
       [
         "steps.0.text",
-        "After learning Oblivious Cat and finishing the greatsword tutorial, reach level 18 and collect the painting from Shichigoro at Gion Inari Shrine."
+        "After the Monkey painting, reach level 18 and collect the painting from Shichigoro at Gion Inari Shrine."
       ],
       [
         "steps.1.text",
@@ -2873,7 +2873,7 @@ const patches = [
     "expected": [
       [
         "steps.0.text",
-        "After learning Oblivious Cat and finishing the greatsword tutorial, reach level 18 and collect the painting from Shichigoro at Gion Inari Shrine."
+        "After the Monkey painting, reach level 18 and collect the painting from Shichigoro at Gion Inari Shrine."
       ],
       [
         "steps.1.text",
@@ -2888,7 +2888,7 @@ const patches = [
       {
         "label": "Level needed",
         "value": "At least 18",
-        "note": "After learning Oblivious Cat and finishing the greatsword tutorial, reach level 18 and collect the painting from Shichigoro at Gion Inari Shrine."
+        "note": "After the Monkey painting, reach level 18 and collect the painting from Shichigoro at Gion Inari Shrine."
       }
     ]
   },
@@ -2901,7 +2901,7 @@ const patches = [
     "expected": [
       [
         "steps.0.text",
-        "After learning Oblivious Cat and finishing the greatsword tutorial, reach level 18 and collect the painting from Shichigoro at Gion Inari Shrine."
+        "After the Monkey painting, reach level 18 and collect the painting from Shichigoro at Gion Inari Shrine."
       ],
       [
         "steps.1.text",
@@ -2916,7 +2916,7 @@ const patches = [
       {
         "label": "Level needed",
         "value": "At least 18",
-        "note": "After learning Oblivious Cat and finishing the greatsword tutorial, reach level 18 and collect the painting from Shichigoro at Gion Inari Shrine."
+        "note": "After the Monkey painting, reach level 18 and collect the painting from Shichigoro at Gion Inari Shrine."
       }
     ]
   },
@@ -8422,7 +8422,7 @@ const patches = [
     "expected": [
       [
         "entries.2.detail",
-        "After learning Oblivious Cat, reach level 15 and speak to Shichigoro at Gion Inari Shrine for the painting."
+        "After the Flying Squirrel painting, reach level 15 and speak to Shichigoro at Gion Inari Shrine for the painting."
       ],
       [
         "entries.2.name",
@@ -8433,7 +8433,7 @@ const patches = [
       {
         "label": "Level",
         "value": "At least 15",
-        "note": "After learning Oblivious Cat, reach level 15 and speak to Shichigoro at Gion Inari Shrine for the painting."
+        "note": "After the Flying Squirrel painting, reach level 15 and speak to Shichigoro at Gion Inari Shrine for the painting."
       }
     ]
   },
@@ -8446,7 +8446,7 @@ const patches = [
     "expected": [
       [
         "entries.3.detail",
-        "Learn Oblivious Cat and finish the greatsword tutorial, then reach level 17 and get the painting from Shichigoro at Gion Inari Shrine."
+        "After the Dog painting and the greatsword tutorial, reach level 17 and get the painting from Shichigoro at Gion Inari Shrine."
       ],
       [
         "entries.3.name",
@@ -8457,7 +8457,7 @@ const patches = [
       {
         "label": "Level",
         "value": "At least 17",
-        "note": "Learn Oblivious Cat and finish the greatsword tutorial, then reach level 17 and get the painting from Shichigoro at Gion Inari Shrine."
+        "note": "After the Dog painting and the greatsword tutorial, reach level 17 and get the painting from Shichigoro at Gion Inari Shrine."
       }
     ]
   },
@@ -8470,7 +8470,7 @@ const patches = [
     "expected": [
       [
         "entries.4.detail",
-        "After learning Oblivious Cat and finishing the greatsword tutorial, reach level 18 and collect the painting from Shichigoro at Gion Inari Shrine."
+        "After the Monkey painting, reach level 18 and collect the painting from Shichigoro at Gion Inari Shrine."
       ],
       [
         "entries.4.name",
@@ -8481,7 +8481,7 @@ const patches = [
       {
         "label": "Level",
         "value": "At least 18",
-        "note": "After learning Oblivious Cat and finishing the greatsword tutorial, reach level 18 and collect the painting from Shichigoro at Gion Inari Shrine."
+        "note": "After the Monkey painting, reach level 18 and collect the painting from Shichigoro at Gion Inari Shrine."
       }
     ]
   },

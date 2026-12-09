@@ -11,7 +11,8 @@
   const compactBar = compactTracker.querySelector('#completion-compact-bar');
   const compactTotal = compactTracker.querySelector('#completion-compact-total');
   const compactRows = new Map([...compactTracker.querySelectorAll('[data-compact-category]')].map(row =>
-    [row.dataset.compactCategory, { row, count: row.querySelector('[data-compact-count]') }]));
+    [row.dataset.compactCategory, { row, count: row.querySelector('[data-compact-count]'), stamp: row.querySelector(':scope > .completion-stamp') }]));
+  const stamps = createCompletionStamps([tracker, compactTracker], viewSignal);
   const hiddenNote = tracker.querySelector('#completion-hidden-note');
   const key = 'kenzan-guide:completion-preferences';
   const themeKey = 'kenzan-guide:completion-theme';
@@ -112,6 +113,7 @@
   const collectibleRow = tracker.querySelector('[data-completion-include="collectibles"]');
   const collectibleToggle = collectibleRow.querySelector('#completion-collectibles-toggle');
   const collectibleCount = collectibleRow.querySelector('[data-completion-count]');
+  const collectibleStamp = collectibleRow.querySelector('.completion-stamp');
   const collectibleOptions = tracker.querySelector('#completion-collectible-options');
   const collectibleVisibility = [document.getElementById('collectibles'), document.getElementById('collectibles-wild-turtle'),
     ...guideLayout.querySelectorAll('[data-completion-section="collectibles"]')];
@@ -152,7 +154,8 @@
     if (id === 'substories') visibility.push(...guideLayout.querySelectorAll('#guide .chapter'));
     else if (section && !shared && id !== 'minigame-completion') visibility.push(section);
     if (id === 'locker-keys') visibility.push(document.querySelector('#locker-keys .side-content-filters'));
-    return { id, input, count: input.parentElement.querySelector('[data-completion-count]'), visibility, goals, game: input.hasAttribute('data-game-category') };
+    return { id, input, count: input.parentElement.querySelector('[data-completion-count]'), stamp: input.parentElement.querySelector('.completion-stamp'),
+      visibility, goals, game: input.hasAttribute('data-game-category') };
   });
   const minigamesSection = document.getElementById('minigame-completion');
   const trainingMinigames = document.getElementById('minigame-training-mastery');
@@ -180,9 +183,11 @@
 
 
   function updateCompactRow(id, included, done, total) {
-    const { row, count } = compactRows.get(id);
+    const { row, count, stamp } = compactRows.get(id);
     row.hidden = !included;
-    if (included) count.textContent = `${done} / ${total}`;
+    if (!included) return;
+    count.textContent = `${done} / ${total}`;
+    stamps.set(stamp, done, total);
   }
 
   function updateCategoryMeter(row, done, total) {
@@ -201,15 +206,17 @@
       }
     }
     collectibleCount.textContent = `${completed} / ${total}`;
+    stamps.set(collectibleStamp, completed, total);
     updateCategoryMeter(collectibleRow, completed, total);
     updateCompactRow('collectibles', collectibleAll.checked || collectibleAll.indeterminate, completed, total);
     let gameTotal = 0;
     let gameDone = 0;
-    for (const { id, input, count, goals, game } of categories) {
+    for (const { id, input, count, stamp, goals, game } of categories) {
       const done = goals.filter(group => id === 'minigame-completion'
         ? group.length && group.every(check => check.checked)
         : group.some(check => check.checked)).length;
       count.textContent = `${done} / ${goals.length}`;
+      stamps.set(stamp, done, goals.length);
       updateCategoryMeter(input.parentElement, done, goals.length);
       const highlight = highlights.get(id);
       if (highlight) {
@@ -345,6 +352,7 @@
   }, { signal: viewSignal });
   loadPreferences();
   updateCounts();
+  stamps.settle();
   tracker.hidden = false;
   themeSettings.hidden = false;
   mountCompletionDrawer(compactTracker, tracker, themeSettings, viewSignal, guideChrome);

@@ -53,6 +53,8 @@ if (typeof document !== 'undefined') (() => {
         template.innerHTML = record.html;
         const row = template.content.firstElementChild;
         for (const panel of row.querySelectorAll('[data-equipment-panel]')) panel.open = openPanels.has(panel.dataset.equipmentPanel);
+        // A linked row keeps its jump highlight when it scrolls back into view.
+        row.toggleAttribute('data-guide-target', guideView.isRoutedTarget(record.id));
         return row;
       } });
 
@@ -69,7 +71,7 @@ if (typeof document !== 'undefined') (() => {
       reset.hidden = !(search.value || effect.value !== 'all' || sort.value !== 'name');
       remember();
     }
-    function reveal(id, { focus = false } = {}) {
+    function reveal(id) {
       const record = byId.get(id);
       if (!record && id !== root.id) return;
       if (disclosure) disclosure.open = true;
@@ -78,12 +80,7 @@ if (typeof document !== 'undefined') (() => {
       }
       render();
       if (record) windowed.revealIndex(matching.indexOf(record));
-      if (focus) requestAnimationFrame(() => {
-        if (viewSignal.aborted || location.hash.slice(1) !== id) return;
-        const target = record ? document.getElementById(record.id) : disclosure?.querySelector(':scope > summary') ?? search;
-        target?.scrollIntoView({ block: 'start' });
-        target?.focus({ preventScroll: true });
-      });
+      return record ? document.getElementById(record.id) : root;
     }
     form.hidden = false;
     form.addEventListener('submit', event => event.preventDefault(), { signal: viewSignal });
@@ -106,13 +103,10 @@ if (typeof document !== 'undefined') (() => {
     if (Number.isFinite(saved.scrollTop)) { list.scrollTop = Math.max(0, saved.scrollTop); windowed.refresh(); }
     return { reveal };
   });
-  function revealEquipmentLink(options) {
-    const id = location.hash.slice(1);
-    for (const controller of controllers) controller.reveal(id, options);
-  }
-  guideView.revealEquipmentLink = revealEquipmentLink;
-  viewSignal.addEventListener('abort', () => {
-    if (guideView.revealEquipmentLink === revealEquipmentLink) delete guideView.revealEquipmentLink;
-  }, { once: true });
-  revealEquipmentLink();
+  // Armor and accessories IDs are distinct; at most one catalogue owns a link.
+  guideView.addLinkRevealer(id => {
+    let target;
+    for (const controller of controllers) target = controller.reveal(id) ?? target;
+    return target;
+  });
 })();

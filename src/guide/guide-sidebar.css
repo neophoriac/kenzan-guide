@@ -77,15 +77,16 @@
 .guide-nav-group:has(> .guide-group-heading[aria-expanded='true']) .guide-group-heading .guide-group-chevron { rotate: 90deg; color: var(--guide-nav-accent); }
 .guide-group-icon { display: grid; place-items: center; width: 30px; height: 30px; }
 .guide-nav-topics { padding: .35rem 0 .6rem; }
-/* sidebar-group-motion.js clips a list while it grows or shrinks; the chevron turns on the same timing. */
-.guide-nav-topics[data-moving] { overflow: clip; }
+/* sidebar-list-motion.js clips a list while it grows or shrinks; the chevron turns on the same timing. */
+:is(.guide-nav-topics, .guide-nav-sections)[data-moving] { overflow: clip; }
 .guide-nav-link { display: flex; align-items: center; gap: .5rem; width: 100%; min-height: 36px; padding: .35rem .6rem .35rem 3.1rem; border: 0; border-radius: 8px;
   background: transparent; color: var(--guide-nav-ink); cursor: pointer; text-align: left; font-size: .95rem; }
 .guide-nav-link:hover { background: var(--guide-nav-hover); }
 .guide-nav-link[aria-current='page'] { background: var(--guide-nav-current); color: var(--guide-nav-ink); font-weight: 650; }
 .guide-nav-link .guide-topic-count { margin-left: auto; font-size: .8rem; color: inherit; opacity: .75; font-variant-numeric: tabular-nums; display: grid; place-items: center; }
 .guide-nav-link .guide-topic-count .guide-nav-icon { width: 15px; height: 15px; }
-.guide-nav-sections { margin: .1rem 0 .4rem 3.1rem; }
+/* Vertical padding, not margin, so the list's motion includes its spacing. */
+.guide-nav-sections { margin-left: 3.1rem; padding: .1rem 0 .4rem; }
 .guide-nav-sections .guide-nav-link { min-height: 30px; padding: .15rem .55rem; font-size: .875rem; color: var(--guide-nav-muted); }
 .guide-nav-sections .guide-nav-link[aria-current='location'] { background: var(--guide-nav-current); color: var(--guide-nav-ink); font-weight: 650; }
 

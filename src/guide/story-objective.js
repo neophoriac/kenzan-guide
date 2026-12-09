@@ -1,6 +1,8 @@
 // Owns the top-bar story chip and its panel. The panel's select is the guide's
 // only objective control: guide.js applies its value, and kenzanStoryFollow owns
 // following. This owner only shows that state and opens or closes the panel.
+// The panel's sync row belongs to the save reader (tracker/story-panel-sync.js);
+// closing the panel announces `kenzan:story-panel-close` on the panel for it.
 function mountStoryObjective(root, storyData, follower, signal) {
   const chip = root.querySelector('[data-guide-story-chip]');
   const value = chip.querySelector('[data-guide-story-value]');
@@ -17,7 +19,9 @@ function mountStoryObjective(root, storyData, follower, signal) {
     if (panel.hidden === !open) return;
     panel.hidden = !open;
     chip.setAttribute('aria-expanded', String(open));
-    if (!open && returnFocus) chip.focus({ preventScroll: true });
+    if (open) return;
+    panel.dispatchEvent(new CustomEvent('kenzan:story-panel-close'));
+    if (returnFocus) chip.focus({ preventScroll: true });
   }
 
   function refresh() {
@@ -52,11 +56,19 @@ function mountStoryObjective(root, storyData, follower, signal) {
   document.addEventListener('pointerdown', event => {
     if (!panel.hidden && !root.contains(event.target)) setOpen(false);
   }, { capture: true, signal });
+  // A link in the panel leads elsewhere in the guide (the tracker's sync
+  // controls); following it in this tab closes the panel.
+  panel.addEventListener('click', event => {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    if (event.target.closest('a[href]')) setOpen(false);
+  }, options);
   action.addEventListener('click', () => {
     if (follower.state().enabled) follower.pause();
     else follower.followSave();
     refresh();
-    if (action.hidden) select.focus({ preventScroll: true });
+    if (!action.hidden) return;
+    const next = [...panel.querySelectorAll('[data-guide-story-actions] > :is(button, a)')].find(control => !control.hidden);
+    (next ?? select).focus({ preventScroll: true });
   }, options);
   select.addEventListener('change', refresh, options);
   document.addEventListener('kenzan:quest-filter', refresh, options);

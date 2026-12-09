@@ -123,7 +123,7 @@
   {
     "id": "swordless-justice",
     "name": "Gion Martial Arts - Swordless Justice",
-    "window": "12-2",
+    "window": "11-1",
     "time": "Start before Gion closes",
     "related": true,
     "steps": [
@@ -132,6 +132,6 @@
       "Return to the students outside Zanki Dojo. Speak to the group to watch Komaki’s farewell and learn Swordless Justice."
     ],
     "pin": {"area":"st_rakugaicho","x":0.499526,"y":0.825112,"location":"Outside Zanki Dojo","source":"wdr.par pac_ST_RAKUGAICHO.bin uid007c06e6 actor position"},
-    "source": "wdr.par uid007c0164.msg, uid007c06e5.msg, uid017c0627.msg and uid007c06e6.msg. The last event grants skill 0x84 after KOMAKI 87 (the duel) is set. The finale window and training prerequisites are cross-checked with KHHsubs."
+    "source": "wdr.par uid007c0164.msg, uid007c06e5.msg, uid017c0627.msg and uid007c06e6.msg. The last event grants skill 0x84 after KOMAKI 87 (the duel) is set. Komaki’s menu sets KOMAKI 84 once SHIBU 56 (Zanki training complete) and KOMAKI 83 (all ten lessons, the last being Shot Stopper from 11-1) are set; the students and the duel need only the Chapter 10 start, so the route opens at 11-1."
   }
 ]

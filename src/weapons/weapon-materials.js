@@ -108,30 +108,25 @@
           : 'No owned ingredients match these filters. Clear the filters or turn off Owned only.';
     if (empty.innerHTML !== emptyMessage) empty.innerHTML = emptyMessage;
     reset.hidden = !search.value && kind.value === 'material' && source.value === 'all' && !ownedOnly.checked;
-    viewState.forgingMaterials = { expanded: root.open, hash: location.hash, search: search.value, kind: kind.value, source: source.value, ownedOnly: ownedOnly.checked,
+    viewState.forgingMaterials = { expanded: root.open, search: search.value, kind: kind.value, source: source.value, ownedOnly: ownedOnly.checked,
       open: rows.filter(row => row.querySelector('.forging-uses').open).map(row => row.id),
       openSources: rows.filter(row => row.querySelector('.forging-where').open).map(row => row.id) };
     if (focusedRow?.hidden || (focusedEmpty && (empty.hidden || !focused.isConnected))) ownedOnly.focus({ preventScroll: true });
   }
-  function revealLink({ focus = false } = {}) {
-    const row = rows.find(row => '#' + row.id === location.hash);
-    if (!row && location.hash !== '#weapon-materials') return;
+  // Guide routing calls this on every navigation, then scrolls to and focuses
+  // the returned row. Filters that hide the linked row give way to it.
+  function revealLink(id) {
+    const row = rows.find(row => row.id === id);
+    if (!row && id !== root.id) return;
     root.open = true;
     if (row?.hidden) {
       search.value = '';
       kind.value = row.dataset.kind;
       source.value = 'all';
       ownedOnly.checked = false;
-      filter();
     }
     filter();
-    if (focus) requestAnimationFrame(() => {
-      const target = row ?? root;
-      if (!viewSignal.aborted && location.hash === '#' + target.id) {
-        target.scrollIntoView({ block: 'start' });
-        (row ?? root.querySelector('summary')).focus({ preventScroll: true });
-      }
-    });
+    return row ?? root;
   }
   fields.hidden = false;
   fields.addEventListener('submit', event => event.preventDefault(), { signal: viewSignal });
@@ -144,11 +139,6 @@
     search.value = ''; kind.value = 'material'; source.value = 'all'; ownedOnly.checked = false;
     filter(); search.focus();
   }, { signal: viewSignal });
-  window.addEventListener('hashchange', () => revealLink({ focus: true }), { signal: viewSignal });
-  document.addEventListener('click', event => {
-    const link = event.target.closest('a[href^="#forging-"], a[href="#weapon-materials"]');
-    if (link?.hash === location.hash) revealLink({ focus: true });
-  }, { signal: viewSignal });
+  guideView.addLinkRevealer(revealLink);
   filter();
-  if (saved.hash !== location.hash) revealLink();
 })();

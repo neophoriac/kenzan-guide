@@ -1,4 +1,4 @@
-import routes from '../../../data/shogi/routes.json' with { type: 'json' };
+import routes from '../route-catalogue.mjs';
 import { parseSfen } from '../rules.mjs';
 import { partOne } from './curriculum/part-1.mjs';
 import { partTwo } from './curriculum/part-2.mjs';

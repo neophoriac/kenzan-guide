@@ -55,7 +55,7 @@ function trainingAvailability(storyOrder) {
     const clocks = { yabusame: ['day', 'evening'], tengu: ['evening'] }[group];
     for (const { id, window } of entries) {
       const key = `${group}-${id}`;
-      assert(/^\d+-\d+$/.test(window), `Missing first window for training activity ${key}`);
+      assert(/^\d+-\d+[a-z]?$/.test(window), `Missing first window for training activity ${key}`);
       rules[key] = {
         first: storyOrder(key === 'inventions-back-pain-remedy' ? '7-4' : window),
         closes: key === 'komaki-komaki-swordless-justice' ? undefined : closes,

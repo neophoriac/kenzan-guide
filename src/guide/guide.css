@@ -203,7 +203,7 @@ h1 { margin: 0 0 1rem; font-size: clamp(2.35rem, 5vw, 4.35rem); font-weight: 500
   font-style: italic;
   font-variant-numeric: tabular-nums;
 }
-:is(#save-story-playtime, #save-player-money) {
+#save-story-playtime {
   font-size: .78rem;
   font-variant-numeric: tabular-nums;
   border: 1px solid var(--ct-line);
@@ -211,18 +211,6 @@ h1 { margin: 0 0 1rem; font-size: clamp(2.35rem, 5vw, 4.35rem); font-weight: 500
   padding: .2rem .55rem;
   background: var(--ct-tile);
 }
-#save-player-level {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: .25rem .5rem;
-  color: var(--ct-muted);
-  font-size: .85rem;
-  font-variant-numeric: tabular-nums;
-}
-#save-player-level strong { color: var(--ct-accent); }
-#save-player-level progress { inline-size: 5.5rem; block-size: .65rem; accent-color: var(--ct-accent); }
 :is(#save-story-use, #save-story-reconnect) {
   border: 1px solid var(--ct-line);
   border-radius: .35rem;
@@ -242,6 +230,7 @@ h1 { margin: 0 0 1rem; font-size: clamp(2.35rem, 5vw, 4.35rem); font-weight: 500
 #completion-tracker .completion-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .25rem .5rem; }
 .completion-group a { color: var(--ct-accent); }
 .completion-target { grid-column: 2 / -1; color: var(--ct-muted); }
+:where(#completion-tracker) .completion-row > .completion-stamp { grid-column: 2 / -1; }
 #completion-collectibles-toggle {
   grid-column: 2 / -1;
   justify-self: start;
@@ -432,6 +421,9 @@ h1 { margin: 0 0 1rem; font-size: clamp(2.35rem, 5vw, 4.35rem); font-weight: 500
 .completion-compact-group + .completion-compact-group { border-top: 1px solid var(--ct-line); }
 .completion-compact-list ul { list-style: none; margin: .2rem 0 0; padding: 0; }
 .completion-compact-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 .45rem; padding: .19rem 0; }
+.completion-compact-list li[data-checklist-complete] { grid-template-columns: minmax(0, 1fr) auto auto; }
+.completion-compact-list li[data-checklist-complete] > .completion-count { grid-area: 1 / 3; }
+.completion-compact-list li[data-checklist-complete] > .completion-stamp { grid-area: 1 / 2; }
 .completion-compact-list li > ul { grid-column: 1 / -1; padding-inline-start: .6rem; border-inline-start: 1px solid var(--ct-line); }
 #completion-compact a { color: var(--ct-accent); }
 .completion-compact-footer {
@@ -474,7 +466,7 @@ p { margin: .55rem 0 1rem; }
 .chapter { padding-top: .5rem; }
 .group-title { color: var(--muted); padding-bottom: .3rem; }
 .quest { padding: 1rem 0 1.1rem; }
-.quest:target { background: var(--tint); box-shadow: .65rem 0 var(--tint), -.65rem 0 var(--tint); }
+.quest[data-guide-target] { background: var(--tint); box-shadow: .65rem 0 var(--tint), -.65rem 0 var(--tint); }
 .quest-heading { display: flex; align-items: start; justify-content: space-between; gap: .75rem; margin-bottom: .5rem; }
 .quest h4 { margin: 0; font-size: 1.15rem; line-height: 1.35; }
 .quest h4 a { color: inherit; }
@@ -499,7 +491,7 @@ p { margin: .55rem 0 1rem; }
 .guidebook-milestones [data-status="ready"] .guidebook-dot { border-color: var(--accent); }
 .guidebook-milestones [data-status="done"] .guidebook-dot { border-color: var(--accent); background: var(--accent); }
 .revelation-entry { padding: .75rem 0 1rem; }
-.revelation-entry:target { background: var(--tint); box-shadow: .65rem 0 var(--tint), -.65rem 0 var(--tint); }
+.revelation-entry[data-guide-target] { background: var(--tint); box-shadow: .65rem 0 var(--tint), -.65rem 0 var(--tint); }
 .revelation-entry h4, .revelation-entry p { margin: 0 0 .4rem; }
 .revelation-entry h5 { margin: .6rem 0 .3rem; font-size: .95rem; }
 .revelation-entry dl { margin: 0 0 .55rem; display: grid; grid-template-columns: max-content 1fr; column-gap: .75rem; }
@@ -699,6 +691,17 @@ p { margin: .55rem 0 1rem; }
 .training-index { display: flex; flex-wrap: wrap; gap: .3rem .85rem; margin: .8rem 0; }
 #training-results { margin: .5rem 0; }
 [data-training-entry] .quest-window-note { margin: .4rem 0 0; font-size: .88rem; }
+/* "Mark in Abilities" links on Training and Revelations reuse the completion pill without a
+   checkbox, because the Abilities page owns it. With no check segment the text is centred.
+   side-checklists.js marks a link data-finished with its ability, and it then takes the
+   finished checkbox's colours, which pointer hover keeps. */
+#guide a.quest-check { justify-content: center; padding-inline: .75rem; text-align: center; }
+#guide a.quest-check[data-finished] { background: var(--completion-accent); color: var(--completion-check-ink); }
+@media (forced-colors: active) {
+  /* Chrome draws a Canvas backplate behind text here, which hides HighlightText on
+     Highlight; opting out keeps these system colours readable. */
+  #guide a.quest-check[data-finished] { forced-color-adjust: none; background: Highlight; color: HighlightText; outline-color: Highlight; }
+}
 .collectible-group > .table-wrap { margin: 0; }
 .turtle-race-progress { margin-block: 1rem; padding-block-start: .7rem; border-block-start: 1px solid var(--line); }
 .turtle-race-progress h5 { margin: 0 0 .4rem; font-size: 1rem; }

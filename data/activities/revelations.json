@@ -44,7 +44,7 @@
     "time": "Day or evening",
     "picture": "Painting of a Dog",
     "steps": [
-      "After learning Oblivious Cat, reach level 15 and speak to Shichigoro at Gion Inari Shrine for the painting.",
+      "After the Flying Squirrel painting, reach level 15 and speak to Shichigoro at Gion Inari Shrine for the painting.",
       "Examine the dog on Yamato Alley South in Rakugai.",
       "Follow the timed prompts in this order: Triangle. Then choose option 3, about using two bones instead of one."
     ],
@@ -78,11 +78,11 @@
     "nativeIndex": 9,
     "id": "monkey-drop",
     "name": "Heavy Sword - Monkey Drop",
-    "window": "5-13",
+    "window": "5-15",
     "time": "Day, evening or night",
     "picture": "Painting of a Monkey",
     "steps": [
-      "After learning Oblivious Cat and finishing the greatsword tutorial, reach level 17 and get the painting from Shichigoro. Eat four times at Shirohebi Udon in Rakugai for Ticket (Leaping Monkey).",
+      "After the Dog painting and the greatsword tutorial, reach level 17 and get the painting from Shichigoro. Eat four times at Shirohebi Udon in Rakugai for Ticket (Leaping Monkey).",
       "Use the ticket at Rakugai’s Sideshow Tent and choose “An Extraordinary Trick! The Amazing Jumping Monkey!” The first showing is free with the ticket. Later showings cost 50 mon.",
       "Follow the timed prompts in this order: Cross → Triangle. Then choose option 2, about how high the little monkey jumps with a pole."
     ],
@@ -97,11 +97,11 @@
     "nativeIndex": 12,
     "id": "dancing-cat",
     "name": "Certain Death - Dancing Cat",
-    "window": "5-13",
+    "window": "5-15",
     "time": "Day, evening or night",
     "picture": "Painting of a Sleeping Cat",
     "steps": [
-      "After learning Oblivious Cat and finishing the greatsword tutorial, reach level 18 and collect the painting from Shichigoro at Gion Inari Shrine.",
+      "After the Monkey painting, reach level 18 and collect the painting from Shichigoro at Gion Inari Shrine.",
       "At Kiyomizudera Entrance, examine the cat beside the temple approach.",
       "Follow the timed prompts in this order: 2 × Triangle. Then choose option 2, about the cat scaling the rock with its leaps."
     ],
@@ -218,7 +218,7 @@
     "nativeIndex": 5,
     "id": "snatching-kite",
     "name": "Hidden Blade - Snatching Kite",
-    "window": "7-6",
+    "window": "7-5",
     "time": "Day or evening",
     "picture": "Painting of a Kite",
     "steps": [

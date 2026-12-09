@@ -17,7 +17,7 @@
       {
         "id": "serene-soul",
         "name": "Zanki Style - Serene Soul",
-        "window": "7-5",
+        "window": "7-4",
         "requires": "Complete the introductory lesson and pay 3,000 mon.",
         "steps": "Block ten of Shibusawa’s attacks. Press L1 again as soon as he breaks your guard.",
         "reward": "Zanki Style - Serene Soul. Lets you restore your guard immediately after it breaks."
@@ -25,7 +25,7 @@
       {
         "id": "chasing-slice",
         "name": "Zanki Style - Chasing Slice",
-        "window": "7-5",
+        "window": "7-4",
         "requires": "Complete the introductory lesson and pay 5,300 mon.",
         "steps": "Run toward Shibusawa and press Triangle to land the running strike. Complete the practice prompt.",
         "reward": "Zanki Style - Chasing Slice. A single-sword strike powered by your run."
@@ -33,7 +33,7 @@
       {
         "id": "whirlwind-slash",
         "name": "Zanki Style - Whirlwind Slash",
-        "window": "7-5",
+        "window": "7-4",
         "requires": "Complete the introductory lesson and pay 1 ryō and 500 mon. The payment dialogue incorrectly displays 5,000 mon for the remainder.",
         "steps": "Hold R1, push the left stick away from Shibusawa and press Triangle to perform the sweep. Complete the practice prompt.",
         "reward": "Zanki Style - Whirlwind Slash. A sweeping single-sword attack that targets the legs."
@@ -41,7 +41,7 @@
       {
         "id": "riposte",
         "name": "Zanki Style - Riposte",
-        "window": "7-5",
+        "window": "7-4",
         "requires": "Complete the introductory lesson and pay 2 ryō and 5,000 mon. The lesson menu incorrectly displays 500 mon for the remainder.",
         "steps": "Press L1 just as Shibusawa’s attack is about to land. After the parry, quickly press Triangle. Complete the practice prompt.",
         "reward": "Zanki Style - Riposte. Follow a timed parry with a single-sword counterattack."
@@ -49,7 +49,7 @@
       {
         "id": "zanki-blade-first",
         "name": "Zanki Blade - 1st Degree",
-        "window": "7-5",
+        "window": "7-4",
         "requires": "Donate a total of 1 ryō through Donate Whatever You Want.",
         "steps": "Accept the first grading match and defeat all 30 opponents before you run out of health.",
         "reward": "Zanki Blade. Hold and release Triangle to deliver a powerful thrust."
@@ -57,7 +57,7 @@
       {
         "id": "zanki-blade-second",
         "name": "Zanki Blade - 2nd Degree",
-        "window": "7-5",
+        "window": "7-4",
         "requires": "Learn 1st Degree and raise your total donations to 3 ryō.",
         "steps": "Accept the second grading match and defeat all 50 opponents.",
         "reward": "Zanki Blade - 2nd Degree. Press Triangle after the initial Zanki Blade to follow up."
@@ -65,11 +65,11 @@
       {
         "id": "zanki-blade-third",
         "name": "Zanki Blade - 3rd Degree",
-        "window": "7-5",
+        "window": "7-4",
         "requires": "Learn 2nd Degree and raise your total donations to 5 ryō.",
         "steps": "Defeat 100 opponents in the final grading match. Shibusawa is the last opponent. Bring healing items.",
         "reward": "Zanki Blade - 3rd Degree. Press Triangle again after 2nd Degree to finish the chain.",
-        "links": [{"label": "Finale follow-up · Swordless Justice", "href": "#revelation-swordless-justice"}]
+        "links": [{"label": "Follow-up · Swordless Justice", "href": "#revelation-swordless-justice"}]
       }
     ]
   },

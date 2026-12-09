@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const { parseGuide } = require('./search-data.cjs');
 const { flattenTopicDisclosures } = require('./topic-disclosures.cjs');
 const { groups, tools } = require('./topics.cjs');
+const { storyOrder } = require('../quests/story-availability.cjs');
 
 const escape = value => String(value).replace(/[&<>"']/g, char =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
@@ -110,8 +111,7 @@ function arrangeGuideTopics(markup, chapters) {
     const chapter = chapterData.get(topic.id);
     if (!chapter) return topic;
     const quests = chapter.groups.flatMap(({ quests }) => quests);
-    const windows = [...new Set(quests.map(quest => quest.window))].sort((a, b) =>
-      Number(a.split('-')[1]) - Number(b.split('-')[1]));
+    const windows = [...new Set(quests.map(quest => quest.window))].sort((a, b) => storyOrder(a) - storyOrder(b));
     return { ...topic, count: quests.length, sections: windows.map(window => ({
       id: `story-window-${window}`, title: window.replace('-', '.'),
     })) };

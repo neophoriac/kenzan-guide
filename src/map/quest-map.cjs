@@ -2,6 +2,7 @@ const { root: projectRoot } = require("../paths.cjs");
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
+const { storyOrder } = require('../quests/story-availability.cjs');
 
 const folder = path.join(projectRoot, 'maps');
 const stepPhotoFolder = 'assets/quest-step-photos';
@@ -56,8 +57,7 @@ function loadMapQuests(chapters, includeBounties = false) {
     return { ...quest, ...(start ? { pin: { ...start, note: 'First actionable step in this quest’s route.' } } : {}), steps, locations };
   }
   return chapters.flatMap(chapter => chapter.groups.flatMap(({ type, quests }) => type === 'Bounties' && !includeBounties ? [] : quests))
-    .sort((a, b) => Number(a.window.split('-')[0]) - Number(b.window.split('-')[0])
-      || Number(a.window.split('-')[1]) - Number(b.window.split('-')[1]) || a.id - b.id)
+    .sort((a, b) => storyOrder(a.window) - storyOrder(b.window) || a.id - b.id)
     .map(({ id, name, type, window, where, requires, prerequisites, unlock, mapStartLetter }) => {
       const storyUnlock = unlock && [unlock.trigger, unlock.note].filter(Boolean).join(' ');
       if (type === 'Bounties') {

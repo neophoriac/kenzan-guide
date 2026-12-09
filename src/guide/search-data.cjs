@@ -68,7 +68,20 @@ function parseGuide(html) {
 }
 
 function target(node) {
-  return targetTags.has(node.tag) && node.attrs.id && !/^(?:completion-|save-sync-|weapon-tools-|weapon-tree-(?:search|family|viewport|stage))/.test(node.attrs.id);
+  return targetTags.has(node.tag) && node.attrs.id && !node.insideSurface
+    && !/^(?:completion-|save-sync-|weapon-tools-|weapon-tree-(?:search|family|viewport|stage))/.test(node.attrs.id);
+}
+// A fragment link cannot open a dialog or popover, and the Shogi board mounts
+// its own app inside its panel. Their headings are not separate destinations;
+// their text stays searchable through the nearest reachable record.
+function surface(node) {
+  return node.tag === 'dialog' || node.attrs.role === 'dialog' || node.attrs.popover !== undefined
+    || node.attrs['data-shogi-board'] !== undefined;
+}
+function markSurfaces(node, inside = false) {
+  if (typeof node === 'string') return;
+  if (inside) node.insideSurface = true;
+  for (const part of node.parts) markSurfaces(part, inside || surface(node));
 }
 function textOf(node, ownOnly = false) {
   if (typeof node === 'string') return node;
@@ -103,6 +116,7 @@ function kindOf(id) {
 function buildGuideSearchRecords(html, sources, { weapons, inventory, stats = [], recipes = [] } = {}) {
   const main = /<main\b[^>]*id="guide"[^>]*>([\s\S]*?)<\/main>/.exec(html)?.[1] ?? html;
   const tree = parseGuide(expandSearchContent(main, sources));
+  markSurfaces(tree);
   const records = new Map();
   function visit(node, excluded = false) {
     if (typeof node === 'string') return;

@@ -1,4 +1,4 @@
-import catalogue from '../../data/shogi/routes.json';
+import catalogue from './route-catalogue.mjs';
 import { createBoardView, moveLabel } from './board-view.mjs';
 import { applyShogiArtwork, isArtworkPreference } from './artwork.mjs';
 import { mountShogiAbout } from './about-view.mjs';
@@ -33,8 +33,11 @@ import { canOfferTakeBack, takeBackAllowance, takeBackStatus, TakeBackSession } 
 import { mountTakeBackView } from './take-back-view.mjs';
 
 const FREE = { id: 'free', name: 'General CPU', startingSides: ['b', 'w'] };
-const MODES = { challenge: catalogue.challenges, ranked: catalogue.opponents,
-  practice: [FREE, ...catalogue.challenges, ...catalogue.opponents] };
+// The Chapter 10 story match (the Old Man, one entry per answer) once routes.json has a route for it.
+const STORY = catalogue.story ?? [];
+const MODES = { challenge: catalogue.challenges, ranked: catalogue.opponents, story: STORY,
+  practice: [FREE, ...catalogue.challenges, ...catalogue.opponents, ...STORY] };
+const hasMode = mode => mode === 'dojo' || MODES[mode]?.length > 0;
 const CHECKING_MOVE = 'Checking move…';
 const ROUTE_TASKS = [
   'Match over', 'Did the CPU resign?', 'Which CPU move did you see?', 'The recorded route ends here.',
@@ -42,16 +45,29 @@ const ROUTE_TASKS = [
 ].map(task => 'Turn 500 · CPU’s turn\n' + task);
 const FREE_PLAY_TASKS = ['Match over', 'Turn 500 · Your turn', 'Turn 500 · CPU’s turn'];
 
-function options(items) {
+// A story entry is one of Kiryu's answers to the Old Man: Free play names both, and Story routes,
+// whose menu is Kiryu’s answer, lists the answers alone.
+function optionLabel({ name, rank, answer }) {
+  if (rank) return `${name} · ${rank}`;
+  if (answer) return `${name} · “${answer}”`;
+  return name;
+}
+
+function options(items, label = optionLabel) {
   const fragment = document.createDocumentFragment();
-  for (const { id, name, rank } of items) fragment.append(new Option(rank ? `${name} · ${rank}` : name, id));
+  for (const item of items) fragment.append(new Option(label(item), item.id));
   return fragment;
 }
 
+const MATCH_LABELS = { challenge: 'Challenge', story: 'Kiryu’s answer' };
+
 function opponentOptions(mode) {
+  if (mode === 'story') return options(MODES.story, entry => entry.answer);
   if (mode !== 'practice') return options(MODES[mode]);
   const fragment = options([FREE]);
-  for (const [label, entries] of [['Challenges', MODES.challenge], ['Ranked opponents', MODES.ranked]]) {
+  for (const [label, entries] of [['Challenges', MODES.challenge], ['Ranked opponents', MODES.ranked],
+    ['Story match', MODES.story]]) {
+    if (!entries.length) continue;
     const group = document.createElement('optgroup');
     group.label = label;
     group.append(options(entries));
@@ -94,7 +110,10 @@ function summary(outcome) {
 
 export function mountShogiBoard(root, { signal, state }) {
   const get = name => root.querySelector(`[data-shogi-${name}]`);
-  const modes = [...root.querySelectorAll('[data-shogi-mode]')];
+  const modes = [...root.querySelectorAll('[data-shogi-mode]')].filter(button => {
+    button.hidden = !hasMode(button.dataset.shogiMode);
+    return !button.hidden;
+  });
   const modeSelect = get('mode-select');
   modeSelect.append(options(modes.map(button => ({ id: button.dataset.shogiMode, name: button.textContent }))));
   const matchSelect = get('match'), startSelect = get('start'), level = get('level');
@@ -107,7 +126,7 @@ export function mountShogiBoard(root, { signal, state }) {
   const searchReport = get('search-report');
   const renderSearchReport = mountSearchReport(searchReport);
   const preferences = createShogiPreferences();
-  state.mode = resolveShogiMode(state.mode ?? state.tab) ?? preferences.startingMode ?? 'challenge';
+  state.mode = [resolveShogiMode(state.mode ?? state.tab), preferences.startingMode].find(hasMode) ?? 'challenge';
   state.level ??= 5;
   state.matches ??= {};
   state.starts ??= {};
@@ -513,7 +532,7 @@ export function mountShogiBoard(root, { signal, state }) {
       return;
     }
     setWorkspace();
-    get('match-label').textContent = state.mode === 'challenge' ? 'Challenge' : 'Opponent';
+    get('match-label').textContent = MATCH_LABELS[state.mode] ?? 'Opponent';
     matchSelect.replaceChildren(opponentOptions(state.mode));
     matchSelect.value = state.matches[state.mode] ?? MODES[state.mode][0].id;
     if (!matchSelect.value) matchSelect.selectedIndex = 0;
@@ -1223,7 +1242,7 @@ export function mountShogiBoard(root, { signal, state }) {
     const libraryRoute = params.has('dojo-library');
     const requested = params.get('shogi');
     const mode = lesson || libraryRoute ? 'dojo' : resolveShogiMode(requested);
-    if (!mode) return;
+    if (!hasMode(mode)) return;
     const matchId = MODES[mode]?.find(item => item.id === params.get('shogi-match'))?.id;
     if (state.mode !== mode || (matchId && state.matches[mode] !== matchId)) openMode({ mode, matchId });
     if (lesson) {

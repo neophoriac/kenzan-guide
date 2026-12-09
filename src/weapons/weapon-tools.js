@@ -1,4 +1,4 @@
-function mountKenzanWeaponTools(root, { weapons, families, pairs, state, signal, visuals, onTabChange }) {
+function mountKenzanWeaponTools(root, { weapons, families, pairs, force, state, signal, visuals, onTabChange }) {
   const escape = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
   const byId = new Map(weapons.map(weapon => [weapon.id, weapon]));
   const tabs = [...root.querySelectorAll('[data-weapon-tab]')];
@@ -33,7 +33,11 @@ function mountKenzanWeaponTools(root, { weapons, families, pairs, state, signal,
     <p class="weapon-tool-note">Katana and kodachi are separate groups. Other groups follow the in-game weapon checklist.</p>
     <p class="weapon-tool-note" data-compare-status role="status"></p><div class="weapon-pair-fields" data-compare-choices></div>
     <div data-compare-result role="status" aria-live="polite" aria-atomic="true"></div>
-    <p class="weapon-pair-caveat" id="weapon-compare-caveat">These are individual base menu stats, not final damage or dual-sword totals. Force’s full combat effect is not yet verified. A larger number alone does not account for special effects or the move you use.</p>`;
+    <p class="weapon-pair-caveat" id="weapon-compare-caveat">These are individual base menu stats, not final damage or dual-sword totals. Force doesn’t change damage: it decides guard breaks and clashes between weapons of the same class. A larger number alone does not account for special effects or the move you use.</p>
+    ${window.kenzanWeaponForce.renderForceRules(force, { marker: 'compare', open: comparison.forceOpen })}`;
+  compare.addEventListener('toggle', event => {
+    if (event.target.matches('[data-weapon-force-rules]')) comparison.forceOpen = event.target.open;
+  }, { signal, capture: true });
   const ownedSearch = owned.querySelector('#owned-weapon-search');
   const ownedGroup = owned.querySelector('#owned-weapon-group');
   const ownedList = owned.querySelector('[data-owned-list]');

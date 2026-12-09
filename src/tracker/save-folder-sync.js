@@ -169,7 +169,8 @@
     let connected = false;
     let needsReconnect = false;
     let reconnecting = false;
-    let render;
+    // The tracker's folder controls and the story panel's sync row both watch this service.
+    const listeners = new Set();
     let latestTime = -1;
     let storySlot;
     const seen = new Map();
@@ -202,9 +203,15 @@
       updateView();
     }
 
+    function viewState() {
+      return { connected, needsReconnect, reconnecting, busy, picking, status: lastStatus,
+        hasFolder: Boolean(config), auto: Boolean(config?.auto), slot: config?.slot ?? '', slotNames };
+    }
+
     function updateView() {
-      if (render) render({ connected, needsReconnect, reconnecting, busy, picking, status: lastStatus,
-        hasFolder: Boolean(config), auto: Boolean(config?.auto), slot: config?.slot ?? '', slotNames });
+      if (!listeners.size) return;
+      const state = viewState();
+      for (const listener of listeners) listener(state);
     }
 
     function controls(online, reconnect = false) {
@@ -563,19 +570,22 @@
     return { chooseFolder: pickerAvailable ? chooseFolder : undefined, dropFolder: dropAvailable ? dropFolder : undefined,
       reconnectFolder, forgetFolder, setAuto, setSlot, syncNow: () => scan('now'),
       subscribe(listener) {
-        render = listener;
-        updateView();
-        return () => { if (render === listener) render = undefined; };
+        listeners.add(listener);
+        listener(viewState());
+        return () => listeners.delete(listener);
       },
     };
   }
 
+  // Returns focusControl(), which opens the sync disclosure and focuses its next
+  // useful step, for actions elsewhere that send the reader here.
   function mountSaveFolderView(service, reconnectStory, signal) {
     // The scan scheduler and permission state live in the service, outside this view.
     const root = document.querySelector('#save-folder-sync');
     const node = id => root.querySelector('#save-folder-' + id);
     const choose = node('choose');
     const status = node('status');
+    const disclosure = root.closest('details');
     if (!service.subscribe) {
       choose.hidden = true;
       if (service.unsupportedLocation) {
@@ -585,7 +595,12 @@
       } else {
         status.textContent = 'Folder sync isn’t available in this browser. Open this guide in desktop Chrome or Edge, or import a save manually below.';
       }
-      return;
+      return {
+        focusControl() {
+          disclosure.open = true;
+          disclosure.querySelector(':scope > summary').focus({ preventScroll: true });
+        },
+      };
     }
     const reconnect = node('reconnect');
     const now = node('now');
@@ -638,7 +653,7 @@
     });
     signal.addEventListener('abort', unsubscribe, { once: true });
     function focusFolderControl() {
-      root.closest('details').open = true;
+      disclosure.open = true;
       const target = !reconnect.hidden && !reconnect.disabled ? reconnect
         : !choose.hidden && !choose.disabled ? choose
           : !dropZone.hidden ? dropZone : !reconnectStory.hidden && !reconnectStory.disabled ? reconnectStory
@@ -679,6 +694,7 @@
     }, { signal });
     autoPicker.addEventListener('change', () => service.setAuto(autoPicker.checked), { signal });
     slotPicker.addEventListener('change', () => service.setSlot(slotPicker.value), { signal });
+    return { focusControl: focusFolderControl };
   }
 
   if (typeof module === 'object' && module.exports) module.exports = { scanSaveFolder, selectSaves };

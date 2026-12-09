@@ -1,0 +1,76 @@
+/* Completion stamp: the red "Complete" mark on finished tracker rows, owned by
+   src/tracker/completion-stamps.js. Themes supply --ct-stamp (ink), --ct-stamp-fill and the
+   --ct-stamp-family/-weight/-size/-tracking type, and place the stamp in their own rows. */
+.completion-stamp {
+  --stamp-tilt: -9deg;
+  --stamp-rule: 2px;
+  display: inline-block;
+  position: relative;
+  z-index: 1;
+  justify-self: end;
+  align-self: center;
+  margin-inline: .25rem .5rem;
+  padding: .3em .55em .26em calc(.55em + var(--ct-stamp-tracking, .16em));
+  border: var(--stamp-rule) solid;
+  border-radius: .3rem;
+  outline: 1px solid;
+  outline-offset: calc(var(--stamp-rule) - .5px);
+  background: var(--ct-stamp-fill, rgb(24 20 21 / .5));
+  color: var(--ct-stamp, #ee6a52);
+  font-family: var(--ct-stamp-family, 'Source Sans 3', 'Segoe UI', sans-serif);
+  font-size: var(--ct-stamp-size, .78rem);
+  font-weight: var(--ct-stamp-weight, 700);
+  font-style: normal;
+  line-height: 1;
+  letter-spacing: var(--ct-stamp-tracking, .16em);
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: rotate(var(--stamp-tilt));
+  pointer-events: none;
+  /* Uneven pressure, as from a hand-pressed stamp. */
+  -webkit-mask-image: linear-gradient(104deg, #000 0 30%, rgb(0 0 0 / .72) 48%, #000 63%, rgb(0 0 0 / .86) 86%, #000);
+  mask-image: linear-gradient(104deg, #000 0 30%, rgb(0 0 0 / .72) 48%, #000 63%, rgb(0 0 0 / .86) 86%, #000);
+}
+
+/* A checklist left out of the totals keeps its stamp, muted like its count. */
+.completion-row:has(> input:not(:checked, :indeterminate)) > .completion-stamp { opacity: .6; }
+
+#completion-compact .completion-stamp {
+  --stamp-rule: 1.5px;
+  color: var(--ct-stamp, #ee6a52);
+  margin-inline: .15rem .1rem;
+  font-size: calc(var(--ct-stamp-size, .78rem) * .74);
+}
+
+@container completion (width < 34rem) {
+  #completion-tracker .completion-stamp {
+    --stamp-rule: 1.5px;
+    margin-inline: .1rem .3rem;
+    font-size: calc(var(--ct-stamp-size, .78rem) * .78);
+  }
+}
+
+/* A row that finishes during the visit stamps down once, when the stamp is first seen. */
+.completion-stamp[data-stamp-new] { animation: completion-stamp-down 420ms cubic-bezier(.2, .8, .2, 1) both; }
+
+@keyframes completion-stamp-down {
+  0% { opacity: 0; transform: rotate(calc(var(--stamp-tilt) - 7deg)) scale(1.9); }
+  55% { opacity: 1; transform: rotate(calc(var(--stamp-tilt) + 1deg)) scale(.94); }
+  75% { transform: rotate(calc(var(--stamp-tilt) - .5deg)) scale(1.03); }
+  100% { opacity: 1; transform: rotate(var(--stamp-tilt)) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .completion-stamp[data-stamp-new] { animation: completion-stamp-fade 200ms ease-out both; }
+}
+
+@keyframes completion-stamp-fade { from { opacity: 0; } }
+
+@media (forced-colors: active) {
+  .completion-stamp {
+    -webkit-mask-image: none;
+    mask-image: none;
+    background: Canvas;
+    color: CanvasText;
+  }
+}

@@ -337,8 +337,12 @@
   const pickupAnswerPrefix = 'kenzan-guide:pickup-answer:';
   const lastSyncKey = 'kenzan-guide:last-save-sync';
   const syncTimeFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'medium' });
-  const xpFormat = new Intl.NumberFormat();
   let service;
+
+  // A lost folder hides its gameplay details; a manual import stays shown.
+  function shownSnapshot({ latest, folderConnection }) {
+    return folderConnection === 'disconnected' && latest?.kind !== 'manual' ? undefined : latest;
+  }
 
   function pendingKeys(progress) {
     return [...new Set(progress.flatMap(({ keys }) => keys))].filter(key => window.kenzanStorage.getItem(key) !== '1');
@@ -890,12 +894,6 @@
     const storyTime = storyBadge.querySelector('#save-story-time');
     const storyLastSync = storyBadge.querySelector('#save-story-last-sync');
     const lastSyncTime = storyLastSync.querySelector('time');
-    const levelInfo = storyBadge.querySelector('#save-player-level');
-    const moneyInfo = storyBadge.querySelector('#save-player-money');
-    const moneyValue = moneyInfo.querySelector('#save-player-mon');
-    const levelNumber = levelInfo.querySelector('strong');
-    const xpBar = levelInfo.querySelector('progress');
-    const xpStatus = levelInfo.querySelector('#save-player-xp');
     const useStory = storyBadge.querySelector('#save-story-use');
     const followStatus = storyBadge.querySelector('#save-story-follow-status');
     const reconnectStory = storyBadge.querySelector('#save-story-reconnect');
@@ -978,30 +976,9 @@
       if (useStory.hidden) document.querySelector('#completion-title').focus({ preventScroll: true });
     }, options);
 
-    function updateLevel(playerLevel) {
-      levelInfo.hidden = !playerLevel;
-      if (!playerLevel) return;
-      const { level, totalXp, next } = playerLevel;
-      const levelLabel = 'Level ' + level;
-      const xpLabel = next ? `${xpFormat.format(next.earned)} / ${xpFormat.format(next.needed)} XP` : 'Max level';
-      const barLabel = next ? 'Experience toward level ' + (level + 1) : 'Maximum level reached';
-      if (levelNumber.textContent !== levelLabel) levelNumber.textContent = levelLabel;
-      if (xpStatus.textContent !== xpLabel) xpStatus.textContent = xpLabel;
-      xpBar.max = next?.needed ?? 1;
-      xpBar.value = next?.earned ?? 1;
-      xpBar.setAttribute('aria-label', barLabel);
-      levelInfo.title = `${xpFormat.format(totalXp)} total XP`;
-    }
-
-    function updateStoryBadge({ latest: sourceStory, lastSync, folderConnection }) {
+    function updateStoryBadge(latest, { lastSync, folderConnection }) {
       const disconnected = folderConnection === 'disconnected';
       const notConnected = folderConnection === 'unconnected';
-      const latest = disconnected && sourceStory?.kind !== 'manual' ? undefined : sourceStory;
-      updateLevel(latest?.playerLevel);
-      const mon = latest?.crafting?.mon;
-      moneyInfo.hidden = !Number.isInteger(mon);
-      const moneyLabel = moneyInfo.hidden ? '' : `${xpFormat.format(mon)} mon`;
-      if (moneyValue.textContent !== moneyLabel) moneyValue.textContent = moneyLabel;
       const option = latest?.story.window && [...objective.options].find(({ value }) => value === latest.story.window);
       savedWindow = option?.value;
       refreshStoryAction();
@@ -1346,10 +1323,20 @@
       }
     }
 
+    // The header and the story panel show this reader's state; it stays their only source.
+    const updatePlayerStats = window.mountKenzanPlayerStats(document.querySelector('[data-guide-player]'),
+      document.querySelector('.guide-topbar'), signal);
+    const folderView = window.mountKenzanSaveFolderView(service.folder, reconnectStory, signal);
+    const updateStoryPanelSync = window.mountKenzanStoryPanelSync(document.querySelector('[data-guide-story-panel]'), {
+      folder: service.folder, focusFolderControl: folderView.focusControl, formatTime: time => syncTimeFormat.format(time), signal,
+    });
     const unsubscribe = service.subscribe(state => {
       latestStory = state.latest;
       updateWeaponSave?.(state.weaponLatest, state.folderConnection);
-      updateStoryBadge(state);
+      const shown = shownSnapshot(state);
+      updateStoryBadge(shown, state);
+      updatePlayerStats(shown);
+      updateStoryPanelSync(state.lastSync);
       const scores = state.latest?.yabusame;
       yabusameScoreHelp.hidden = Boolean(scores);
       for (const cell of yabusameScores) {
@@ -1372,7 +1359,6 @@
     signal.addEventListener('abort', unsubscribe, { once: true });
     const unfollow = follower.subscribe(refreshStoryFollowing);
     signal.addEventListener('abort', unfollow, { once: true });
-    window.mountKenzanSaveFolderView(service.folder, reconnectStory, signal);
     const previousStatus = session.status;
     placeImportReview(session.importKind);
     if (reviewed.length) {

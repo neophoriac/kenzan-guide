@@ -6,6 +6,12 @@
   --ct-muted: #d9d9d9;
   --ct-selected: #355c56;
   --ct-serif: 'BIZ UDMincho', 'Instrument Serif', Georgia, serif;
+  --ct-stamp: #f27c63;
+  --ct-stamp-fill: rgb(22 22 25 / .55);
+  --ct-stamp-family: var(--ct-serif);
+  --ct-stamp-weight: 400;
+  --ct-stamp-size: .86rem;
+  --ct-stamp-tracking: .12em;
   --classic-heading-mark: url("assets/kenzan-classic-ui/heading.webp");
   --classic-row-mark: url("assets/kenzan-classic-ui/row.webp");
   --classic-selection-mark: url("assets/kenzan-classic-ui/selection.webp");

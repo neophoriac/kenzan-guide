@@ -90,7 +90,7 @@
       {
         "id": "komaki-purgatory-palm",
         "name": "Are there no powerful techniques?",
-        "window": "10-11",
+        "window": "10-10b",
         "requires": "Join the dojo and take part in at least 50 random encounters.",
         "steps": "While unarmed, hold Triangle to take the stance, then release it to land the palm strike. Repeat as prompted.",
         "reward": "Gion Martial Arts - Purgatory Palm. A charged palm strike that builds a large amount of Heat when it connects."
@@ -107,7 +107,7 @@
       {
         "id": "komaki-swordless-justice",
         "name": "Gion Martial Arts - Swordless Justice",
-        "window": "12-2",
+        "window": "11-1",
         "requires": "Complete all ten Komaki lessons and all Zanki Dojo training. Speak to Komaki before Gion closes in 12-3.",
         "steps": "Speak to Komaki and choose the top reply twice. Talk to the students outside Zanki Dojo, then watch the duel at Sanjusangendo. Return to the students outside Zanki Dojo for Komaki’s farewell.",
         "reward": "Gion Martial Arts - Swordless Justice. Seize an attacker’s sword and use it against them while your health is critically low.",

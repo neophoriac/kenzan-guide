@@ -22,7 +22,14 @@ section.inventory-catalog { margin-block-start: 0; }
 .inventory-unverified-note { max-width: 70ch; font-size: .9rem; color: var(--muted); }
 .inventory-item-list, .inventory-uses, .inventory-sources { list-style: none; margin: 0; padding: 0; }
 .inventory-item-list { max-block-size:min(70dvh, 44rem); overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; }
-.inventory-item-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(1.5rem, 3vw, 2.5rem); padding-block: 1.6rem; border-bottom: 1px solid var(--line); scroll-margin-top: 1.5rem; }
+/* The scroll window places rows across its whole box, which clips anything outside a row. The box and its rows
+   reach .65rem past the column; row padding keeps text on the column and the separator keeps the column width,
+   so the jump tint gets the same .65rem margin as forging rows. */
+.inventory-item-list { margin-inline: -.65rem; }
+.inventory-item-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(1.5rem, 3vw, 2.5rem); padding-block: 1.6rem; padding-inline: .65rem; border-bottom: 1px solid transparent; background: linear-gradient(var(--line), var(--line)) center bottom / calc(100% - 1.3rem) 1px no-repeat border-box; scroll-margin-top: 1.5rem; }
+/* The forging rows' jump tint; keyboard focus draws its ring inside the row, where the scroll box cannot clip it. */
+.inventory-item-row[data-guide-target] { background-color: var(--tint); }
+.inventory-item-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .inventory-item-title { display: flex; align-items: center; gap: .85rem; min-width: 0; }
 .inventory-item-title img { flex: 0 0 64px; width: 64px; height: 64px; object-fit: contain; }
 .inventory-item-title > div { min-width: 0; }

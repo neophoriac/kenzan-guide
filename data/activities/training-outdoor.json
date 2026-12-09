@@ -10,10 +10,10 @@
     ],
     "map": {"area": "st_kaido_rindo", "name": "Horse Archery Grounds"},
     "entries": [
-      {"id": "beginner", "name": "Beginner", "window": "5-5", "requires": "Visit the stable once you can reach Forest Path from Rakugai.", "steps": "Score at least 530 points.", "reward": "Greatest Fighting Spirit Tome - Chapter 4. Increases maximum Heat."},
-      {"id": "intermediate", "name": "Intermediate", "window": "5-5", "requires": "Visit the stable once you can reach Forest Path from Rakugai.", "steps": "Score at least 530 points.", "reward": "Greatest Fighting Spirit Tome - Chapter 5. Increases maximum Heat."},
-      {"id": "advanced", "name": "Advanced", "window": "5-5", "requires": "Clear Beginner and Intermediate.", "steps": "Score at least 580 points.", "reward": "Greatest Fighting Spirit Tome - Chapter 6. Increases maximum Heat."},
-      {"id": "expert", "name": "Expert", "window": "5-5", "requires": "Clear Advanced.", "steps": "Score at least 690 points.", "reward": "Greatest Fighting Spirit Tome - Chapter 7. Increases maximum Heat."}
+      {"id": "beginner", "name": "Beginner", "window": "5-6", "requires": "Visit the stable once you can reach Forest Path from Rakugai.", "steps": "Score at least 530 points.", "reward": "Greatest Fighting Spirit Tome - Chapter 4. Increases maximum Heat."},
+      {"id": "intermediate", "name": "Intermediate", "window": "5-6", "requires": "Visit the stable once you can reach Forest Path from Rakugai.", "steps": "Score at least 530 points.", "reward": "Greatest Fighting Spirit Tome - Chapter 5. Increases maximum Heat."},
+      {"id": "advanced", "name": "Advanced", "window": "5-6", "requires": "Clear Beginner and Intermediate.", "steps": "Score at least 580 points.", "reward": "Greatest Fighting Spirit Tome - Chapter 6. Increases maximum Heat."},
+      {"id": "expert", "name": "Expert", "window": "5-6", "requires": "Clear Advanced.", "steps": "Score at least 690 points.", "reward": "Greatest Fighting Spirit Tome - Chapter 7. Increases maximum Heat."}
     ]
   },
   {
@@ -40,7 +40,7 @@
   {
     "id": "melon",
     "title": "Iaigiri Spirit Tempering (melon cutting)",
-    "intro": "Train with En no Ozuma at Hozoin Temple during the Chapter 8 tournament, then on Riverside Path. Each first clear grants a boss Heat Action. These checkmarks sync with the same courses in Revelations.",
+    "intro": "Train with En no Ozuma at Hozoin Temple during the Chapter 8 tournament, then on Riverside Path. Each first clear grants a boss Heat Action, and each later clear gives an item. These checkmarks sync with the same courses in Revelations.",
     "source": {"label": "KHHSubs’ training guide", "url": "https://www.khhsubs.com/kenzan/training/"},
     "scoring": {
       "source": "suika.par courses.bin. Identical hit point and gauge tables in all six course records.",
@@ -62,12 +62,12 @@
       }
     },
     "entries": [
-      {"id": "boar-scroll", "name": "Special Lecture - Boar Scroll", "window": "8-8", "requires": "Talk to En no Ozuma at Hozoin. If you miss it there, retry on Riverside Path from 9-1.", "steps": "Finish with at least 3,500 on the training gauge.", "reward": "Ultimate Sword Secret - Dry Leaf Smash.", "revelation": "dry-leaf-smash"},
-      {"id": "foundational", "name": "Foundational Training", "window": "9-1", "requires": "Meet En no Ozuma on Riverside Path after the tournament.", "steps": "Finish with at least 4,200 on the training gauge.", "reward": "Ultimate Sword Secret - Flowing Stream.", "revelation": "flowing-stream"},
-      {"id": "applied", "name": "Applied Training", "window": "9-1", "requires": "Clear Special Lecture - Boar Scroll and Foundational Training.", "steps": "Finish with at least 5,000 on the training gauge.", "reward": "Ultimate Sword Secret - Strong Judgment.", "revelation": "strong-judgment"},
-      {"id": "advanced", "name": "Advanced Training", "window": "10-9", "requires": "Clear Applied Training and return after the Chapter 10 tour.", "steps": "Finish with at least 5,000 on the training gauge.", "reward": "Ultimate Sword Secret - Heavens Converge.", "revelation": "heavens-converge"},
-      {"id": "snake-scroll", "name": "Special Lecture - Snake Scroll", "window": "10-11", "requires": "Receive En no Ozuma’s letter near Gion’s south gate on the way from Tsuruya to Tatsuya.", "steps": "Return to Riverside Path and finish with at least 4,000 on the training gauge.", "reward": "Ultimate Sword Secret - Unshackling Slash.", "revelation": "unshackling-slash"},
-      {"id": "asura-scroll", "name": "Special Lecture - Asura Scroll", "window": "12-4", "requires": "Clear the other five courses. After Kōetsu gives you the route to Ganryū Island, collect En no Ozuma’s letter in Kawaramachi. Do this before boarding the boat.", "steps": "Return to Riverside Path and finish with at least 5,000 on the training gauge.", "reward": "Ultimate Sword Secret - Swallow Drop.", "revelation": "swallow-drop"}
+      {"id": "boar-scroll", "name": "Special Lecture - Boar Scroll", "window": "8-8", "requires": "Talk to En no Ozuma at Hozoin. If you miss it there, retry on Riverside Path from 9-1.", "steps": "Finish with at least 3,500 on the training gauge.", "reward": "Ultimate Sword Secret - Dry Leaf Smash. Each repeat clear on Riverside Path gives one Passion Pill.", "revelation": "dry-leaf-smash"},
+      {"id": "foundational", "name": "Foundational Training", "window": "9-1", "requires": "Meet En no Ozuma on Riverside Path after the tournament.", "steps": "Finish with at least 4,200 on the training gauge.", "reward": "Ultimate Sword Secret - Flowing Stream. Each repeat clear gives one Chunk of Wood (Ash).", "revelation": "flowing-stream"},
+      {"id": "applied", "name": "Applied Training", "window": "9-1", "requires": "Clear Special Lecture - Boar Scroll and Foundational Training.", "steps": "Finish with at least 5,000 on the training gauge.", "reward": "Ultimate Sword Secret - Strong Judgment. Each repeat clear gives one Deluxe Passion Pill.", "revelation": "strong-judgment"},
+      {"id": "advanced", "name": "Advanced Training", "window": "10-9", "requires": "Clear Applied Training and return after the Chapter 10 tour.", "steps": "Finish with at least 5,000 on the training gauge.", "reward": "Ultimate Sword Secret - Heavens Converge. Each repeat clear gives one Chunk of Wood (Oak).", "revelation": "heavens-converge"},
+      {"id": "snake-scroll", "name": "Special Lecture - Snake Scroll", "window": "10-11", "requires": "Receive En no Ozuma’s letter near Gion’s south gate on the way from Tsuruya to Tatsuya.", "steps": "Return to Riverside Path and finish with at least 4,000 on the training gauge.", "reward": "Ultimate Sword Secret - Unshackling Slash. Each repeat clear gives one Special Passion Pill.", "revelation": "unshackling-slash"},
+      {"id": "asura-scroll", "name": "Special Lecture - Asura Scroll", "window": "12-4", "requires": "Clear the other five courses. After Kōetsu gives you the route to Ganryū Island, collect En no Ozuma’s letter in Kawaramachi. Do this before boarding the boat.", "steps": "Return to Riverside Path and finish with at least 5,000 on the training gauge.", "reward": "Ultimate Sword Secret - Swallow Drop. Each repeat clear gives one Chunk of Wood (Sacred).", "revelation": "swallow-drop"}
     ]
   }
 ]

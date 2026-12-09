@@ -12,7 +12,7 @@ const coliseumGroups = ['tournaments', 'fighters'].map(name => {
   return { group, topic: storyTopicOf(group), table, empty, entries };
 });
 
-function filterColiseum(linkedRow) {
+function filterColiseum() {
   const checkpoint = storyData.checkpoints[storyObjective.value];
   const tally = createStoryTally();
   const completed = [];
@@ -24,7 +24,7 @@ function filterColiseum(linkedRow) {
       const filtered = hideCompletedEntry(row, checkbox.checked);
       const reason = coliseumStoryHiddenReason(storyData, row.dataset.coliseumWindow, checkpoint);
       tally.add(topic, reason, filtered);
-      row.hidden = row !== linkedRow && (filtered || Boolean(reason && !revealed));
+      row.hidden = filtered || hideStoryEntry(row, reason, revealed);
       markStoryRow(row, row.hidden ? null : reason);
       if (checkbox.checked) done += 1;
       if (!row.hidden) shown += 1;
@@ -59,24 +59,7 @@ for (const { entries } of coliseumGroups) {
     });
   }
 }
-function showLinkedTournament() {
-  if (!location.hash.startsWith('#coliseum-tournament-')) return;
-  const row = findGuideTarget(location.hash.slice(1));
-  if (!row || checklistClosest(row, '[data-completion-excluded]')) return;
-  const panel = checklistClosest(row, 'details');
-  panel.open = true;
-  updateChecklistPanel(panel);
-  filterColiseum(row);
-  if (guideHost.getAttribute('data-restoring-scroll') !== 'saved') row.scrollIntoView({ block: 'nearest' });
-}
-
 document.addEventListener('kenzan:quest-filter', () => filterColiseum(), { signal: viewSignal });
-document.addEventListener('click', event => {
-  const link = event.target.closest('a[href^="#coliseum-tournament-"]');
-  if (link?.hash === location.hash && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
-    showLinkedTournament();
-  }
-}, { signal: viewSignal });
 window.addEventListener('storage', ({ key }) => {
   if (key === null || key.startsWith(coliseumProgressPrefix)) loadColiseumProgress();
 }, { signal: viewSignal });
@@ -155,7 +138,7 @@ loadColiseumProgress();
       const goals = checks.filter(check => !checklistClosest(check, '[data-completion-excluded]'));
       const filtered = hideCompletedEntry(row, goals.length > 0 && goals.every(check => check.checked));
       if (group.storyFiltered && goals.length) tally.add(topic, reason, filtered);
-      row.hidden = filtered || Boolean(reason && !storyNotices.isRevealed(topic));
+      row.hidden = filtered || hideStoryEntry(row, reason, storyNotices.isRevealed(topic));
       if (group.storyFiltered) markStoryRow(row, row.hidden ? null : reason);
       if (row.hidden && row.contains(document.activeElement)) {
         const next = [...row.parentElement.querySelectorAll('tr:not([hidden]) input[type="checkbox"]')]
@@ -177,6 +160,8 @@ loadColiseumProgress();
     for (const link of abilityLinks) {
       const checked = abilitiesByKey.get(link.hash.slice(1)).checked;
       link.textContent = checked ? 'Finished · Abilities' : 'Mark in Abilities';
+      // Styles the link like a finished checkbox (guide.css).
+      link.toggleAttribute('data-finished', checked);
     }
   }
 

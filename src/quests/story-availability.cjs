@@ -1,4 +1,8 @@
-// Additional checkpoints without new quest unlocks. A null clock marks a locked story segment.
+const assert = require('node:assert/strict');
+
+// Checkpoints that chapter overview tables do not define. A null clock marks a locked story
+// segment. A row with an order offset is a lettered checkpoint ('10-10b') between two
+// numbered ones; data names it by that code, and a chapter table may open quests there.
 const extraWindows = [
   ['4-7', null, 'Chapters 1–4 · Before substories open'],
   ['5-3', 'day', 'Speak to Ito behind Tsuruya again'],
@@ -91,4 +95,25 @@ const continuations = {
 
 const lastWindows = { 97: '11-2', 99: '11-2' };
 
-module.exports = { extraWindows, completedRequirements, clockGroups, continuations, lastWindows };
+function numberedOrder(code) {
+  assert(/^\d+-\d+$/.test(code), `Unknown story window ${code}`);
+  const [chapter, checkpoint] = code.split('-').map(Number);
+  return chapter * 100 + checkpoint;
+}
+
+// Reader code ('10-10b') -> the lettered checkpoint's row id, clock, label and order.
+const letteredWindows = new Map(extraWindows.filter(row => row.length > 4).map(([id, clock, label, code, offset]) => {
+  const numbered = code.slice(0, -1);
+  assert(/^\d+-\d+[a-z]$/.test(code) && id.startsWith(numbered + '-') && offset > 0 && offset < 1,
+    `Invalid lettered checkpoint ${id}`);
+  return [code, { id, clock, label, order: numberedOrder(numbered) + offset }];
+}));
+const letteredOrders = new Map([...letteredWindows.values()].map(({ id, order }) => [id, order]));
+
+// Sort key of a story window: a numbered code ('10-11'), a lettered checkpoint's reader code
+// ('10-10b') or its row id ('10-10-departure').
+function storyOrder(code) {
+  return letteredWindows.get(code)?.order ?? letteredOrders.get(code) ?? numberedOrder(code);
+}
+
+module.exports = { extraWindows, letteredWindows, storyOrder, completedRequirements, clockGroups, continuations, lastWindows };

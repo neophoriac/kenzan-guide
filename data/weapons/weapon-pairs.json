@@ -386,7 +386,7 @@
     "Fast",
     "Very Fast"
   ],
-  "scope": "Ordered katana and kodachi combined Attack, Force and Speed from the native getter. These values do not establish final combat damage or the full meaning of Force.",
+  "scope": "Ordered katana and kodachi combined Attack, Force and Speed from the native getter. These values do not establish final combat damage; weapon-force.json covers what Force does.",
   "outsideCompletionNote": "Ten other item-mapped weapons are retained for source coverage. Inclusion does not establish ordinary acquisition.",
   "counts": {
     "weapons": 237,

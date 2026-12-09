@@ -1317,6 +1317,18 @@
           ]
         },
         {
+          "sourceId": "melon-repeat-24",
+          "type": "reward",
+          "label": "Riverside Path · En no Ozuma · Special Lecture - Boar Scroll",
+          "href": "#training-melon-boar-scroll",
+          "quantity": 1,
+          "detail": "Repeat clears only, with at least 3,500 on the training gauge. From 9-1.",
+          "conditions": [
+            "Clear Special Lecture - Boar Scroll again after its first clear. Finish with at least 3,500 on the training gauge.",
+            "First available: 9-1. Repeat it on Riverside Path; En no Ozuma at Hozoin offers only the first clear. This is the repeat-clear item."
+          ]
+        },
+        {
           "sourceId": "fixed-24-6",
           "type": "random",
           "label": "Hozoin Training Tournament prize",
@@ -1599,6 +1611,18 @@
             "Two Heavens Formation · Prize slot 4: 2:35.03–2:45.00 in-game time (inclusive).",
             "Ultimate Formation · Prize slot 4: 2:15.03–2:25.00 in-game time (inclusive).",
             "Purgatory Formation · Prize slot 4: 2:35.03–2:45.00 in-game time (inclusive)."
+          ]
+        },
+        {
+          "sourceId": "melon-repeat-25",
+          "type": "reward",
+          "label": "Riverside Path · En no Ozuma · Applied Training",
+          "href": "#training-melon-applied",
+          "quantity": 1,
+          "detail": "Repeat clears only, with at least 5,000 on the training gauge. From 9-1.",
+          "conditions": [
+            "Clear Applied Training again after its first clear. Finish with at least 5,000 on the training gauge.",
+            "First available: 9-1. Clear Special Lecture - Boar Scroll and Foundational Training. This is the repeat-clear item."
           ]
         },
         {
@@ -1947,6 +1971,18 @@
           "conditions": [
             "Story window: 7-10.",
             "During the Chapter 7 escape."
+          ]
+        },
+        {
+          "sourceId": "melon-repeat-26",
+          "type": "reward",
+          "label": "Riverside Path · En no Ozuma · Special Lecture - Snake Scroll",
+          "href": "#training-melon-snake-scroll",
+          "quantity": 1,
+          "detail": "Repeat clears only, with at least 4,000 on the training gauge. From 10-11.",
+          "conditions": [
+            "Clear Special Lecture - Snake Scroll again after its first clear. Finish with at least 4,000 on the training gauge.",
+            "First available: 10-11. Receive En no Ozuma’s letter near Gion’s south gate on the way from Tsuruya to Tatsuya. This is the repeat-clear item."
           ]
         },
         {
@@ -3485,8 +3521,8 @@
           ],
           "quantity": 1,
           "conditions": [
-            "From 5-1.",
-            "Agree to gather ingredients for Gyotensai.",
+            "From 5-6.",
+            "Agree to gather ingredients for Gyotensai and reach Rakugai for Konpeito.",
             "One prototype per invention; cannot be repeated."
           ]
         }
@@ -3627,8 +3663,8 @@
           ],
           "quantity": 1,
           "conditions": [
-            "From 5-1.",
-            "Agree to gather ingredients for Gyotensai.",
+            "From 6-3.",
+            "Agree to gather ingredients for Gyotensai. Matcha Dango is sold only at Nonaka Tea House, which opens at 6-3.",
             "One prototype per invention; cannot be repeated."
           ]
         }
@@ -12782,8 +12818,8 @@
           },
           "quantity": 1,
           "conditions": [
-            "From 6-3.",
-            "Get the Togarashi Set from the father during #36. The recipe can appear then, but #47 supplies the Washi from 7-4.",
+            "From 7-4.",
+            "Get the Togarashi Set from the father during #36 and a Washi from #47.",
             "One prototype per invention; cannot be repeated."
           ]
         }
@@ -13666,8 +13702,8 @@
           },
           "quantity": 1,
           "conditions": [
-            "From 8-1.",
-            "Reach Chapter 8 and obtain a Hunger Pill.",
+            "From 11-2.",
+            "Obtain a Hunger Pill and get Dosojin Stone from #98.",
             "One prototype per invention; cannot be repeated."
           ]
         }
@@ -13750,8 +13786,8 @@
           },
           "quantity": 1,
           "conditions": [
-            "From 8-1.",
-            "Reach Chapter 8.",
+            "From 9-1.",
+            "Get Hariti's Amulet from #76 or the Hozoin Training Tournament, both from 9-1.",
             "One prototype per invention; cannot be repeated."
           ]
         }
@@ -13834,8 +13870,8 @@
           },
           "quantity": 1,
           "conditions": [
-            "From 8-1.",
-            "Reach Chapter 8.",
+            "From 11-1.",
+            "Get Ninigi Spirit Pearl from the full result of #96.",
             "One prototype per invention; cannot be repeated."
           ]
         }
@@ -13918,8 +13954,8 @@
           },
           "quantity": 1,
           "conditions": [
-            "From 8-1.",
-            "Reach Chapter 8.",
+            "From 10-9.",
+            "Clear Advanced Training, which opens at 10-9, then repeat it for Chunk of Wood (Oak).",
             "One prototype per invention; cannot be repeated."
           ]
         }
@@ -19492,8 +19528,8 @@
           ],
           "quantity": 1,
           "conditions": [
-            "From 5-6.",
-            "Start using the Turtle Bucket at Tatsuya.",
+            "From 5-12.",
+            "Start using the Turtle Bucket at Tatsuya and get Horikawa Burdock from #17.",
             "One prototype per invention; cannot be repeated."
           ]
         }
@@ -24935,6 +24971,18 @@
           "conditions": []
         },
         {
+          "sourceId": "melon-repeat-374",
+          "type": "reward",
+          "label": "Riverside Path · En no Ozuma · Special Lecture - Asura Scroll",
+          "href": "#training-melon-asura-scroll",
+          "quantity": 1,
+          "detail": "Repeat clears only, with at least 5,000 on the training gauge. From 12-4.",
+          "conditions": [
+            "Clear Special Lecture - Asura Scroll again after its first clear. Finish with at least 5,000 on the training gauge.",
+            "First available: 12-4. Clear the other five courses and collect En no Ozuma’s letter in Kawaramachi. Repeat it before boarding the boat to Ganryū Island. This is the repeat-clear item."
+          ]
+        },
+        {
           "sourceId": "research/kenzan_guide/weapon-materials.json-374-2",
           "type": "random",
           "label": "Frigid Icicle Tournament prize",
@@ -25037,6 +25085,18 @@
           "conditions": [
             "Locker access and the key’s story availability still apply."
           ]
+        },
+        {
+          "sourceId": "melon-repeat-375",
+          "type": "reward",
+          "label": "Riverside Path · En no Ozuma · Foundational Training",
+          "href": "#training-melon-foundational",
+          "quantity": 1,
+          "detail": "Repeat clears only, with at least 4,200 on the training gauge. From 9-1.",
+          "conditions": [
+            "Clear Foundational Training again after its first clear. Finish with at least 4,200 on the training gauge.",
+            "First available: 9-1. Meet En no Ozuma on Riverside Path after the tournament. This is the repeat-clear item."
+          ]
         }
       ],
       "availabilityNote": null
@@ -25127,9 +25187,10 @@
           "label": "Riverside Path · En no Ozuma · Advanced Training",
           "href": "#training-melon-advanced",
           "quantity": 1,
+          "detail": "Repeat clears only, with at least 5,000 on the training gauge. From 10-9.",
           "conditions": [
-            "From 10-9 after Applied Training and the Chapter 10 tour. Repeat a cleared Advanced Training course and earn a result grade above 1.",
-            "Exact score cutoff and any first-clear award outside this training flow are unverified."
+            "Clear Advanced Training again after its first clear. Finish with at least 5,000 on the training gauge.",
+            "First available: 10-9. Clear Applied Training and return after the Chapter 10 tour. This is the repeat-clear item."
           ]
         }
       ],
@@ -29726,8 +29787,8 @@
             "mapCollectible": "revelation-picture-oblivious-cat:revelation-picture-monkey-drop"
           },
           "conditions": [
-            "Story window: 5-13.",
-            "Learn Oblivious Cat, finish the greatsword tutorial and reach level 17."
+            "Story window: 5-15.",
+            "Get the Dog painting, finish the greatsword tutorial and reach level 17."
           ]
         }
       ],
@@ -29842,8 +29903,8 @@
             "mapCollectible": "revelation-picture-oblivious-cat:revelation-picture-dancing-cat"
           },
           "conditions": [
-            "Story window: 5-13.",
-            "Learn Oblivious Cat, finish the greatsword tutorial and reach level 18."
+            "Story window: 5-15.",
+            "Get the Monkey painting and reach level 18."
           ]
         }
       ],
@@ -30036,7 +30097,7 @@
           },
           "conditions": [
             "Story window: 5-4.",
-            "Learn Oblivious Cat and reach level 15."
+            "Get the Flying Squirrel painting and reach level 15."
           ]
         }
       ],
@@ -30256,7 +30317,7 @@
           "label": "Hidden Blade - Snatching Kite Revelation",
           "href": "#revelation-snatching-kite",
           "conditions": [
-            "Story window: 7-6. Day or evening.",
+            "Story window: 7-5. Day or evening.",
             "Learn Oblivious Cat and receive Shichigoro’s Chapter 7 letter."
           ],
           "detail": "Finished Revelation artwork; complete the linked Revelation."
@@ -30404,8 +30465,8 @@
           "label": "Heavy Sword - Monkey Drop Revelation",
           "href": "#revelation-monkey-drop",
           "conditions": [
-            "Story window: 5-13. Day, evening or night.",
-            "Learn Oblivious Cat, finish the greatsword tutorial and reach level 17.",
+            "Story window: 5-15. Day, evening or night.",
+            "Get the Dog painting, finish the greatsword tutorial and reach level 17.",
             "Ticket (Leaping Monkey) comes from four Shirohebi Udon orders. First showing is free with the ticket; later showings cost 50 mon."
           ],
           "detail": "Finished Revelation artwork; complete the linked Revelation."
@@ -30516,8 +30577,8 @@
           "label": "Certain Death - Dancing Cat Revelation",
           "href": "#revelation-dancing-cat",
           "conditions": [
-            "Story window: 5-13. Day, evening or night.",
-            "Learn Oblivious Cat, finish the greatsword tutorial and reach level 18."
+            "Story window: 5-15. Day, evening or night.",
+            "Get the Monkey painting and reach level 18."
           ],
           "detail": "Finished Revelation artwork; complete the linked Revelation."
         }
@@ -30710,7 +30771,7 @@
           "href": "#revelation-two-bones",
           "conditions": [
             "Story window: 5-6. Day or evening.",
-            "Learn Oblivious Cat; level 15."
+            "Get the Flying Squirrel painting; level 15."
           ],
           "detail": "Finished Revelation artwork; complete the linked Revelation."
         }
@@ -33015,8 +33076,8 @@
             "mapCollectible": "recipe-steel-odachi:recipe-steel-odachi"
           },
           "conditions": [
-            "First available: 6-3.",
-            "After beginning Chapter 6 training, hear out the monk using the first option."
+            "First available: 6-1.",
+            "From Chapter 6, hear out the monk using the first option."
           ]
         }
       ],
@@ -33054,8 +33115,8 @@
             "mapCollectible": "recipe-ancient:recipe-ancient"
           },
           "conditions": [
-            "Story window: 5-13.",
-            "After crafting opens, ask the Blacksmith about the Ancient Shichishito."
+            "Story window: 5-15.",
+            "After the greatsword lesson, talk to the Blacksmith in his shop. He gives it to you on your first visit."
           ]
         }
       ],
@@ -34058,7 +34119,7 @@
             "mapPlace": "st_rakugaicho:Zanki Dojo"
           },
           "conditions": [
-            "From 12-2. Complete all ten Komaki lessons and all Zanki Dojo training. Start with Komaki before Gion closes in 12-3.",
+            "From 11-1. Complete all ten Komaki lessons and all Zanki Dojo training. Start with Komaki before Gion closes in 12-3.",
             "After the Sanjusangendo duel, return outside Zanki Dojo for Komaki’s farewell and the certificate."
           ]
         }
@@ -34526,7 +34587,7 @@
             "mapPlace": "st_kaido_rindo:Horse Archery Grounds"
           },
           "conditions": [
-            "From 5-5. Visit the stable once you can reach Forest Path from Rakugai. Day or evening.",
+            "From 5-6. Visit the stable once you can reach Forest Path from Rakugai. Day or evening.",
             "Native post-run dialogue sets this exact valuable and teaches Greatest Fighting Spirit 4. This route does not claim a newly verified raw-score cutoff.",
             "One-time Beginner course Heat-training reward after a qualifying run. Exact score cutoff is unverified."
           ]
@@ -34566,7 +34627,7 @@
             "mapPlace": "st_kaido_rindo:Horse Archery Grounds"
           },
           "conditions": [
-            "From 5-5. Visit the stable once you can reach Forest Path from Rakugai. Day or evening.",
+            "From 5-6. Visit the stable once you can reach Forest Path from Rakugai. Day or evening.",
             "Native post-run dialogue sets this exact valuable and teaches Greatest Fighting Spirit 5. This route does not claim a newly verified raw-score cutoff.",
             "One-time Intermediate course Heat-training reward after a qualifying run. Exact score cutoff is unverified."
           ]
@@ -34606,7 +34667,7 @@
             "mapPlace": "st_kaido_rindo:Horse Archery Grounds"
           },
           "conditions": [
-            "From 5-5. Clear Beginner and Intermediate. Day or evening.",
+            "From 5-6. Clear Beginner and Intermediate. Day or evening.",
             "Native post-run dialogue sets this exact valuable and teaches Greatest Fighting Spirit 6. This route does not claim a newly verified raw-score cutoff.",
             "One-time Advanced course Heat-training reward after a qualifying run. Exact score cutoff is unverified."
           ]
@@ -34646,7 +34707,7 @@
             "mapPlace": "st_kaido_rindo:Horse Archery Grounds"
           },
           "conditions": [
-            "From 5-5. Clear Advanced. Day or evening.",
+            "From 5-6. Clear Advanced. Day or evening.",
             "Native post-run dialogue sets this exact valuable and teaches Greatest Fighting Spirit 7. This route does not claim a newly verified raw-score cutoff.",
             "One-time Expert course Heat-training reward after a qualifying run. Exact score cutoff is unverified."
           ]
@@ -34922,7 +34983,7 @@
     "verifiedItems": 327,
     "unverifiedItems": 19,
     "separateMeals": 123,
-    "sourceOccurrences": 955,
+    "sourceOccurrences": 960,
     "useOccurrences": 983
   },
   "referenceNotes": [

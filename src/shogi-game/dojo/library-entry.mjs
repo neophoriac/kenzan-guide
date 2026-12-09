@@ -5,7 +5,7 @@ import { mountLibraryLesson } from './library-lesson.mjs';
 import { chapterLibraryLinks } from './library-links.mjs';
 
 export function mountShogiLibrary(root, { routes, learnLessons, lessonProgress, lookupReply, standard, state, ...options }) {
-  const lessons = createLibraryItinerary(learnLessons, lessonProgress, lookupReply, createLibraryKenzan(routes), standard);
+  const lessons = createLibraryItinerary(learnLessons, lessonProgress, lookupReply, createLibraryKenzan(), standard);
   const home = root.ownerDocument.createElement('div');
   root.append(home);
   const browser = mountLibraryBrowser(home, { ...options, state, lessons, onLesson: openLesson });

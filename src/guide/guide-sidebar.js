@@ -8,12 +8,14 @@ function mountGuideSidebar(layout, topics, signal, state, navigate) {
   const panel = layout.querySelector('.sidebar-panel');
   const main = layout.querySelector('#guide');
   let overlay = false;
-  const groups = new Map([...sidebar.querySelectorAll('[data-guide-group]')].map(group => [group.dataset.guideGroup, {
-    button: group.querySelector('.guide-group-heading'),
-    motion: createSidebarGroupMotion(group.querySelector('.guide-nav-topics')),
-  }]));
+  // Each topic's section list moves inside its group's topic list.
+  const sectionLists = [];
+  const groups = new Map([...sidebar.querySelectorAll('[data-guide-group]')].map(group => {
+    const motion = createSidebarListMotion(group.querySelector('.guide-nav-topics'));
+    for (const list of group.querySelectorAll('[data-topic-sections]')) sectionLists.push({ list, motion: motion.nest(list) });
+    return [group.dataset.guideGroup, { button: group.querySelector('.guide-group-heading'), motion }];
+  }));
   const topicLinks = [...sidebar.querySelectorAll('[data-topic-link], [data-guide-tool]')];
-  const sectionLists = [...sidebar.querySelectorAll('[data-topic-sections]')];
   // At most one group is open; null means the reader collapsed it.
   let openGroup = state.group === undefined ? topics.registry.groups[0].id : state.group;
   // The topic whose group was last opened automatically. A collapsed group
@@ -24,6 +26,8 @@ function mountGuideSidebar(layout, topics, signal, state, navigate) {
   let currentSection;
   let navigating = false;
   let requestedSection;
+  // False while Back/Forward or a position-preserving route restores the viewport.
+  let followDestination = false;
   let arrival;
   let frame;
   const pageSize = new ResizeObserver(trackSection);
@@ -56,16 +60,28 @@ function mountGuideSidebar(layout, topics, signal, state, navigate) {
     currentSection?.setAttribute('aria-current', 'location');
   }
 
+  // The current page's rendered sections with their viewport tops, in page order.
+  function sectionTops() {
+    return sections.flatMap(({ id, link }) => {
+      const target = document.getElementById(id);
+      if (!target || !topics.page?.contains(target) || !target.getClientRects().length) return [];
+      return [{ link, top: target.getBoundingClientRect().top }];
+    }).sort((a, b) => a.top - b.top);
+  }
+
+  // The section an element sits in: the last rendered section that starts at or above it.
+  function sectionAt(element) {
+    if (!element?.getClientRects().length) return undefined;
+    const top = element.getBoundingClientRect().top + 1;
+    return sectionTops().findLast(section => section.top <= top)?.link;
+  }
+
   function markSection() {
     frame = undefined;
     if (navigating) return;
     const root = document.documentElement;
     const clearance = (parseFloat(getComputedStyle(root).scrollPaddingTop) || 0) + 32;
-    const inPage = sections.flatMap(({ id, link }) => {
-      const target = document.getElementById(id);
-      if (!target || !topics.page?.contains(target) || !target.getClientRects().length) return [];
-      return [{ link, top: target.getBoundingClientRect().top }];
-    }).sort((a, b) => a.top - b.top);
+    const inPage = sectionTops();
     if (arrival) {
       // Short destinations can hit the document's scroll limit before their
       // headings reach the scroll-padding line. Retain the requested row there.
@@ -87,14 +103,24 @@ function mountGuideSidebar(layout, topics, signal, state, navigate) {
   function beginSectionNavigation(id, { trackPosition = false } = {}) {
     navigating = true;
     arrival = undefined;
+    followDestination = !trackPosition;
     requestedSection = trackPosition ? undefined : sections.find(section => section.id === id);
     if (requestedSection) setCurrentSection(requestedSection.link);
   }
 
-  function finishSectionNavigation() {
+  // `destination` is the element a route scrolled to inside the page, if it named one. A
+  // route to a row marks the row's section, which stays current while the page stays put,
+  // as a requested section does: at the document end the last heading in view may be a
+  // later section.
+  function finishSectionNavigation(destination) {
     navigating = false;
-    if (requestedSection) arrival = { link: requestedSection.link, scrollY: window.scrollY };
+    const link = requestedSection?.link ?? (followDestination ? sectionAt(destination) : undefined);
+    if (link) {
+      setCurrentSection(link);
+      arrival = { link, scrollY: window.scrollY };
+    }
     requestedSection = undefined;
+    followDestination = false;
     trackSection();
   }
 
@@ -114,13 +140,14 @@ function mountGuideSidebar(layout, topics, signal, state, navigate) {
     group?.motion.set(true, { animate });
   }
 
-  function showSections(current) {
+  function showSections(current, animate) {
     sections = [];
     setCurrentSection(undefined);
     arrival = undefined;
-    for (const list of sectionLists) {
-      list.hidden = list.dataset.topicSections !== current;
-      if (!list.hidden) sections = [...list.querySelectorAll('[data-section-link]')].map(link =>
+    for (const { list, motion } of sectionLists) {
+      const shown = list.dataset.topicSections === current;
+      motion.set(shown, { animate });
+      if (shown) sections = [...list.querySelectorAll('[data-section-link]')].map(link =>
         ({ id: link.dataset.sectionLink, link }));
     }
   }
@@ -134,10 +161,11 @@ function mountGuideSidebar(layout, topics, signal, state, navigate) {
       if (group) openGroup = group.id;
     }
     // Each list moves between its real heights: closing lists start before the page's section
-    // links change, and the open list grows after they are in place. The first reflection
-    // restores the sidebar without motion.
+    // links change, and the open list grows after they are in place. Section lists in an open
+    // group grow and shrink themselves; in a closed group they change at once. The first
+    // reflection restores the sidebar without motion.
     closeOtherGroups(openGroup, groupsShown);
-    showSections(current);
+    showSections(current, groupsShown);
     showGroup(openGroup, groupsShown);
     groupsShown = true;
     for (const link of topicLinks) {

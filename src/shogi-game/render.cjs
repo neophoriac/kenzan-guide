@@ -242,6 +242,7 @@ function renderShogiBoard() {
       <div class="shogi-modes" role="group" aria-label="Shogi mode">
         <button type="button" data-shogi-mode="challenge">Challenge routes</button>
         <button type="button" data-shogi-mode="ranked">Ranked routes</button>
+        <button type="button" data-shogi-mode="story" hidden>Story routes</button>
         <button type="button" data-shogi-mode="practice">Free play</button>
         <button type="button" data-shogi-mode="dojo">${dojoCopy.about.title}</button>
       </div>

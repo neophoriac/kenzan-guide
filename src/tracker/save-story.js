@@ -44,6 +44,20 @@
       return { mode: 'clear', playSeconds, pickupReviewScenes: pickupScenes.map(([id]) => id),
         weaponPickupWindows: weaponScenes.map(([code]) => code) };
     }
+    // Chapter-end saves keep the completed chapter's selector. On resume the
+    // game runs that row's handoff to the next chapter. Check the completion
+    // markers before using its verified opening window.
+    const openingWindow = windows.chapterEndWindows?.[currentSelector];
+    let resumedWindow;
+    if (resumeMode === 0x6a && parent === 0 && chapter !== undefined && openingWindow !== undefined &&
+        windows.chapterProgression?.length && windows.chapterProgression.every(entry => {
+          const expected = entry.chapter <= chapter;
+          return flag(entry.group, entry.started) === expected && flag(entry.group, entry.completed) === expected;
+        })) {
+      chapter += 1;
+      selector = undefined;
+      resumedWindow = openingWindow ?? undefined;
+    }
     // Type-5 battle scenarios can remain current after returning to free roam.
     // Their number is not story chronology and they clear the type-4 parent.
     // A complete prefix of finished chapters followed by exactly one started,
@@ -73,8 +87,8 @@
       ? (windows.lockedSelectorWindows ?? []).find(([first, last]) => selector >= first && selector <= last)?.[2]
       : undefined;
     // Leave ambiguous, unverified and story-only positions to the player.
-    const window = selector !== undefined && chapter <= 4 ? '4-7'
-      : matches.length === 1 ? matches[0].window : lockedWindow;
+    const window = resumedWindow ?? (selector !== undefined && chapter <= 4 ? '4-7'
+      : matches.length === 1 ? matches[0].window : lockedWindow);
     const reached = scenes => scenes
       .filter(([code, scene]) => {
         const pickupChapter = scene.chapter ?? Number(code.split('-')[0]);

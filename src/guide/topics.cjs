@@ -4,7 +4,8 @@ const numbered = (prefix, titles) => titles.map((title, index) => ({ id: prefix 
 const topic = (id, title, options = {}) => ({ id, title, ...options });
 const checklist = (options = {}) => ({ completion: true, filter: 'checklist', ...options });
 const chapter = (id, title) => topic(id, title, { filter: 'chapter', completionSection: 'substories' });
-const minigame = (id, title, options) => topic(id, title, { minigame: true, filter: 'checklist', ...options });
+// Every activity in the game's Minigames menu counts toward its Completion List entry.
+const minigame = (id, title, options) => topic(id, title, { minigame: true, completion: true, filter: 'checklist', ...options });
 const weaponSections = [
   { id: 'weapon-swords', title: 'Swords', before: 'weapon-group-1' },
   { id: 'weapon-kodachi', title: 'Kodachi', before: 'weapon-group-8' },
@@ -29,6 +30,10 @@ const groups = [
   { id: 'start', title: 'Start here', topics: [
     topic('overview', 'Guide overview', { parts: ['guide-overview-banner', 'substories', 'overview'] }),
     topic('missable-quests-and-rewards', 'Missable quests and rewards'),
+  ] },
+  // Main-story events that are not substories.
+  { id: 'main-story', title: 'Main story', topics: [
+    topic('old-mans-tour-of-kyo', 'Old man’s tour of Kyo'),
   ] },
   { id: 'story', title: 'Substories', topics: [
     ...Array.from({ length: 7 }, (_, index) => chapter('chapter-' + (index + 5), 'Chapter ' + (index + 5))),
@@ -67,7 +72,8 @@ const groups = [
       ['turtle-planner-link', 'How the planner works'], ['turtle-race-route', 'Race-by-race route']) }),
     minigame('minigame-shogi', 'Shogi', { sections: sections(['minigame-shogi-patches', 'RPCS3 patches'],
       ['minigame-shogi-challenges', 'Challenges'],
-      ['minigame-shogi-ranked', 'Ranked matches'], ['minigame-shogi-rules', 'Rules and starting positions']) }),
+      ['minigame-shogi-ranked', 'Ranked matches'], ['minigame-shogi-story', 'Story match'],
+      ['minigame-shogi-rules', 'Rules and starting positions']) }),
     minigame('minigame-mahjong', 'Mahjong', { parts: ['minigame-mahjong-and-kabuki'] }),
     minigame('minigame-koi-koi', 'Koi-koi', { parts: ['minigame-gambling'] }),
     minigame('minigame-cho-han', 'Cho-han'),

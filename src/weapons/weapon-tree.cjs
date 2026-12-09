@@ -7,6 +7,8 @@ const weaponVisualData = require('../../data/weapons/weapon-visual-effects.json'
 const { buildWeaponVisuals, weaponVisualNote } = require('./weapon-visuals.cjs');
 const shopInventory = require('../../maps/data/atlas-shop-inventory.json');
 const weaponPairs = require('../../data/weapons/weapon-pairs.json');
+const weaponForce = require('../../data/weapons/weapon-force.json');
+const { forceClassMembers } = require('./weapon-force.js');
 const forgingItems = require('../../data/weapons/weapon-materials.json').items;
 const turtleFoods = require('../../data/turtles/turtle-foods.json').items;
 const { renderShareDialog } = require('../../atlas/render.cjs');
@@ -62,6 +64,7 @@ function renderWeaponTrees() {
   const recipes = new Map(data.recipes.map(recipe => [recipe.to, recipe]));
   const statsById = new Map(weaponStats.weapons.map(weapon => [weapon.id, weapon]));
   const extraByItem = new Map(weaponExtra.weapons.map(weapon => [weapon.itemId, weapon]));
+  const forceById = new Map(weaponForce.weapons.map(weapon => [weapon.id, weapon]));
   const weapons = data.weapons.map(weapon => {
     const image = images.get(weapon.id);
     assert(image?.completion && image.src && image.name === weapon.name, `Missing weapon artwork: ${weapon.id}`);
@@ -79,6 +82,7 @@ function renderWeaponTrees() {
       image: image.src, visual: visuals.get(weapon.id), description: weapon.description, source: buying.otherSource, offers: buying.offers,
       selling: extra.cannotSell ? { prohibited: true } : { prohibited: false, price: extra.sellPriceMon },
       stats: { attack: stats.attack, force: stats.force, speed: stats.speed.label },
+      forceClass: forceById.get(weapon.id).forceClass,
       parent: weapon.parent, children: weapon.children, root: weapon.root,
       recipe: recipe ? { id: recipe.id, kind: recipe.kind, from: recipe.from, cost: recipe.cost,
         materials: recipe.materials, books: recipe.books } : null };
@@ -96,14 +100,18 @@ function renderWeaponTrees() {
     families: weaponPairs.families.map(({ id, baseAttack, baseForce, speed, firstSlots, secondSlots }) =>
       ({ id, baseAttack, baseForce, speed, firstSlots, secondSlots })),
     weapons: weaponPairs.weapons.filter(weapon => weapon.completion) };
-  const payload = JSON.stringify({ weapons, families, pairs: pairData, defaultId: defaultWeapon.id }).replaceAll('<', '\\u003c');
+  assert(weaponForce.weapons.length === weapons.length, 'Unexpected Force class coverage');
+  const forceData = { rules: weaponForce.rules, styles: weaponForce.styles,
+    classes: weaponForce.classes.map(({ id, label }) => ({ id, label })),
+    members: forceClassMembers(weaponForce, weapons) };
+  const payload = JSON.stringify({ weapons, families, pairs: pairData, force: forceData, defaultId: defaultWeapon.id }).replaceAll('<', '\\u003c');
   const categories = [...new Set(families.map(group => group.category))];
   return `<div class="weapon-tools-workspace" id="weapon-tools" data-weapon-tools>
     <div class="weapon-tool-tabs" role="tablist" aria-label="Weapon tools">${[['tree', 'Upgrade trees'], ['owned', 'My weapons'], ['compare', 'Compare weapons'], ['dual', 'Dual-sword stance']].map(([id, label]) => `<button type="button" role="tab" id="weapon-tab-${id}" data-weapon-tab="${id}" aria-controls="weapon-pane-${id}" aria-selected="${id === 'tree'}" tabindex="${id === 'tree' ? 0 : -1}">${label}</button>`).join('')}</div>
     <div id="weapon-pane-tree" role="tabpanel" aria-labelledby="weapon-tab-tree" data-weapon-pane="tree">
     <section class="weapon-browser" id="weapon-upgrade-trees" aria-labelledby="weapon-tree-title">
     <div class="weapon-tree-heading"><h3 id="weapon-tree-title">Weapon upgrade trees</h3><span>17 trees · 35 standalone weapons</span></div>
-    <p class="weapon-tree-intro">Choose a family or find a weapon. Follow the lines to see what it becomes, then select it for the recipe. Gold lines trace your selected weapon’s path; green checks mean you have acquired it. Pictures show base Attack, Force and Speed; special effects and paired setups can change combat results.</p>
+    <p class="weapon-tree-intro">Choose a family or find a weapon. Follow the lines to see what it becomes, then select it for the recipe. Gold lines trace your selected weapon’s path; green checks mean you have acquired it. Pictures show base Attack, Force and Speed. Force decides guard breaks and clashes, not damage; special effects and paired setups can change combat results.</p>
     ${weaponVisualNote}
     <div class="weapon-tree-controls">
       <div class="weapon-tree-search"><label for="weapon-tree-search">Find a weapon</label>

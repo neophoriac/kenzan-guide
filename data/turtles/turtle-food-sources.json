@@ -12,11 +12,11 @@
   "coverage": {
     "foodItems": 87,
     "itemsWithVerifiedSources": 81,
-    "sourceRoutes": 329,
+    "sourceRoutes": 332,
     "types": {
       "fixed": 59,
       "random": 88,
-      "reward": 38,
+      "reward": 41,
       "shop": 144
     },
     "reportedNameLevelRoutes": 28
@@ -6732,6 +6732,36 @@
           "sourceId": "fixed-25-1"
         },
         {
+          "sourceId": "melon-repeat-25",
+          "type": "reward",
+          "label": "Riverside Path · En no Ozuma · Applied Training",
+          "href": "#training-melon-applied",
+          "text": "Clear Applied Training again after its first clear. Finish with at least 5,000 on the training gauge.",
+          "note": "First available: 9-1. Clear Special Lecture - Boar Scroll and Foundational Training. This is the repeat-clear item.",
+          "quantity": 1,
+          "native": {
+            "module": "bin/module/ps3/mng_suika_ps3_release_masspro.ppu.sprx",
+            "moduleSha256": "2b1335f13007e1ec67f9040fdd8958262402e4bcb21cf1ec40e56ff6bd09def5",
+            "courseIndex": 1,
+            "itemId": 25,
+            "rewardGate": "0x227b4",
+            "rewardSwitchTable": "0x22b70",
+            "finishedFlagCheck": {
+              "function": "0x1e9e4",
+              "flag": "SUIKA:7",
+              "modeDefault": 1
+            },
+            "gaugeTarget": "courses.bin record +0x14",
+            "grantMainEntry": "0x25dd10",
+            "grantQuantity": 1
+          },
+          "evidence": [
+            "bin/module/ps3/mng_suika_ps3_release_masspro.ppu.sprx (decrypted research copy): reward gate 0x227b4, course switch 0x22b70, grant call to main 0x25dd10.",
+            "Same module: grade above 1 needs the course gauge target (courses.bin record +0x14); 0x1e9e4 blocks the reward until the course finished flag is set, which only scripts set.",
+            "bin/minigame/suika/suika.par::courses.bin gauge targets 4,200 / 5,000 / 5,000 / 3,500 / 4,000 / 5,000."
+          ]
+        },
+        {
           "type": "random",
           "label": "Sheer Cliff Tournament prize",
           "text": "Each clear awards one random item; Deluxe Passion Pill is listed at 60%.",
@@ -12585,8 +12615,8 @@
           "type": "reward",
           "label": "Gion · Gyotensai’s House",
           "mapPlace": "st_gion:Gyotensai’s House",
-          "text": "From 5-1. Invent the first prototype with Eel Liver × 1, Crawfish × 1, Matcha Dango × 1.",
-          "note": "Agree to gather ingredients for Gyotensai. One prototype per invention; completed recipes cannot be repeated.",
+          "text": "From 6-3. Invent the first prototype with Eel Liver × 1, Crawfish × 1, Matcha Dango × 1.",
+          "note": "Agree to gather ingredients for Gyotensai. Matcha Dango is sold only at Nonaka Tea House, which opens at 6-3. One prototype per invention; completed recipes cannot be repeated.",
           "quantity": 1,
           "links": [
             {
@@ -16435,6 +16465,36 @@
           "sourceId": "fixed-24-5"
         },
         {
+          "sourceId": "melon-repeat-24",
+          "type": "reward",
+          "label": "Riverside Path · En no Ozuma · Special Lecture - Boar Scroll",
+          "href": "#training-melon-boar-scroll",
+          "text": "Clear Special Lecture - Boar Scroll again after its first clear. Finish with at least 3,500 on the training gauge.",
+          "note": "First available: 9-1. Repeat it on Riverside Path; En no Ozuma at Hozoin offers only the first clear. This is the repeat-clear item.",
+          "quantity": 1,
+          "native": {
+            "module": "bin/module/ps3/mng_suika_ps3_release_masspro.ppu.sprx",
+            "moduleSha256": "2b1335f13007e1ec67f9040fdd8958262402e4bcb21cf1ec40e56ff6bd09def5",
+            "courseIndex": 3,
+            "itemId": 24,
+            "rewardGate": "0x227b4",
+            "rewardSwitchTable": "0x22b70",
+            "finishedFlagCheck": {
+              "function": "0x1e9e4",
+              "flag": "SUIKA:9",
+              "modeDefault": 1
+            },
+            "gaugeTarget": "courses.bin record +0x14",
+            "grantMainEntry": "0x25dd10",
+            "grantQuantity": 1
+          },
+          "evidence": [
+            "bin/module/ps3/mng_suika_ps3_release_masspro.ppu.sprx (decrypted research copy): reward gate 0x227b4, course switch 0x22b70, grant call to main 0x25dd10.",
+            "Same module: grade above 1 needs the course gauge target (courses.bin record +0x14); 0x1e9e4 blocks the reward until the course finished flag is set, which only scripts set.",
+            "bin/minigame/suika/suika.par::courses.bin gauge targets 4,200 / 5,000 / 5,000 / 3,500 / 4,000 / 5,000."
+          ]
+        },
+        {
           "type": "random",
           "label": "Hozoin Training Tournament prize",
           "text": "Each clear awards one random item; Passion Pill is listed at 60%.",
@@ -19224,8 +19284,8 @@
           "type": "reward",
           "label": "Gion · Gyotensai’s House",
           "mapPlace": "st_gion:Gyotensai’s House",
-          "text": "From 5-1. Invent the first prototype with Ginger × 1, Special All-Purpose Medicine × 1, Konpeito × 1.",
-          "note": "Agree to gather ingredients for Gyotensai. One prototype per invention; completed recipes cannot be repeated.",
+          "text": "From 5-6. Invent the first prototype with Ginger × 1, Special All-Purpose Medicine × 1, Konpeito × 1.",
+          "note": "Agree to gather ingredients for Gyotensai and reach Rakugai for Konpeito. One prototype per invention; completed recipes cannot be repeated.",
           "quantity": 1,
           "links": [
             {
@@ -21327,6 +21387,36 @@
             "0x0019F444 resolves first item.bin column25 model and inserts inventory via 0x000E6E08."
           ],
           "sourceId": "fixed-26-7"
+        },
+        {
+          "sourceId": "melon-repeat-26",
+          "type": "reward",
+          "label": "Riverside Path · En no Ozuma · Special Lecture - Snake Scroll",
+          "href": "#training-melon-snake-scroll",
+          "text": "Clear Special Lecture - Snake Scroll again after its first clear. Finish with at least 4,000 on the training gauge.",
+          "note": "First available: 10-11. Receive En no Ozuma’s letter near Gion’s south gate on the way from Tsuruya to Tatsuya. This is the repeat-clear item.",
+          "quantity": 1,
+          "native": {
+            "module": "bin/module/ps3/mng_suika_ps3_release_masspro.ppu.sprx",
+            "moduleSha256": "2b1335f13007e1ec67f9040fdd8958262402e4bcb21cf1ec40e56ff6bd09def5",
+            "courseIndex": 4,
+            "itemId": 26,
+            "rewardGate": "0x227b4",
+            "rewardSwitchTable": "0x22b70",
+            "finishedFlagCheck": {
+              "function": "0x1e9e4",
+              "flag": "SUIKA:10",
+              "modeDefault": 1
+            },
+            "gaugeTarget": "courses.bin record +0x14",
+            "grantMainEntry": "0x25dd10",
+            "grantQuantity": 1
+          },
+          "evidence": [
+            "bin/module/ps3/mng_suika_ps3_release_masspro.ppu.sprx (decrypted research copy): reward gate 0x227b4, course switch 0x22b70, grant call to main 0x25dd10.",
+            "Same module: grade above 1 needs the course gauge target (courses.bin record +0x14); 0x1e9e4 blocks the reward until the course finished flag is set, which only scripts set.",
+            "bin/minigame/suika/suika.par::courses.bin gauge targets 4,200 / 5,000 / 5,000 / 3,500 / 4,000 / 5,000."
+          ]
         },
         {
           "type": "random",
@@ -23478,8 +23568,8 @@
           "type": "reward",
           "label": "Gion · Gyotensai’s House",
           "mapPlace": "st_gion:Gyotensai’s House",
-          "text": "From 5-6. Invent the first prototype with Worms (Large) × 1, Dried Agar × 1, Horikawa Burdock × 1.",
-          "note": "Start using the Turtle Bucket at Tatsuya. One prototype per invention; completed recipes cannot be repeated.",
+          "text": "From 5-12. Invent the first prototype with Worms (Large) × 1, Dried Agar × 1, Horikawa Burdock × 1.",
+          "note": "Start using the Turtle Bucket at Tatsuya and get Horikawa Burdock from #17. One prototype per invention; completed recipes cannot be repeated.",
           "quantity": 1,
           "links": [
             {

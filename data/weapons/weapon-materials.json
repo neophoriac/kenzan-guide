@@ -3240,6 +3240,20 @@
           "note": ""
         },
         {
+          "type": "reward",
+          "label": "Riverside Path · En no Ozuma · Special Lecture - Asura Scroll",
+          "href": "#training-melon-asura-scroll",
+          "itemId": 374,
+          "text": "Clear Special Lecture - Asura Scroll again after its first clear. Finish with at least 5,000 on the training gauge.",
+          "note": "First available: 12-4. Clear the other five courses and collect En no Ozuma’s letter in Kawaramachi. Repeat it before boarding the boat to Ganryū Island. This is the repeat-clear item.",
+          "evidence": [
+            "bin/module/ps3/mng_suika_ps3_release_masspro.ppu.sprx (decrypted research copy): reward gate 0x227b4, course switch 0x22b70, grant call to main 0x25dd10.",
+            "Same module: grade above 1 needs the course gauge target (courses.bin record +0x14); 0x1e9e4 blocks the reward until the course finished flag is set, which only scripts set.",
+            "bin/minigame/suika/suika.par::courses.bin gauge targets 4,200 / 5,000 / 5,000 / 3,500 / 4,000 / 5,000."
+          ],
+          "verification": "Native control flow and course table read from the decrypted module and courses.bin. No executable headers changed; no new gameplay run."
+        },
+        {
           "type": "random",
           "label": "Frigid Icicle Tournament prize",
           "detail": "Each tournament clear awards one random prize; this item is listed at 7%.",
@@ -6504,8 +6518,8 @@
         {
           "type": "reward",
           "label": "Kawaramachi · Required book",
-          "detail": "After beginning training in Chapter 6, speak to the monk near Shijo Bridge on Kawaramachi and choose the first option to hear him out.",
-          "window": "6-3",
+          "detail": "From Chapter 6, speak to the monk near Shijo Bridge on Kawaramachi and choose the first option to hear him out.",
+          "window": "6-1",
           "questId": null,
           "area": "st_kaido_rakunai",
           "mapKey": "recipe-steel-odachi:recipe-steel-odachi",
@@ -6516,9 +6530,9 @@
           ],
           "verification": "Native exact acquisition popup confirms book identity; existing reviewed route supplies conditions, not inferred from an NPC sharing a quest.",
           "itemId": 32879,
-          "text": "After beginning training in Chapter 6, speak to the monk near Shijo Bridge on Kawaramachi and choose the first option to hear him out.",
+          "text": "From Chapter 6, speak to the monk near Shijo Bridge on Kawaramachi and choose the first option to hear him out.",
           "mapCollectible": "recipe-steel-odachi:recipe-steel-odachi",
-          "note": "First available: 6-3."
+          "note": "First available: 6-1."
         }
       ],
       "native": {

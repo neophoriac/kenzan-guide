@@ -186,23 +186,45 @@ const boat = {
   ],
 };
 
-const yaguraShape = { '8h': 'K', '7g': 'S', '7h': 'G', '6g': 'G' };
-const yaguraStart = position({ '7g': 'S', '7h': 'G', '5h': 'G', '1c': 'p' }, { kings: { '8i': 'K', '1a': 'k' } });
+// Yagura is taught as ordered stages from the opening, each answering White's real moves
+// (docs/research/shogi-yagura-build-order.md). Stages 2 and 5 branch off where White pushes early.
+const yaguraOpening = ['7g7f', '8c8d', '7i6h', '3c3d', '6g6f', '7a6b'];
+const yaguraCrab = [...yaguraOpening, '5g5f', '5c5d', '3i4h', '3a4b', '4i5h', '4a3b', '6i7h', '5a4a', '5i6i', '6a5b'];
+const yaguraFrame = [...yaguraCrab, '5h6g', '4b3c', '6h7g', '2b3a'];
+const yaguraDone = [...yaguraFrame, '8h7i', '4c4d', '7i6h', '3a6d', '6i7i', '5b4c', '7i8h'];
+const rightFourthFile = [...yaguraOpening, '5g5f', '6c6d', '6i7h', '6b6c', '3i4h', '6c5d', '4i5h', '8b6b', '5h6g', '6d6e'];
 const yagura = {
   id: '8.4', source: series(7),
   idea: [
-    frame(yaguraStart, [...shape(yaguraShape), arrow('5h6g')]),
-    frame(yaguraStart, [arrow('8i8h'), ring('7g')]),
+    frame(startAfter(...yaguraDone), [ring('8h')]),
+    frame(startAfter('7g7f', '8c8d', '7i6h', '3c3d'), [attackLine('2b8h'), arrow('6g6f')]),
+    frame(startAfter(...yaguraCrab), [...shape({ '6g': 'G', '7g': 'S' }), ring('6f')]),
+    frame(startAfter(...rightFourthFile), [threat('6e6f'), arrow('4h5g')]),
   ],
-  try: build('ch8.yagura.king-and-gold', yaguraStart, yaguraShape, '5h6g', { pieces: ['K', 'G'], script: [reply('1c1d')] }),
+  try: build('ch8.yagura.open-and-close', START_SFEN, { '7f': 'P', '6h': 'S', '6f': 'P' }, '7g7f', {
+    moves: 3, pieces: ['P', 'S'], script: ['8c8d', '3c3d'].map(reply), focus: ['7g', '7i', '6g'],
+  }),
   drills: [
-    build('ch8.yagura.make-space', position({ '7g': 'S', '6i': 'G', '6g': 'G', '1c': 'p' }, { kings: { '7h': 'K', '1a': 'k' } }),
-      yaguraShape, '7h8h', { pieces: ['K', 'G'], script: [reply('1c1d')] }),
-    build('ch8.yagura.guards-forward', position({ '6h': 'S', '7i': 'G', '6g': 'G', '1c': 'p' }, { kings: { '8h': 'K', '1a': 'k' } }),
-      yaguraShape, '6h7g', { pieces: ['S', 'G'], script: [reply('1c1d')] }),
-    build('ch8.yagura.bishop-in-the-seat', position({ '8h': 'B', '7g': 'S', '7h': 'G', '5h': 'G', '1c': 'p', '2c': 'p' },
-      { kings: { '8i': 'K', '1a': 'k' } }),
-      { ...yaguraShape, '7i': 'B' }, '8h7i', { trap: true, moves: 3, pieces: ['B', 'K', 'G'], script: [reply('1c1d'), reply('2c2d')] }),
+    build('ch8.yagura.guard-8f', startAfter('7g7f', '8c8d', '7i6h', '8d8e'), { '7g': 'S' }, '6h7g', {
+      moves: 1, pieces: ['S'], refutations: { '6g6f': { reply: '8e8f' } },
+    }),
+    build('ch8.yagura.crab', startAfter(...yaguraOpening), { '5f': 'P', '4h': 'S', '5h': 'G', '7h': 'G', '6i': 'K', '6h': 'S' },
+      '5g5f', {
+        moves: 5, pieces: ['P', 'S', 'G', 'K'], script: ['5c5d', '3a4b', '4a3b', '5a4a'].map(reply),
+        focus: ['5f', '4h', '5h', '7h', '6i'],
+      }),
+    build('ch8.yagura.gold-and-silver', startAfter(...yaguraCrab), { '6g': 'G', '7g': 'S', '7h': 'G' }, '5h6g', {
+      moves: 2, pieces: ['G', 'S'], script: [reply('4b3c')], refutations: { '8h7i': { reply: '2b6f' } },
+      focus: ['5h', '6h', '6g', '7g'],
+    }),
+    build('ch8.yagura.king-last', startAfter(...yaguraFrame), { '6h': 'B', '8h': 'K' }, '8h7i', {
+      moves: 4, pieces: ['B', 'K'], area: ['7i', '6h', '8h'], script: ['4c4d', '3a6d', '5b4c'].map(reply),
+      focus: ['8h', '7i', '6h'],
+    }),
+    build('ch8.yagura.stop-building', startAfter(...rightFourthFile), { '6f': 'S', '6h': 'S' }, '4h5g', {
+      trap: true, moves: 2, pieces: ['S'], area: ['5g', '6f'], script: [reply('6e6f')],
+      refutations: { '5i6i': { reply: '6e6f' }, '8h7i': { reply: '6e6f' }, '6f6e': { reply: '2b8h+' } },
+    }),
   ],
 };
 

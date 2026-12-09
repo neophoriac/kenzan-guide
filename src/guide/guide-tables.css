@@ -13,7 +13,14 @@
 .guide-reference-table tbody > tr > :where(:nth-last-child(1 of :not([hidden], [data-completion-excluded], .guide-table-empty-column))) { border-inline-end: 1px solid var(--guide-table-card-edge); border-start-end-radius: .75rem; border-end-end-radius: .75rem; }
 .guide-reference-table tbody th { font-weight: 650; }
 .guide-reference-table [data-map-locker-key] { white-space: nowrap; }
-.collectible-group tr:target > :is(th, td) { border-color: color-mix(in srgb, var(--accent) 45%, var(--guide-table-card-edge)); background: color-mix(in srgb, var(--accent) 12%, var(--guide-table-card)); }
+.collectible-group tr[data-guide-target] > :is(th, td) { border-color: color-mix(in srgb, var(--accent) 45%, var(--guide-table-card-edge)); background: color-mix(in srgb, var(--accent) 12%, var(--guide-table-card)); }
+/* A focused row draws its 2px ring on the card's own edge (accent border plus a 1px inset), inside the
+   table's scroll box, so no side is clipped. The first and last shown cells close the ring. */
+.guide-reference-table tbody > tr:focus-visible { outline: none; }
+.guide-reference-table tbody > tr:focus-visible > :is(th, td) { --row-ring-start: 0px; --row-ring-end: 0px; border-color: var(--accent);
+  box-shadow: inset var(--row-ring-start) 0 var(--accent), inset calc(-1 * var(--row-ring-end)) 0 var(--accent), inset 0 1px var(--accent), inset 0 -1px var(--accent); }
+.guide-reference-table tbody > tr:focus-visible > :first-child { --row-ring-start: 1px; }
+.guide-reference-table tbody > tr:focus-visible > :nth-last-child(1 of :not([hidden], [data-completion-excluded], .guide-table-empty-column)) { --row-ring-end: 1px; }
 .table-wrap[data-table-pin-identity] > .guide-reference-table tbody > tr > :first-child { position: sticky; inset-inline-start: 0; z-index: 1; }
 .table-wrap[data-table-pin-identity] > .guide-reference-table thead th:first-child { position: sticky; inset-inline-start: 0; z-index: 2; background: var(--paper); }
 .guide-reference-table .guide-table-number { font-variant-numeric: tabular-nums; text-align: end; }
@@ -37,8 +44,11 @@
   .guide-table-records thead { position: absolute; inline-size: 1px; block-size: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .guide-table-records tbody { display: grid; gap: .6rem; }
   .guide-table-records tbody > tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem .85rem; padding: .9rem 1rem 1rem; border: 1px solid var(--guide-table-card-edge); border-radius: .75rem; background: var(--guide-table-card); }
-  .collectible-group .guide-table-records tr:target { border-color: color-mix(in srgb, var(--accent) 45%, var(--guide-table-card-edge)); background: color-mix(in srgb, var(--accent) 12%, var(--guide-table-card)); }
-  .collectible-group .guide-table-records tr:target > * { background: transparent; }
+  .collectible-group .guide-table-records tr[data-guide-target] { border-color: color-mix(in srgb, var(--accent) 45%, var(--guide-table-card-edge)); background: color-mix(in srgb, var(--accent) 12%, var(--guide-table-card)); }
+  .collectible-group .guide-table-records tr[data-guide-target] > * { background: transparent; }
+  /* Record cards draw the focus ring over their own 1px edge. */
+  .guide-table-records tbody > tr:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .guide-table-records tbody > tr:focus-visible > :is(th, td) { box-shadow: none; }
   .guide-table-records tbody > tr > :is(th, td) { display: block; position: static; min-inline-size: 0; padding: .15rem 0; border: 0; text-align: start; white-space: normal; background: transparent; overflow-wrap: break-word; }
   .guide-table-records tbody > tr > :first-child { grid-column: 1 / -1; padding-block-end: .35rem; font-size: 1rem; font-weight: 650; }
   .guide-table-records tbody .guide-table-instructions { grid-column: 1 / -1; min-inline-size: 0; }

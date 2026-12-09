@@ -1,6 +1,6 @@
 // Library copy · Kenzan games (M23, K1–K6b).
 // Authored by the designer. Wire it in without rewording. Schema and keys: ./README.md.
-// White is the Kenzan CPU in every line. Challenge rules come from data/shogi/routes.json.
+// White is the Kenzan CPU in every line. Challenge rules come from data/shogi/dojo-routes.json.
 
 export default {
   M23: {

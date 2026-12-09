@@ -2,6 +2,7 @@ const { escape } = require('./topic-pages.cjs');
 
 const paths = {
   start: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+  'main-story': '<path d="M6 21V4"/><path d="M6 4h12l-3 4.5 3 4.5H6"/>',
   story: '<path d="M6 4h10a2 2 0 0 1 2 2v14H8a2 2 0 0 1-2-2z"/><path d="M6 18a2 2 0 0 1 2-2h10M10 8h5M10 11h5"/>',
   town: '<path d="M3 20h18M5 20V10l4-3 4 3v10M13 20v-7h6v7M8 13h2"/>',
   games: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/><circle cx="8" cy="8" r="1"/><circle cx="16" cy="16" r="1"/>',

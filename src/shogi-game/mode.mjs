@@ -1,4 +1,4 @@
-const modes = new Set(['challenge', 'ranked', 'practice', 'dojo']);
+const modes = new Set(['challenge', 'ranked', 'story', 'practice', 'dojo']);
 
 export function resolveShogiMode(mode) {
   if (mode === 'learn') return 'dojo';

@@ -3,7 +3,7 @@
   if (!panel) return;
   const toolRoot = document.querySelector('[data-weapon-tools]');
   const dualHost = toolRoot.querySelector('[data-weapon-dual-host]');
-  const { weapons, families, pairs, defaultId } = JSON.parse(panel.querySelector('[data-weapon-tree-data]').textContent);
+  const { weapons, families, pairs, force, defaultId } = JSON.parse(panel.querySelector('[data-weapon-tree-data]').textContent);
   const searchDocuments = new Map(weapons.map(weapon => [weapon.id, createSearchDocument(weapon.name)]));
   const byId = new Map(weapons.map(weapon => [weapon.id, weapon]));
   const byRoot = new Map(families.map(group => [group.id, group]));
@@ -37,7 +37,7 @@
   const pairChoices = Object.fromEntries(pairRoles.map(role => [role,
     pairs.roles[role].completionWeaponIds.filter(id => byId.has(id))]));
   const savedPair = viewState.weaponPair ?? {};
-  const pairState = viewState.weaponPair = { open: Boolean(savedPair.open), rulesOpen: Boolean(savedPair.rulesOpen),
+  const pairState = viewState.weaponPair = { open: Boolean(savedPair.open), rulesOpen: Boolean(savedPair.rulesOpen), forceOpen: Boolean(savedPair.forceOpen),
     first: pairChoices.first.includes(savedPair.first) ? savedPair.first : pairChoices.first[0],
     second: pairChoices.second.includes(savedPair.second) ? savedPair.second : pairChoices.second[0] };
   const linkedWeapon = new URLSearchParams(location.search).get('weapon');
@@ -110,12 +110,13 @@
   }
 
   function isAcquired(id) { return Boolean(checks.get(byId.get(id).key)?.checked); }
+  function forceClassLabel(weapon) { return force.classes.find(entry => entry.id === weapon.forceClass).label.toLowerCase(); }
   function weaponLabel(id, readyKind) {
     const weapon = byId.get(id);
     return `${weapon.name}. Base Attack ${weapon.stats.attack}, Force ${weapon.stats.force}, Speed ${weapon.stats.speed}${isAcquired(id) ? '. Acquired' : ''}${readyKind ? `. Supplies ready to ${readyKind}` : ''}`;
   }
   function pictureStats(weapon) {
-    return `<span class="weapon-picture-stats"><span title="Base Attack for this weapon variant"><small>Attack</small><b data-weapon-stat="attack">${weapon.stats.attack}</b></span><span title="Base Force for this weapon variant"><small>Force</small><b data-weapon-stat="force">${weapon.stats.force}</b></span></span>`;
+    return `<span class="weapon-picture-stats"><span title="Base Attack for this weapon variant"><small>Attack</small><b data-weapon-stat="attack">${weapon.stats.attack}</b></span><span title="Base Force for this weapon variant. It decides guard breaks and clashes, not damage"><small>Force</small><b data-weapon-stat="force">${weapon.stats.force}</b></span></span>`;
   }
 
   function buyingHTML(weapon) {
@@ -139,7 +140,7 @@
       const name = byId.get(pairState[role]).name;
       return `<div class="weapon-pair-choice" data-weapon-pair-picker="${role}"><label for="weapon-pair-${role}">${escape(pairs.roles[role].label)}</label><div class="weapon-pair-input"><input type="text" id="weapon-pair-${role}" name="weapon-pair-${role}" data-weapon-pair-role="${role}" role="combobox" aria-label="${escape(pairs.roles[role].label)}" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false" aria-describedby="weapon-pair-order weapon-pair-${role}-selected" autocomplete="off" spellcheck="false" placeholder="Type a ${escape(pairs.roles[role].label.toLowerCase())} name…" value="${escape(name)}"><button type="button" data-weapon-pair-toggle tabindex="-1" aria-label="Show ${escape(pairs.roles[role].label.toLowerCase())} choices" title="Show choices"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div><p class="sr-only" data-weapon-pair-search-status role="status"></p><div class="weapon-pair-preview">${renderWeaponArtwork(byId.get(pairState[role]), { lazy: false, marker: ['data-weapon-pair-image', role] })}<div><p class="weapon-pair-current" id="weapon-pair-${role}-selected">Selected: <strong data-weapon-pair-name="${role}">${escape(name)}</strong></p><p data-weapon-pair-base="${role}"></p></div></div></div>`;
     }).join('');
-    return `<div class="weapon-pair-panel" data-weapon-pair><div class="weapon-tree-heading"><h3>Dual-sword stance</h3></div><p class="weapon-pair-intro" id="weapon-pair-order">See the equipment-menu stats you get when using a katana and a kodachi together in dual-sword stance. Choose a weapon for each role; you don’t need to own them or import a save.</p><div class="weapon-pair-fields">${fields}</div><div class="weapon-pair-result" role="status" aria-live="polite" aria-atomic="true" aria-describedby="weapon-pair-caveat" data-weapon-pair-result></div><p class="weapon-pair-caveat" id="weapon-pair-caveat">These are the pair’s base menu stats. They don’t predict final damage. Force’s full combat effect is still unverified, and a special matching pair doesn’t guarantee better values for every stat.</p><details class="weapon-pair-rules" data-weapon-pair-rules${pairState.rulesOpen ? ' open' : ''}><summary>How these values are calculated</summary><div data-weapon-pair-explanation></div></details></div>`;
+    return `<div class="weapon-pair-panel" data-weapon-pair><div class="weapon-tree-heading"><h3>Dual-sword stance</h3></div><p class="weapon-pair-intro" id="weapon-pair-order">See the equipment-menu stats you get when using a katana and a kodachi together in dual-sword stance. Choose a weapon for each role; you don’t need to own them or import a save.</p><div class="weapon-pair-fields">${fields}</div><div class="weapon-pair-result" role="status" aria-live="polite" aria-atomic="true" aria-describedby="weapon-pair-caveat" data-weapon-pair-result></div><p class="weapon-pair-caveat" id="weapon-pair-caveat">These are the pair’s base menu stats. They don’t predict final damage, and a special matching pair doesn’t guarantee better values for every stat.</p><p class="weapon-pair-caveat" data-weapon-pair-force-note>${escape(kenzanWeaponForce.pairForceNote(force))}</p><details class="weapon-pair-rules" data-weapon-pair-rules${pairState.rulesOpen ? ' open' : ''}><summary>How these values are calculated</summary><div data-weapon-pair-explanation></div></details>${window.kenzanWeaponForce.renderForceRules(force, { marker: 'dual', open: pairState.forceOpen })}</div>`;
   }
 
   function updatePair() {
@@ -537,7 +538,7 @@
       if (active) edge.parentElement.append(edge);
     }
     const recipe = weapon.recipe;
-    detail.innerHTML = `<div class="weapon-detail-heading"><div class="weapon-detail-art">${renderWeaponArtwork(weapon, { lazy: false })}${pictureStats(weapon)}<span class="weapon-picture-speed" data-weapon-stat="speed">Speed · ${escape(weapon.stats.speed)}</span></div><div class="weapon-detail-copy"><div class="weapon-detail-title"><h4 id="weapon-selected-title">${escape(weapon.name)}</h4><span class="weapon-share-slot weapon-inline-share"><button type="button" class="weapon-share-button" data-weapon-share aria-label="Copy link to ${escape(weapon.name)}" title="Copy weapon link">${shareIcon}</button><span class="atlas-share-status" data-weapon-share-status role="status"></span></span></div><p>${escape(weapon.category)}</p><p class="weapon-base-stats-note">Base stats, not final damage. Force’s full combat effect is not yet verified; paired setups and special effects are separate.</p></div><button type="button" class="weapon-acquired-toggle" data-weapon-acquired aria-pressed="${isAcquired(selected)}" aria-describedby="weapon-acquired-help">${checkIcon}<span>${isAcquired(selected) ? 'Acquired' : 'Mark acquired'}</span></button></div>
+    detail.innerHTML = `<div class="weapon-detail-heading"><div class="weapon-detail-art">${renderWeaponArtwork(weapon, { lazy: false })}${pictureStats(weapon)}<span class="weapon-picture-speed" data-weapon-stat="speed">Speed · ${escape(weapon.stats.speed)}</span></div><div class="weapon-detail-copy"><div class="weapon-detail-title"><h4 id="weapon-selected-title">${escape(weapon.name)}</h4><span class="weapon-share-slot weapon-inline-share"><button type="button" class="weapon-share-button" data-weapon-share aria-label="Copy link to ${escape(weapon.name)}" title="Copy weapon link">${shareIcon}</button><span class="atlas-share-status" data-weapon-share-status role="status"></span></span></div><p>${escape(weapon.category)}</p><p class="weapon-base-stats-note">Base stats, not final damage. Force only decides guard breaks and clashes against the same weapon class; on its own this weapon is ${escape(forceClassLabel(weapon))} class. Paired setups and special effects are separate.</p></div><button type="button" class="weapon-acquired-toggle" data-weapon-acquired aria-pressed="${isAcquired(selected)}" aria-describedby="weapon-acquired-help">${checkIcon}<span>${isAcquired(selected) ? 'Acquired' : 'Mark acquired'}</span></button></div>
       <p class="sr-only" id="weapon-acquired-help">Guide acquisition checklist, not current ownership. This can be marked manually or by save sync.</p>
       ${weapon.description ? `<p class="weapon-native-description">${escape(weapon.description)}</p>` : ''}
       <div class="weapon-detail-tools"><button type="button" class="weapon-tool-action" data-weapon-compare-selected>Compare this weapon</button>${pairRole ? `<button type="button" class="weapon-tool-action" data-weapon-pair-use="${pairRole}">Use in dual-sword stance</button>` : ''}</div>
@@ -590,6 +591,7 @@
   familySelect.addEventListener('change', () => selectWeapon(familySelect.value));
   toolRoot.addEventListener('toggle', event => {
     if (event.target.matches('[data-weapon-pair-rules]')) pairState.rulesOpen = event.target.open;
+    if (event.target.matches('[data-weapon-force-rules="dual"]')) pairState.forceOpen = event.target.open;
   }, { signal: viewSignal, capture: true });
   panel.addEventListener('click', event => {
     const link = event.target.closest('a[href]');
@@ -969,7 +971,7 @@
   updatePair();
   const toolState = viewState.weaponTools ??= {};
   if (byId.has(linkedWeapon) && location.hash === '#weapon-upgrade-trees') toolState.tab = 'tree';
-  tools = mountKenzanWeaponTools(toolRoot, { weapons, families, pairs, state: toolState, signal: viewSignal, visuals,
+  tools = mountKenzanWeaponTools(toolRoot, { weapons, families, pairs, force, state: toolState, signal: viewSignal, visuals,
     onTabChange: id => {
       revealRequest++;
       stopWheel();
