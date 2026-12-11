@@ -10,7 +10,6 @@
   const compactTracker = document.querySelector('#completion-compact');
   const compactPercent = compactTracker.querySelector('#completion-compact-percent');
   const compactBar = compactTracker.querySelector('#completion-compact-bar');
-  const compactTotal = compactTracker.querySelector('#completion-compact-total');
   const compactRows = new Map([...compactTracker.querySelectorAll('[data-compact-category]')].map(row =>
     [row.dataset.compactCategory, { row, count: row.querySelector('[data-compact-count]'), stamp: row.querySelector(':scope > .completion-stamp') }]));
   const stamps = createCompletionStamps([tracker, compactTracker], viewSignal);
@@ -280,8 +279,6 @@
     compactPercent.textContent = percentLabel.textContent;
     railMeter.firstElementChild.textContent = percentLabel.textContent;
     railMeter.style.setProperty('--guide-goal-progress', `${bar.value * 100}%`);
-    const compactTotalText = total ? `${completed} of ${total} goals` : totalLabel.textContent;
-    if (compactTotal.textContent !== compactTotalText) compactTotal.textContent = compactTotalText;
     gameStatus.textContent = gameTotal ? `${gameDone} of ${gameTotal} included categories complete` : 'No categories included';
     updateGameTotal(bar.value, statsDone, statsTotal, percentLabel.textContent);
     updateHighlights();

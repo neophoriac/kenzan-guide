@@ -376,7 +376,8 @@ h1 { margin: 0 0 1rem; font-size: clamp(2.35rem, 5vw, 4.35rem); font-weight: 500
   inset-block-end: var(--compact-bottom);
   z-index: 4;
   inline-size: min(17rem, calc(100% - 1.5rem));
-  max-block-size: calc(100dvh - var(--compact-bottom) - max(.75rem, env(safe-area-inset-top)));
+  /* --compact-header-bottom is the sticky guide header's lower edge, kept by completion-drawer.js. */
+  max-block-size: calc(100dvh - var(--compact-bottom) - var(--compact-header-bottom, 0px) - max(.75rem, env(safe-area-inset-top)));
   overflow: auto;
   overscroll-behavior: contain;
   border: 1px solid var(--ct-line);
@@ -410,7 +411,6 @@ h1 { margin: 0 0 1rem; font-size: clamp(2.35rem, 5vw, 4.35rem); font-weight: 500
 #completion-compact :focus-visible { outline-color: var(--ct-accent); outline-offset: -2px; }
 #completion-compact-percent { color: var(--ct-accent); }
 #completion-compact progress { grid-column: 1 / -1; width: 100%; height: .45rem; }
-#completion-compact-total { grid-column: 1 / -1; color: var(--ct-muted); font-variant-numeric: tabular-nums; }
 .completion-compact-list {
   padding: 0 .7rem;
   border-block: 1px solid var(--ct-line);

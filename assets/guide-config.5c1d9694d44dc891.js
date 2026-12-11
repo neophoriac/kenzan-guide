@@ -1,0 +1,1 @@
+const kenzanViewAssets = {"guide":{"script":"assets/guide-view.4a0215b28266de65.js","runtime":"assets/guide-save-runtime.0396dba365685c84.js"},"map":{"script":"assets/atlas-view.5ff235864458d461.js","runtime":"assets/atlas-runtime.698ca74269c51c8d.js"}};

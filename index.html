@@ -23,7 +23,7 @@
   <script id="shogi-isolation-bootstrap" src="assets/shogi-isolation-bootstrap.1e49b1677ec55dc4.js"></script>
   <link rel="icon" href="data:,">
   <script src="assets/guide-appearance.c26046cf191b067d.js"></script>
-  <script defer src="assets/guide-config.f5a893211cf8aa90.js"></script>
+  <script defer src="assets/guide-config.5c1d9694d44dc891.js"></script>
   <script defer src="assets/guide-shell.76aa198c5df79957.js"></script>
   <link rel="stylesheet" href="assets/site.f4a75579f7849884.css">
   <style>:root {
@@ -113,7 +113,7 @@ html[data-kenzan-storage-notice] .layout > .sidebar-dock {
 }
 html[data-kenzan-storage-notice] .atlas-shell { --atlas-height: calc(100dvh - var(--storage-notice-height, 0px)); }
 html[data-kenzan-storage-notice] #completion-compact:not([data-in-drawer]) {
-  max-block-size: calc(100dvh - var(--storage-notice-height, 0px) - var(--compact-bottom) - max(.75rem, env(safe-area-inset-top)));
+  max-block-size: calc(100dvh - max(var(--storage-notice-height, 0px), var(--compact-header-bottom, 0px)) - var(--compact-bottom) - max(.75rem, env(safe-area-inset-top)));
 }
 html[data-kenzan-storage-notice] .skip,
 html[data-kenzan-storage-notice] .atlas-skip { top: calc(var(--storage-notice-height, 0px) + .5rem); }

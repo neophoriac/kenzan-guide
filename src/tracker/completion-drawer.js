@@ -3,12 +3,14 @@ function mountCompletionDrawer(compact, tracker, themeSettings, signal, chrome) 
   if (signal.aborted) return;
   const dialog = document.querySelector('#completion-drawer');
   const summary = compact.querySelector(':scope > summary');
-  const total = compact.querySelector('#completion-compact-total');
   const home = document.createComment('compact tracker home');
   compact.before(home);
   const mobile = matchMedia('(max-width: 48rem), (max-height: 32rem) and (pointer: coarse)');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const root = document.documentElement;
+  // Borrowed for measurement only: the open list must end below the sticky guide header.
+  const header = document.querySelector('#guide > .guide-topbar');
+  let headerBottom;
   const previousReserve = root.style.getPropertyValue('--completion-dock-reserve');
   let releaseScroll;
   let inDrawer = false;
@@ -67,6 +69,8 @@ function mountCompletionDrawer(compact, tracker, themeSettings, signal, chrome) 
       return;
     }
     if (!mobile.matches && compact.open && focus && !compact.contains(focus.active)) compact.open = false;
+    const bottom = mobile.matches || !header ? 0 : Math.max(0, Math.ceil(header.getBoundingClientRect().bottom));
+    if (bottom !== headerBottom) compact.style.setProperty('--compact-header-bottom', `${headerBottom = bottom}px`);
     const bar = compact.getBoundingClientRect();
     const focused = focus && !compact.contains(focus.active) ? focus.visible.getBoundingClientRect() : undefined;
     const overlap = Boolean(!compact.hidden && focused?.width && focused.height &&
@@ -91,8 +95,6 @@ function mountCompletionDrawer(compact, tracker, themeSettings, signal, chrome) 
     dialog.style.removeProperty('transform');
     compact.open = false;
     compact.removeAttribute('data-in-drawer');
-    total.removeAttribute('aria-live');
-    total.removeAttribute('aria-atomic');
     release?.();
     home.after(compact);
     if (version !== motionVersion || inDrawer) return;
@@ -145,8 +147,6 @@ function mountCompletionDrawer(compact, tracker, themeSettings, signal, chrome) 
     inDrawer = true;
     dialog.append(compact);
     compact.dataset.inDrawer = '';
-    total.setAttribute('aria-live', 'polite');
-    total.setAttribute('aria-atomic', 'true');
     compact.hidden = false;
     compact.open = true;
     renderControl();
@@ -346,6 +346,7 @@ function mountCompletionDrawer(compact, tracker, themeSettings, signal, chrome) 
   visible.observe(themeSettings);
   const size = new ResizeObserver(requestVisibility);
   size.observe(compact);
+  if (header) size.observe(header);
 
   const unregister = chrome?.register((value, { focus, restoreFocus }) => {
     const displaced = value && (compact.contains(focus) || dialog.contains(focus));
@@ -369,6 +370,7 @@ function mountCompletionDrawer(compact, tracker, themeSettings, signal, chrome) 
     visible.disconnect();
     size.disconnect();
     if (frame) cancelAnimationFrame(frame);
+    compact.style.removeProperty('--compact-header-bottom');
     if (previousReserve) root.style.setProperty('--completion-dock-reserve', previousReserve);
     else root.style.removeProperty('--completion-dock-reserve');
     home.remove();

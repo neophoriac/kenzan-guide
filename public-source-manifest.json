@@ -1,5 +1,5 @@
 {
-  "version": "0.3.10",
+  "version": "0.3.11",
   "scope": "readable-guide-source",
   "files": [
     {
@@ -639,8 +639,8 @@
     },
     {
       "file": "src/guide/browser-storage.css",
-      "bytes": 2119,
-      "sha256": "a8fe8176fcf7e79ceb3fff803165b2d5ddcbf32944dbbde12181b2f25c038296"
+      "bytes": 2159,
+      "sha256": "9e5a220639a97d833718010044858ce4d30b5adb531357b2103f3b6a4f370c97"
     },
     {
       "file": "src/guide/browser-storage.js",
@@ -734,8 +734,8 @@
     },
     {
       "file": "src/guide/guide.css",
-      "bytes": 66922,
-      "sha256": "b676ef007913a112700c9774de9c80adfd1bc641812ed2e5584fae4b5555eb99"
+      "bytes": 66950,
+      "sha256": "2abfe5bba8bc58b944aa03dccbc75eb261b4461dd30edd6ae4c6d37b722df6e3"
     },
     {
       "file": "src/guide/guide.js",
@@ -2109,13 +2109,13 @@
     },
     {
       "file": "src/tracker/completion-drawer.css",
-      "bytes": 4299,
-      "sha256": "36e58c00a21cd28069f5092d8975115f0c2e126ecea0d89cf6451f83c5bdec54"
+      "bytes": 4248,
+      "sha256": "74ef3c3b7dbb3eea007863cbcce0fba0fad89eb3a2f118aa5d3277fc41c94aad"
     },
     {
       "file": "src/tracker/completion-drawer.js",
-      "bytes": 16102,
-      "sha256": "388a5f4abf5b98191b6fea6380def9c90d63564dee6d5ff8d63f39ce125a9250"
+      "bytes": 16363,
+      "sha256": "faf50ccaa4202243b1e5a98219d27ffee1878b41a7437c3090ff3653345e157d"
     },
     {
       "file": "src/tracker/completion-game-themes.css",
@@ -2124,8 +2124,8 @@
     },
     {
       "file": "src/tracker/completion-guide-theme.css",
-      "bytes": 19064,
-      "sha256": "4d9f9847d2a9279f17339647321c92f37ac65437b4d306aac30a225b3ea939c2"
+      "bytes": 18971,
+      "sha256": "6214c90a10b816611fa57d28ec65c4ba1bf75a995427fd1b1262035fcde1800f"
     },
     {
       "file": "src/tracker/completion-kenzan-themes.css",
@@ -2154,8 +2154,8 @@
     },
     {
       "file": "src/tracker/completion-tracker.js",
-      "bytes": 22009,
-      "sha256": "948b9202b8ae5b81de4fa5c9b81191c32e7b6d24d9bc592b459106743d798301"
+      "bytes": 21728,
+      "sha256": "c3483a32948b115b0502a131f7f5f44fe4f18b3555c7abbfeea0328163aa4960"
     },
     {
       "file": "src/tracker/player-stats.js",
@@ -2385,7 +2385,7 @@
     {
       "file": "VERSION",
       "bytes": 7,
-      "sha256": "a7630cf27d7d338f77cd356decbbb9a8012caad51612c6c1ec981d1606ac2f46"
+      "sha256": "19754aefd27e92de8c47211fbc5bb30d95e85a61128529c448e75c47e7c0db8d"
     }
   ]
 }

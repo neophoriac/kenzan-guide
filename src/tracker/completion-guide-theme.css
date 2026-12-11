@@ -545,10 +545,6 @@
   border-radius: .75rem;
 }
 
-[data-completion-theme="original"] #completion-compact-total {
-  font-size: .8125rem;
-}
-
 [data-completion-theme="original"] .completion-compact-list {
   padding-inline: 1rem;
   border-color: var(--gp-rule);

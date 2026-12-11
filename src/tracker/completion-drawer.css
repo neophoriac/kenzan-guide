@@ -26,7 +26,6 @@ html { scroll-padding-bottom: calc(var(--completion-dock-reserve, 0px) + 1rem); 
   #completion-compact > summary::before { content: ''; position: absolute; inset-block-start: .35rem; inset-inline-start: calc(50% - 1rem); inline-size: 2rem; block-size: .2rem; border-radius: 1rem; background: var(--ct-muted); }
   #completion-compact:not([data-in-drawer]) { font-size: .875rem; }
   #completion-compact[data-in-drawer] { font-size: 1rem; }
-  #completion-compact-total { font-size: .75rem; }
   #completion-compact progress { block-size: .25rem; }
   #completion-compact .completion-compact-list li { align-items: center; padding-block: 0; }
   #completion-compact .completion-compact-list li > a { display: flex; align-items: center; min-block-size: 2.75rem; padding-block: .35rem; }

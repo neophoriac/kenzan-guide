@@ -2267,7 +2267,7 @@ html[data-kenzan-storage-notice] .layout > .sidebar-dock {
 }
 html[data-kenzan-storage-notice] .atlas-shell { --atlas-height: calc(100dvh - var(--storage-notice-height, 0px)); }
 html[data-kenzan-storage-notice] #completion-compact:not([data-in-drawer]) {
-  max-block-size: calc(100dvh - var(--storage-notice-height, 0px) - var(--compact-bottom) - max(.75rem, env(safe-area-inset-top)));
+  max-block-size: calc(100dvh - max(var(--storage-notice-height, 0px), var(--compact-header-bottom, 0px)) - var(--compact-bottom) - max(.75rem, env(safe-area-inset-top)));
 }
 html[data-kenzan-storage-notice] .skip,
 html[data-kenzan-storage-notice] .atlas-skip { top: calc(var(--storage-notice-height, 0px) + .5rem); }
