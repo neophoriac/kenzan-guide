@@ -1,5 +1,5 @@
 {
-  "version": "0.3.9",
+  "version": "0.3.10",
   "scope": "readable-guide-source",
   "files": [
     {
@@ -2174,8 +2174,8 @@
     },
     {
       "file": "src/tracker/save-folder-sync.js",
-      "bytes": 29972,
-      "sha256": "0389cb9e54b37d1e44b14642cac021cf50b06594b2bdea43ff9445d3afa4234e"
+      "bytes": 30103,
+      "sha256": "33ac7d3099bc03868d4b2d44b92ba86bfe9c9192e1427ea15f39c50eb03be8a2"
     },
     {
       "file": "src/tracker/save-minigame-stats.js",
@@ -2384,8 +2384,8 @@
     },
     {
       "file": "VERSION",
-      "bytes": 6,
-      "sha256": "6fe6f0c68d9a83ebbdb529c1782664c4934fb9f5a63215ab5ad29250d72fe5ed"
+      "bytes": 7,
+      "sha256": "a7630cf27d7d338f77cd356decbbb9a8012caad51612c6c1ec981d1606ac2f46"
     }
   ]
 }

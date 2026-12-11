@@ -111,6 +111,21 @@
   const interval = 5000;
   const publicGuidePath = '/kenzan-guide/';
   const publicGuideOrigin = 'https://neophoriac.github.io';
+  const loopbackHosts = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+  // Pure: whether this page may offer folder sync. The browser ties folder access to
+  // the page's address, so only the guide's own places qualify: the downloaded file,
+  // the public page, and a preview server on this computer (loopback addresses only).
+  // `page` is shaped like `location`; `framed` means the page runs inside a frame.
+  // GitHub Pages serves the guide at /kenzan-guide// too, so repeated slashes count as one.
+  function folderSyncAllowed(page, { secure, framed }) {
+    if (!secure || framed) return false;
+    if (page.protocol === 'file:') return !page.hostname;
+    if (page.origin === publicGuideOrigin) {
+      return [publicGuidePath, publicGuidePath + 'index.html'].includes(page.pathname.replace(/\/{2,}/g, '/'));
+    }
+    return ['http:', 'https:'].includes(page.protocol) && loopbackHosts.has(page.hostname);
+  }
 
   function isSaveFolder(folder) {
     return folder?.kind === 'directory' && folder.name === 'savedata' && typeof folder.resolve === 'function';
@@ -250,11 +265,9 @@
     });
   }
 
-  function initSaveFolderSync({ parse, hasSaveHeader, add, showStory, showFolderConnection, recordSync }) {
-    const localGuide = location.protocol === 'file:' && !location.hostname;
-    const publicGuide = location.origin === publicGuideOrigin
-      && [publicGuidePath, publicGuidePath + 'index.html'].includes(location.pathname);
-    const unsupportedLocation = !window.isSecureContext || window.top !== window.self || (!localGuide && !publicGuide);
+  function initSaveFolderSync({ parse, hasSaveHeader, add, showStory, showSystem, showFolderConnection, recordSync }) {
+    const unsupportedLocation = !folderSyncAllowed(location,
+      { secure: window.isSecureContext, framed: window.top !== window.self });
     const pickerAvailable = typeof window.showDirectoryPicker === 'function';
     const dropAvailable = !pickerAvailable && typeof window.DataTransferItem?.prototype.webkitGetAsEntry === 'function';
     if (unsupportedLocation || (!pickerAvailable && !dropAvailable)) return { unsupportedLocation };
@@ -279,7 +292,8 @@
     let latestTime = -1;
     let storySlot;
     const seen = new Map();
-    const storageKey = publicGuide ? publicGuidePath : location.pathname;
+    // Both public page paths share one key; folderSyncAllowed admitted only those two there.
+    const storageKey = location.origin === publicGuideOrigin ? publicGuidePath : location.pathname;
     const dropPreferenceKey = 'kenzan-guide:dropped-save-folder:' + storageKey;
     // A preference can survive a reload. The dropped entry stays in this tab's memory.
     let dropPreference = null;
@@ -451,6 +465,8 @@
         } else if (current?.slot !== storySlot || mode !== 'auto') {
           clearStory();
         }
+        const systemResult = pending.find(({ slot }) => slot === systemSlot);
+        if (systemResult) showSystem?.(systemResult.parsed);
         if (mode === 'inspect') {
           message(prefix + nextStep + source + (retry ? ' The story position could not be read yet.'
             : current ? '' : ' No Kenzan gameplay save was found.'));
@@ -802,7 +818,7 @@
     return { focusControl: focusFolderControl };
   }
 
-  if (typeof module === 'object' && module.exports) module.exports = { scanSaveFolder, selectSaves };
+  if (typeof module === 'object' && module.exports) module.exports = { folderSyncAllowed, scanSaveFolder, selectSaves };
   else {
     window.initSaveFolderSync = initSaveFolderSync;
     window.mountKenzanSaveFolderView = mountSaveFolderView;
@@ -1166,6 +1182,9 @@
   const trainingRankNames = Object.freeze([null, 'Novice Ninja', 'Average Ninja', 'Elite Ninja', 'Master Ninja']);
   const melonCourses = ['foundational', 'applied', 'advanced', 'boar-scroll', 'snake-scroll', 'asura-scroll'];
   const melonRankNames = [null, 'Cowardly', 'Plum', 'Bamboo', 'Pine', 'Tough Guy', 'Alpha Male'];
+  const yabusameCourses = Object.freeze(['beginner', 'intermediate', 'advanced', 'expert']);
+  // The English Completion menu's pointer table at 0x102382c8; ranks 5 and 6 share a name.
+  const yabusameRankNames = Object.freeze([null, 'Amateur', 'Apprentice', 'Bugeisha', 'Master', 'Bow Saint', 'Bow Saint']);
 
   function readTrainingRecords(data) {
     // The caller admits the full USERDATA header. This helper also works with
@@ -1237,14 +1256,25 @@
           : melonRankNames[rank] ? 'recorded' : 'unavailable';
         return [course, { score: status === 'recorded' ? score : null, rankName: melonRankNames[rank] ?? null, status }];
       }));
-      return { scarecrow, jiraiya, melon };
+      // The Completion menu (main 0x2f6878–0x2f68e4) reads four 3-bit course
+      // ranks from u16 0x8baa and names them through yabusameRankNames.
+      // The four big-endian u16 best scores follow at 0x8bac.
+      const yabusameRanks = data.getUint16(0x8baa, false);
+      const yabusame = Object.fromEntries(yabusameCourses.map((course, index) => {
+        const rank = (yabusameRanks >>> (3 * index)) & 7;
+        const score = data.getUint16(0x8bac + 2 * index, false);
+        const status = rank === 0 && score === 0 ? 'none'
+          : yabusameRankNames[rank] ? 'recorded' : 'unavailable';
+        return [course, { score: status === 'recorded' ? score : null, rankName: yabusameRankNames[rank] ?? null, status }];
+      }));
+      return { scarecrow, jiraiya, melon, yabusame };
     } catch {
       return undefined;
     }
   }
 
   if (typeof module === 'object' && module.exports) {
-    module.exports = { readTrainingRecords, trainingRankNames, scarecrowCourses, jiraiyaCourses };
+    module.exports = { readTrainingRecords, trainingRankNames, scarecrowCourses, jiraiyaCourses, yabusameCourses, yabusameRankNames };
   } else {
     window.readKenzanTrainingRecords = readTrainingRecords;
   }
@@ -1264,7 +1294,7 @@
 
   function trainingRecordText(record, kind) {
     if (!record) return { value: 'Sync a gameplay save', note: '' };
-    if (kind === 'melon') {
+    if (kind === 'melon' || kind === 'yabusame') {
       if (record.status === 'recorded') return { value: `${record.score.toLocaleString()} points`, note: `Best rank: ${record.rankName}` };
       return { value: record.status === 'unavailable' ? 'Score unavailable' : 'No saved score', note: '' };
     }
@@ -1307,6 +1337,421 @@
   }
   if (typeof module === 'object' && module.exports) module.exports = { trainingRecordText, mountTrainingRecords, formatTrainingTime };
   else window.mountKenzanTrainingRecords = mountTrainingRecords;
+})();
+
+(() => {
+  // Coliseum appearance requirements and tournament unlocks, read from a
+  // gameplay save (USERDATA). The rules mirror the eligibility check 0x12d654
+  // and the tournament menu check 0x12c654 in the English executable;
+  // data/activities/coliseum-requirements.json names each rule's code address.
+  const registryVersion = 1;
+  const defaultRegistry = typeof module === 'object' && module.exports
+    ? require('../../data/activities/coliseum-requirements.json') : undefined;
+  const fighters = 50;
+  const tournaments = 12;
+  const letters = 'ABCDEFGHIJKL';
+  const offsets = { flags: 0x190, won: 0x7c30, beaten: 0x7d14, lost: 0x81dc, yabusame: 0x8ba8, melon: 0x9334, jiraiya: 0x9744 };
+
+  function hasBytes(data, offset, length) {
+    return Boolean(data && typeof data.getUint16 === 'function' && Number.isInteger(data.byteLength)
+      && offset >= 0 && offset + length <= data.byteLength);
+  }
+
+  // Each counter is a native u16; the game caps them at 9999.
+  function readRecord(data) {
+    if (!hasBytes(data, offsets.lost, fighters * tournaments * 2) || !hasBytes(data, offsets.won, tournaments * 2)) return null;
+    const won = Array.from({ length: tournaments }, (_, t) => data.getUint16(offsets.won + 2 * t));
+    const beaten = Array.from({ length: fighters }, (_, f) =>
+      Array.from({ length: tournaments }, (_, t) => data.getUint16(offsets.beaten + 24 * f + 2 * t)));
+    const lost = Array.from({ length: fighters }, (_, f) =>
+      Array.from({ length: tournaments }, (_, t) => data.getUint16(offsets.lost + 24 * f + 2 * t)));
+    const sum = values => values.reduce((total, value) => total + value, 0);
+    const wins = sum(beaten.map(sum));
+    const total = wins + sum(lost.map(sum));
+    // 0x12b6e8 divides in single precision and reports 0 with no fights.
+    return { won, beaten, winRate: total ? Math.fround(wins / total) : 0 };
+  }
+
+  // The eligibility checks add a fighter's 12 counters in 16 bits and test for
+  // nonzero (0x12e010, 0x12e048, 0x12e0a8, 0x12e134). With the 9999 cap and at
+  // most five brackets per fighter, ordinary saves never wrap.
+  function beatenAnywhere(counts) {
+    return (counts.reduce((total, value) => total + value, 0) & 0xffff) !== 0;
+  }
+
+  function flag(data, group, state) {
+    const offset = offsets.flags + group * 32 + (state >>> 5) * 4;
+    return hasBytes(data, offset, 4) ? Boolean(data.getUint32(offset) & (1 << (state & 31))) : null;
+  }
+
+  // Returns { met, current, target, kind }. met is null when the save lacks the bytes.
+  function evaluate(test, data, record) {
+    const count = (states, target, kind = 'count') => states.includes(null)
+      ? { met: null, kind }
+      : { met: states.every(Boolean), current: states.filter(Boolean).length, target, kind };
+    if (Array.isArray(test.skills)) return count(test.skills.map(bit => flag(data, 344, bit)), test.skills.length);
+    if (Array.isArray(test.flags)) return count(test.flags.map(([group, state]) => flag(data, group, state)), test.flags.length);
+    if (Array.isArray(test.anyFlag)) {
+      const states = test.anyFlag.map(([group, state]) => flag(data, group, state));
+      return { met: states.includes(true) ? true : states.includes(null) ? null : false, kind: 'event' };
+    }
+    if (test.melonRank !== undefined) {
+      if (!hasBytes(data, offsets.melon, 4)) return { met: null, kind: 'count' };
+      const ranks = data.getUint32(offsets.melon);
+      return count(Array.from({ length: 6 }, (_, course) => ((ranks >>> (3 * course)) & 7) >= test.melonRank), 6);
+    }
+    if (test.jiraiya !== undefined) {
+      if (!hasBytes(data, offsets.jiraiya, 4)) return { met: null, kind: 'count' };
+      const clears = data.getUint32(offsets.jiraiya);
+      return count(Array.from({ length: test.jiraiya }, (_, chamber) => Boolean(clears & (1 << chamber))), test.jiraiya);
+    }
+    if (test.yabusame !== undefined) {
+      if (!hasBytes(data, offsets.yabusame, 1)) return { met: null, kind: 'count' };
+      const clears = data.getUint8(offsets.yabusame);
+      return count(Array.from({ length: test.yabusame }, (_, course) => Boolean(clears & (1 << course))), test.yabusame);
+    }
+    if (!record) return { met: null, kind: test.winRate !== undefined ? 'rate' : test.won !== undefined ? 'wins' : 'event' };
+    if (test.winRate !== undefined) {
+      return { met: record.winRate >= Math.fround(test.winRate), current: record.winRate, target: test.winRate, kind: 'rate' };
+    }
+    if (test.won !== undefined) {
+      const wins = record.won[test.won];
+      return { met: wins >= test.atLeast, current: Math.min(wins, test.atLeast), target: test.atLeast, kind: 'wins' };
+    }
+    if (Array.isArray(test.anyWon)) return { met: test.anyWon.some(t => record.won[t] > 0), kind: 'event' };
+    if (test.beatOthers !== undefined) {
+      const others = record.beaten.filter((_, f) => f + 1 !== test.beatOthers);
+      const defeated = others.filter(beatenAnywhere).length;
+      return { met: defeated === others.length, current: defeated, target: others.length, kind: 'count' };
+    }
+    if (test.beat !== undefined) {
+      const counts = record.beaten[test.beat - 1];
+      return { met: test.in === undefined ? beatenAnywhere(counts) : counts[test.in] > 0, kind: 'event' };
+    }
+    if (test.greatPhoenixOpen) {
+      // 0x12c654(3): the all-tournaments flag, or Chapter 10 started (or the game
+      // cleared) with four Phoenix Ranking wins.
+      const states = [flag(data, 321, 12), flag(data, 17, 0), flag(data, 1, 3)];
+      if (states.includes(null)) return { met: null, kind: 'event' };
+      const [allOpen, chapter10, cleared] = states;
+      return { met: allOpen || ((chapter10 || cleared) && record.won[10] >= 4), kind: 'event' };
+    }
+    return { met: null, kind: 'event' };
+  }
+
+  // Never stores or combines saves. Missing bytes and unknown rules stay null.
+  function readColiseumRequirements(data, registry = defaultRegistry) {
+    if (registry?.version !== registryVersion || !Array.isArray(registry.fighters)) return undefined;
+    const record = readRecord(data);
+    const items = {};
+    for (const { fighter, groups, note } of registry.fighters) {
+      for (const group of groups) {
+        for (const item of group.items) items[`${fighter}-${item.id}`] = evaluate(item.test, data, record);
+      }
+      if (note?.value) items[`${fighter}-note`] = evaluate(note.value, data, record);
+    }
+    // Tournament unlocks (0x12c654): keys are tournament-<letter>-<id>.
+    for (const { tournament, items: unlock } of registry.unlocks ?? []) {
+      for (const item of unlock) items[`tournament-${letters[tournament]}-${item.id}`] = evaluate(item.test, data, record);
+    }
+    const [group, state] = registry.allFightersFlag ?? [];
+    const [tournamentGroup, tournamentState] = registry.allTournamentsFlag ?? [];
+    return {
+      version: registryVersion, allFighters: flag(data, group, state), allTournaments: flag(data, tournamentGroup, tournamentState),
+      winRate: record?.winRate ?? null, items,
+    };
+  }
+
+  const api = { readColiseumRequirements, registryVersion };
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else window.kenzanColiseumRequirements = api;
+})();
+
+(() => {
+  // Evaluates every requirement checklist registry against one gameplay save.
+  // Returns { <source>: { items: { <key>: { met, current, target, kind } } } }.
+  // Never stores or combines saves; missing bytes and unknown rules stay null.
+  const node = typeof module === 'object' && module.exports;
+  const readColiseumRequirements = node
+    ? require('./save-coliseum-requirements.js').readColiseumRequirements : window.kenzanColiseumRequirements?.readColiseumRequirements;
+  const registryVersion = 1;
+  // Gameplay save: scenario flags and the Jiraiya record. System save: Ultimate
+  // Match records, 8 bytes each from 0x39 (byte 0 is the rank, 4 = S; 0 = none).
+  // keyItems: the gameplay save's key item bit field (Valuables), one bit per item_s.bin index.
+  // scalars: signed 16-bit scenario counters, index i at 0x4290 + 2i (palanquin rides are 6, cats returned 308).
+  const offsets = { flags: 0x190, jiraiya: 0x9744, ultimate: 0x39, keyItems: 0x70d8, scalars: 0x4290 };
+  // Item pools, as in save-crafting.js: one copy per 4-byte record. Carried first, then storage.
+  const carriedPools = [[0x4814, 15], [0x4850, 1000]];
+  const storagePool = [0x58f0, 500];
+
+  function hasBytes(data, offset, length) {
+    return Boolean(data && typeof data.getUint32 === 'function' && Number.isInteger(data.byteLength)
+      && offset >= 0 && offset + length <= data.byteLength);
+  }
+
+  function flag(data, group, state) {
+    const offset = offsets.flags + group * 32 + (state >>> 5) * 4;
+    return hasBytes(data, offset, 4) ? Boolean(data.getUint32(offset) & (1 << (state & 31))) : null;
+  }
+
+  function carried(data, ids, storage = false) {
+    const wanted = new Set(ids);
+    let count = 0;
+    for (const [offset, size] of storage ? [...carriedPools, storagePool] : carriedPools) {
+      if (!hasBytes(data, offset, size * 4)) return null;
+      for (let index = 0; index < size; index++) if (wanted.has(data.getUint16(offset + index * 4))) count += 1;
+    }
+    return count;
+  }
+
+  // With atLeast, progress counts toward that minimum ("0 of 1"), not the list length.
+  const count = (states, atLeast = states.length, kind = 'count') => {
+    if (states.includes(null)) return { met: null, kind };
+    const current = states.filter(Boolean).length;
+    return { met: current >= atLeast, current: Math.min(current, atLeast), target: atLeast, kind };
+  };
+  const reaches = (current, target, kind) => current === null || current === undefined
+    ? { met: null, kind } : { met: current >= target, current, target, kind };
+
+  // context: { done: Set of save-sync progress keys, mon, level, yujo, questMilestones }.
+  function evaluate(test, data, context) {
+    const done = key => context.done ? context.done.has(key) : null;
+    // Met when any listed test is met, such as an item or the money to buy it.
+    if (Array.isArray(test.anyOf)) {
+      const states = test.anyOf.map(part => evaluate(part, data, context).met);
+      return { met: states.includes(true) ? true : states.includes(null) ? null : false, kind: 'event' };
+    }
+    if (test.quest !== undefined) return { met: done(`kenzan-guide:done:${test.quest}`), kind: 'event' };
+    if (Array.isArray(test.quests)) return count(test.quests.map(id => done(`kenzan-guide:done:${id}`)), test.atLeast);
+    if (test.coliseumFighters !== undefined) {
+      return count(Array.from({ length: test.coliseumFighters }, (_, f) => done(`kenzan-guide:coliseum-done:fighter-${f + 1}`)));
+    }
+    // Chapter N's start flag (CHAnn_開始) is state 0 of scenario group N + 7.
+    if (test.chapter !== undefined) return { met: flag(data, test.chapter + 7, 0), kind: 'event' };
+    if (test.flag) return { met: flag(data, ...test.flag), kind: 'event' };
+    // Jiraiya chamber clears: the low seven bits of the packed record word, as in save-training-records.js.
+    if (Array.isArray(test.jiraiyaCleared)) {
+      const packed = hasBytes(data, offsets.jiraiya, 4) ? data.getUint32(offsets.jiraiya) : null;
+      const states = test.jiraiyaCleared.map(index => packed === null ? null : Boolean(packed & (1 << index)));
+      return states.length === 1 ? { met: states[0], kind: 'event' } : count(states);
+    }
+    if (test.flagClear) {
+      const set = flag(data, ...test.flagClear);
+      return { met: set === null ? null : !set, kind: 'event' };
+    }
+    if (Array.isArray(test.flags)) return count(test.flags.map(([group, state]) => flag(data, group, state)), test.atLeast);
+    if (test.money !== undefined) return reaches(context.mon, test.money, 'money');
+    if (test.level !== undefined) return reaches(context.level, test.level, 'level');
+    // storage: true also counts the storage box, for items the game reads from either place.
+    if (Array.isArray(test.carried)) {
+      // each: true counts how many of the listed items are held, one of each.
+      if (test.each === true) {
+        return count(test.carried.map(id => {
+          const held = carried(data, [id], test.storage === true);
+          return held === null ? null : held > 0;
+        }));
+      }
+      return { ...reaches(carried(data, test.carried, test.storage === true), test.atLeast ?? 1, 'held'), target: test.atLeast ?? 1 };
+    }
+    if (test.hearts !== undefined) {
+      // The gauge holds 20 hearts once all of a yujo's limits are lifted.
+      const hearts = context.yujo?.[test.hearts]?.hearts;
+      return reaches(hearts, 20, 'hearts');
+    }
+    // A yujo record step from save-sync.js readYujo, such as 'final-talk'.
+    if (Array.isArray(test.yujoStep)) {
+      const [slug, step] = test.yujoStep;
+      const value = context.yujo?.[slug]?.steps?.[step];
+      return { met: typeof value === 'boolean' ? value : null, kind: 'event' };
+    }
+    if (test.scalar !== undefined) {
+      const at = offsets.scalars + 2 * test.scalar;
+      return reaches(hasBytes(data, at, 2) ? data.getInt16(at) : null, test.atLeast ?? 1, test.kind ?? 'tally');
+    }
+    // Met when any listed key item is held, such as a painting or the artwork that replaces it.
+    if (Array.isArray(test.keyItems)) {
+      const states = test.keyItems.map(index => hasBytes(data, offsets.keyItems + (index >>> 3), 1)
+        ? Boolean(data.getUint8(offsets.keyItems + (index >>> 3)) & (1 << (index & 7))) : null);
+      return { met: states.includes(true) ? true : states.includes(null) ? null : false, kind: 'event' };
+    }
+    if (Array.isArray(test.ultimateCleared)) {
+      const states = test.ultimateCleared.map(index => {
+        const at = offsets.ultimate + 8 * index;
+        if (!hasBytes(data, at, 1)) return null;
+        const rank = data.getUint8(at);
+        // The menu's clear test (0x3693d8) accepts ranks 1-4; 0 is unplayed and 5 a failed attempt.
+        return rank > 5 ? null : rank >= 1 && rank <= 4;
+      });
+      return states.length === 1 ? { met: states[0], kind: 'event' } : count(states);
+    }
+    if (Array.isArray(test.milestoneCounter)) {
+      const [quest, id] = test.milestoneCounter;
+      return reaches(context.questMilestones?.quests?.[quest]?.counters?.[id]?.value ?? null, test.atLeast, 'tally');
+    }
+    return { met: null, kind: 'event' };
+  }
+
+  function readSubstories(data, registry, context) {
+    const items = {};
+    for (const { quest, items: list } of registry.quests) {
+      for (const item of list) if (item.test) items[`${quest}-${item.id}`] = evaluate(item.test, data, context);
+    }
+    return { items };
+  }
+
+  // Registries keyed by entry: { entries: [{ key, items }] }.
+  function readEntries(data, registry, context) {
+    const items = {};
+    for (const { key, items: list } of registry.entries) {
+      for (const item of list) if (item.test) items[`${key}-${item.id}`] = evaluate(item.test, data, context);
+    }
+    return { items };
+  }
+
+  const readers = { substories: readSubstories, training: readEntries, revelations: readEntries, ultimate: readEntries, 'weapon-stock': readEntries, sideshows: readEntries, restaurant: readEntries };
+
+  // context.save is 'gameplay' (default) or 'system'; each registry names the
+  // save it reads ("save", default gameplay), so one file never answers another's checks.
+  function readRequirementChecks(data, registries, context = {}) {
+    if (!registries) return undefined;
+    const save = context.save ?? 'gameplay';
+    const checks = {};
+    if (registries.coliseum && save === 'gameplay') checks.coliseum = readColiseumRequirements?.(data, registries.coliseum);
+    for (const [source, read] of Object.entries(readers)) {
+      const registry = registries[source];
+      if (registry?.version === registryVersion && (registry.save ?? 'gameplay') === save) checks[source] = read(data, registry, context);
+    }
+    return checks;
+  }
+
+  if (node) module.exports = { readRequirementChecks, evaluate };
+  else window.readKenzanRequirementChecks = readRequirementChecks;
+})();
+
+(() => {
+  // Marks every requirement checklist item (data-requirement="<source>:<key>")
+  // from the last save read, including items inserted after that read. The marks are read-only: they never change Done
+  // checks, completion totals or filters. Markup: src/requirements/checklist-markup.cjs.
+  const statusText = { met: 'Met: ', unmet: 'Not met: ', unknown: 'Not checked: ' };
+  const numbers = new Intl.NumberFormat('en');
+
+  // Floors rather than rounds, so 79.96% never reads as 80%.
+  function percent(rate) {
+    return `${(Math.floor(rate * 1000) / 10).toLocaleString(undefined, { maximumFractionDigits: 1 })}%`;
+  }
+
+  // Each result is { met, current, target, kind }; met is null when unchecked.
+  function valueText(result) {
+    if (!result || result.met === null || result.current === undefined || result.current === null) return '';
+    const current = numbers.format(result.current);
+    switch (result.kind) {
+      // The save's current values, with no "you had" or "yours" wording.
+      case 'rate': return percent(result.current);
+      case 'wins': return `${current} of ${numbers.format(result.target)} wins`;
+      case 'money': return `${current} mon`;
+      case 'held': return `${current} held`;
+      case 'level': return `level ${current}`;
+      case 'hearts': return `${current} of ${numbers.format(result.target)} hearts`;
+      // A running total that can pass its target, such as street encounters.
+      case 'tally': return `${current} so far`;
+      // Restaurant meals, which keep counting after the ticket.
+      case 'orders': return result.current >= result.target ? `${current} orders` : `${current} of ${numbers.format(result.target)} orders`;
+      default: return `${current} of ${numbers.format(result.target)}`;
+    }
+  }
+
+  function saveTime(doc, stamp) {
+    if (typeof stamp !== 'string' || !Number.isFinite(Date.parse(stamp))) return null;
+    const time = doc.createElement('time');
+    time.dateTime = stamp;
+    time.textContent = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(stamp));
+    return time;
+  }
+
+  function snapshotLine(element, snapshot, checks) {
+    const doc = element.ownerDocument;
+    const { requirementSubject: subject, requirementSave: save = 'gameplay', requirementOverride: override } = element.dataset;
+    const fragment = doc.createDocumentFragment();
+    if (!checks) {
+      const link = doc.createElement('a');
+      link.href = '#save-sync';
+      link.textContent = `Sync or import a ${save} save`;
+      fragment.append(link, ` to check ${subject}.`);
+    } else {
+      fragment.append(`Requirement checks: ${snapshot.source || (save === 'system' ? 'System save' : 'Gameplay save')}`);
+      const time = saveTime(doc, snapshot.observedAt);
+      if (time) fragment.append(', read ', time);
+      fragment.append('.');
+      if (override && checks[override] === true) fragment.append(element.dataset.requirementOverrideText);
+    }
+    element.replaceChildren(fragment);
+  }
+
+  // snapshots: { gameplay, system }, each { requirementChecks, source, observedAt } or undefined.
+  // Marks what root holds at each update, then marks checklists that lazy
+  // sections and reopened tables insert later, so no element is retained.
+  function mountRequirementChecklists(root = document) {
+    let displayed;
+    let observer;
+
+    function markLine(element) {
+      const save = element.dataset.requirementSave || 'gameplay';
+      const snapshot = save === 'system' ? displayed.system : displayed.gameplay;
+      snapshotLine(element, snapshot, snapshot?.requirementChecks?.[element.dataset.requirementSnapshot]);
+    }
+
+    function markItem(element) {
+      const [source, ...rest] = element.dataset.requirement.split(':');
+      const checks = displayed.gameplay?.requirementChecks?.[source] ?? displayed.system?.requirementChecks?.[source];
+      const result = checks?.items?.[rest.join(':')];
+      const status = element.querySelector('[data-requirement-status]');
+      if (status) {
+        const state = result?.met === true ? 'met' : result?.met === false ? 'unmet' : 'unknown';
+        element.dataset.status = state;
+        status.textContent = statusText[state];
+      }
+      const value = element.querySelector('[data-requirement-value]');
+      const text = valueText(result);
+      if (value) {
+        value.textContent = text;
+        value.hidden = !text;
+      }
+    }
+
+    function mark(scope) {
+      if (scope.matches?.('[data-requirement-snapshot]')) markLine(scope);
+      if (scope.matches?.('[data-requirement]')) markItem(scope);
+      for (const element of scope.querySelectorAll('[data-requirement-snapshot]')) markLine(element);
+      for (const element of scope.querySelectorAll('[data-requirement]')) markItem(element);
+    }
+
+    function watch() {
+      if (observer || typeof MutationObserver !== 'function') return;
+      observer = new MutationObserver(records => {
+        for (const record of records) {
+          for (const node of record.addedNodes) if (node.nodeType === 1) mark(node);
+        }
+      });
+      observer.observe(root.documentElement ?? root, { childList: true, subtree: true });
+    }
+
+    const update = (snapshots = {}) => {
+      const { gameplay, system } = snapshots;
+      if (displayed && displayed.gameplay === gameplay && displayed.system === system) return;
+      displayed = { gameplay, system };
+      mark(root);
+      watch();
+    };
+    // Stops marking inserted content; the page keeps the updater for its lifetime.
+    update.disconnect = () => {
+      observer?.disconnect();
+      observer = undefined;
+    };
+    return update;
+  }
+
+  if (typeof module === 'object' && module.exports) module.exports = { mountRequirementChecklists, valueText, percent };
+  else window.mountKenzanRequirementChecklists = mountRequirementChecklists;
 })();
 
 (() => {
@@ -1396,6 +1841,182 @@
 })();
 
 (() => {
+  // Saved minigame counters and single-match bests beside the Completion List
+  // values. Offsets are gameplay USERDATA offsets. Evidence:
+  // research/kenzan60/minigame-save-records-20261211/README.md.
+  function readMinigameStats(data) {
+    // The gameplay-save reader validates the full USERDATA header first. This
+    // bounded helper also accepts a DataView into an offset ArrayBuffer slice.
+    try {
+      if (Object.prototype.toString.call(data) !== '[object DataView]' || data.byteLength < 0x983c) return undefined;
+      const count = offset => data.getUint32(offset, false);
+      return {
+        // mng_mahjong 0xadf8–0xae38 adds one as each match starts.
+        mahjongMatches: count(0x9264),
+        // mng_chohan 0x75a8 and mng_tintiro 0x1ac60 add one per game; these
+        // play counters sit beside the cumulative points the guide already reads.
+        choHanGames: count(0x935c),
+        ceeLoGames: count(0x9350),
+        // Each parlor module stores a finished match's score only when it beats
+        // the saved one: mng_konpira 0x6874, mng_bowling 0x74c0 (normal mode),
+        // mng_tousenkyo 0x16a8.
+        parlorBest: { konpira: count(0x981c), tokkuri: count(0x982c), tosenkyo: count(0x9838) },
+        // Main counter 4 (FUN_00106fdc): the latest performance's payout in mon.
+        // FUN_00184f30 later copies it into the best (0x710c) when it is higher.
+        kabukiLast: data.getInt32(0x7108, false),
+      };
+    } catch {
+      return undefined; // A detached/unavailable buffer is not an empty record.
+    }
+  }
+
+  if (typeof module === 'object' && module.exports) module.exports = { readMinigameStats };
+  else window.readKenzanMinigameStats = readMinigameStats;
+})();
+
+(() => {
+  // Text for the "Saved record" cells of In-game minigame records, keyed by
+  // data-minigame-result. The save summary comes from readMinigameSummary.
+  const parlorGames = ['tokkuri', 'konpira', 'karuta', 'tosenkyo'];
+  const masteryTotals = [['yabusame', 4], ['melon', 6], ['waterfall', 5], ['scarecrow', 12], ['jiraiya', 7]];
+  const points = value => value.toLocaleString('en') + ' points';
+  const counted = (count, one, many) => `${count.toLocaleString('en')} ${count === 1 ? one : many}`;
+  // Append a saved counter only when the game has counted something.
+  const withCount = (text, count, one, many) =>
+    Number.isSafeInteger(count) && count > 0 ? `${text} · ${counted(count, one, many)}` : text;
+
+  function ryo(value) {
+    // Kabuki payouts are saved in mon; 10,000 mon make one ryō.
+    const mon = Math.abs(value) % 10000;
+    return `${value < 0 ? '−' : ''}${Math.floor(Math.abs(value) / 10000).toLocaleString('en')} ryō`
+      + (mon ? ` ${mon.toLocaleString('en')} mon` : '');
+  }
+
+  function kabukiText(best, last) {
+    if (!Number.isSafeInteger(last) || last <= 0) return `Best: ${ryo(best)}`;
+    return `Best: ${ryo(best)} · Last performance: ${ryo(last)}`;
+  }
+
+  function minigameResultText(record) {
+    if (!record) return {};
+    const { scores, attempted, mastered, stats } = record;
+    const entries = {
+      'turtle-racing': `${record.turtleRacesWon} of 63 races won`,
+      shogi: `${record.shogiChallengesWon} of 11 challenges won · ${record.shogiKing ? 'Shogi King' : 'Seio victory pending'}`,
+      mahjong: attempted.mahjong
+        ? withCount(points(scores['mahjong-50000']), stats?.mahjongMatches, 'match started', 'matches started') : '—',
+      'koi-koi': attempted['koi-koi'] ? [3, 6, 9, 12].map(rounds =>
+        `${rounds} rounds · ${points(scores['koi-koi-' + rounds])}`).join(' / ') : '—',
+      'cho-han': attempted['cho-han']
+        ? withCount(points(scores['cho-han-200000']), stats?.choHanGames, 'game played', 'games played') : '—',
+      'cee-lo': attempted['cee-lo']
+        ? withCount(points(scores['cee-lo-200000']), stats?.ceeLoGames, 'game played', 'games played') : '—',
+      kabuki: attempted.kabuki ? kabukiText(scores['kabuki-1000'], stats?.kabukiLast) : '—',
+    };
+    for (const [game, total] of masteryTotals) entries[game] = `${mastered[game]} of ${total} mastery targets met`;
+    for (const game of parlorGames) {
+      const beaten = `${record.victories.filter(key => key.startsWith('minigame-' + game + '-')).length} of 4 opponents beaten`;
+      // Iroha Karuta keeps no score. A zero best means no finished match was saved.
+      const best = stats?.parlorBest?.[game];
+      entries[game] = best > 0 ? `${beaten} · Best score: ${best.toLocaleString('en')}`
+        : best === 0 && attempted[game] ? `${beaten} · No saved score` : beaten;
+    }
+    return entries;
+  }
+
+  if (typeof module === 'object' && module.exports) module.exports = { minigameResultText };
+  else window.kenzanMinigameResultText = minigameResultText;
+})();
+
+(() => {
+  // Ultimate Match records in the system save (FIXED). Evidence:
+  // research/kenzan60/ultimate-match-results-20261211/README.md.
+  const ultimateGroups = Object.freeze([['melee', 10], ['duel', 5], ['challenge', 10], ['rebirth', 4], ['ultimate', 4]]);
+  const ultimateKeys = Object.freeze(ultimateGroups.flatMap(([group, count]) =>
+    Array.from({ length: count }, (_, index) => `${group}-${index + 1}`)));
+  // What each match's saved result measures, from its ultimate.bin record
+  // (grading type and "Grading Criteria" label), in save order:
+  // remaining = time left in 60 Hz frames, time = clear time in 60 Hz frames,
+  // health = % health left, tips = ryō, damage = damage dealt, clear = Clear=S (stores 0).
+  const ultimateMeasures = Object.freeze([
+    'remaining', 'remaining', 'remaining', 'remaining', 'remaining', 'time', 'time', 'time', 'health', 'time',
+    'health', 'health', 'health', 'health', 'clear',
+    'time', 'time', 'tips', 'remaining', 'time', 'time', 'time', 'damage', 'time', 'remaining',
+    'time', 'time', 'time', 'clear',
+    'time', 'time', 'time', 'clear',
+  ]);
+
+  function readUltimateRecords(data) {
+    // The system-save reader checks the 0x0800033c header first. This bounded
+    // helper also accepts a DataView into an offset ArrayBuffer slice.
+    try {
+      if (Object.prototype.toString.call(data) !== '[object DataView]' || data.byteLength < 0x38 + 8 * ultimateKeys.length) return undefined;
+      // Record i is 8 bytes at 0x38 + 8i: +1 best rank (0 not played, 1-4
+      // cleared with 4 = S, 5 failed), +4 big-endian result. The result
+      // handler 0x36a4f4 writes both only when a run earns a higher rank.
+      return Object.fromEntries(ultimateKeys.map((key, index) => {
+        const rank = data.getUint8(0x39 + 8 * index);
+        const result = data.getInt32(0x3c + 8 * index, false);
+        const status = rank === 0 ? 'none' : rank === 5 ? 'failed' : rank <= 4 ? 'cleared' : 'unavailable';
+        return [key, { rank: status === 'cleared' ? rank : null, result: status === 'cleared' ? result : null,
+          measure: ultimateMeasures[index], status }];
+      }));
+    } catch {
+      return undefined; // A detached/unavailable buffer is not an empty record.
+    }
+  }
+
+  if (typeof module === 'object' && module.exports) module.exports = { readUltimateRecords, ultimateKeys, ultimateMeasures };
+  else window.readKenzanUltimateRecords = readUltimateRecords;
+})();
+
+(() => {
+  // Text for the Ultimate Match "Saved record" cells, from readUltimateRecords.
+  function formatFrames(frames) {
+    // The game counts match time in 60 Hz frames. Truncate each component,
+    // like the guide's other saved times, instead of rounding the total.
+    const minutes = Math.floor(frames / 3600);
+    const seconds = Math.floor(frames / 60) % 60;
+    const hundredths = Math.floor((frames % 60) * 100 / 60);
+    return `${minutes}:${String(seconds).padStart(2, '0')}.${String(hundredths).padStart(2, '0')}`;
+  }
+
+  function resultText(measure, result) {
+    if (!Number.isSafeInteger(result) || result < 0) return '';
+    switch (measure) {
+      case 'remaining': return `${formatFrames(result)} remaining`;
+      case 'time': return `Finished in ${formatFrames(result)}`;
+      case 'health': return `${result}% health`;
+      case 'tips': return `${result.toLocaleString('en')} ryō in tips`;
+      case 'damage': return `${result.toLocaleString('en')} damage`;
+      default: return ''; // Clear=S matches store no result.
+    }
+  }
+
+  function ultimateRecordText(record) {
+    if (!record) return '—';
+    if (record.status === 'none') return 'Not played';
+    if (record.status === 'failed') return 'Not cleared yet';
+    if (record.status !== 'cleared') return 'Record unavailable';
+    const rank = record.rank === 4 ? 'S rank' : `Best rank: ${record.rank} of 4`;
+    const result = resultText(record.measure, record.result);
+    return result ? `${rank} · ${result}` : rank;
+  }
+
+  function mountUltimateRecords(root = document) {
+    // Capture cells before the checklist loader detaches closed tables.
+    const cells = [...root.querySelectorAll('[data-ultimate-record]')];
+    return snapshot => {
+      const records = snapshot?.ultimate;
+      for (const cell of cells) cell.textContent = ultimateRecordText(records?.[cell.dataset.ultimateRecord]);
+    };
+  }
+
+  if (typeof module === 'object' && module.exports) module.exports = { ultimateRecordText, mountUltimateRecords, formatFrames };
+  else window.mountKenzanUltimateRecords = mountUltimateRecords;
+})();
+
+(() => {
   const inventoryOffset = 0x4850;
   const inventoryCount = 1000;
   const recordSize = 4;
@@ -1404,7 +2025,9 @@
   const emptyIndex = 1000;
   const referenceLimit = 1064;
   const acquiredOffset = 0x68d8;
-  const recipesOffset = 0x73ac;
+  // Blacksmith recipe history, read by the Stats screen's Completion Total (0x2e9700):
+  // one bit per blacksmith_comp.bin row, in recipe order.
+  const recipesOffset = 0x7398;
   const recipeCount = 175;
 
   const hasBytes = (data, offset, count) => Boolean(data
@@ -1733,6 +2356,34 @@
   else window.kenzanQuestMilestones = api;
 })();
 
+// Reads the save facts the Missable page uses, such as whether Kiryu has spoken to
+// Komaki about Shibusawa (KOMAKI:84) or returned a cat in #58 (SUB084:6–10).
+// Each fact is true when any of its scenario flags is set. Missing bytes stay null;
+// nothing is stored and no guide checkmark changes.
+(() => {
+  const scenarioOffset = 0x190;
+  const groupBytes = 32;
+  const groupCount = 520;
+
+  function readMissables(data, registry) {
+    if (!Array.isArray(registry?.facts)) return undefined;
+    const flag = pair => {
+      const [group, bit] = Array.isArray(pair) ? pair : [];
+      if (!Number.isInteger(group) || group < 0 || group >= groupCount || !Number.isInteger(bit) || bit < 0 || bit >= 256) return null;
+      const offset = scenarioOffset + group * groupBytes + (bit >>> 5) * 4;
+      if (!data || offset + 4 > data.byteLength) return null;
+      return Boolean(data.getUint32(offset) & (1 << (bit & 31)));
+    };
+    return Object.fromEntries(registry.facts.map(({ id, any }) => {
+      const values = Array.isArray(any) ? any.map(flag) : [null];
+      return [id, values.includes(true) ? true : values.includes(null) ? null : false];
+    }));
+  }
+
+  if (typeof module === 'object' && module.exports) module.exports = { readMissables };
+  else window.readKenzanMissables = readMissables;
+})();
+
 (() => {
   const numbers = new Intl.NumberFormat('en', { maximumFractionDigits: 1 });
   const n = value => numbers.format(value);
@@ -1876,9 +2527,9 @@
       record: known(turtle.wins) && known(turtle.races) ? paragraphs(`${n(turtle.wins)} first-place ${turtle.wins === 1 ? 'finish' : 'finishes'} in ${n(turtle.races)} race ${turtle.races === 1 ? 'entry' : 'entries'}.`, 'Saved race record, not a forecast of its next result.') : paragraphs('Race record unavailable.', 'Counts wins and total races entered.'),
       streaks,
       growthPattern: growth.pattern && patternNotes[growth.pattern] ? paragraphs(`${growth.pattern}.`, life?.eternal ? 'This turtle does not age or progress through the pattern’s age stages.' : patternNotes[growth.pattern], factor === null ? '' : `Current age multiplier: ${multiplier(factor)}×.`) : paragraphs('Growth pattern unavailable.', 'Describes when food growth is most effective during its life.'),
-      growthFactor: factor === null ? 'The food growth factor is unavailable; no multiplier can be inferred.'
+      growthFactor: factor === null ? 'The food growth factor couldn’t be read from your save.'
         : paragraphs(`Current age multiplier: ${multiplier(factor)}×, ${factorDifference}.`, 'Scales positive and negative stat/growth changes before trust, rounding and limits. Initial meal Fullness is not scaled.'),
-      growthOutlook: growth.outlook && outlookNotes[growth.outlook] ? paragraphs(`${growth.outlook}.`, life?.eternal ? 'Native growth hint. Eternal turtles do not age, so it does not predict future improvement.' : `${outlookNotes[growth.outlook]} A calculated food-growth hint, not a race prediction.`) : paragraphs('Growth outlook unavailable.', 'Hints at how food growth may change with age.'),
+      growthOutlook: growth.outlook && outlookNotes[growth.outlook] ? paragraphs(`${growth.outlook}.`, life?.eternal ? 'The game’s growth hint. Eternal turtles don’t age, so it doesn’t predict future improvement.' : `${outlookNotes[growth.outlook]} A calculated food-growth hint, not a race prediction.`) : paragraphs('Growth outlook unavailable.', 'Hints at how food growth may change with age.'),
       growth: Object.fromEntries(Object.keys(statNames).map(key => [key, growthTip(turtle,key)])),
       lifespan,
     };
@@ -2121,6 +2772,12 @@
     ? require('./save-training-records.js').readTrainingRecords : window.readKenzanTrainingRecords;
   const readShogiRank = typeof module === 'object' && module.exports
     ? require('./save-shogi-rank.js').readShogiRank : window.readKenzanShogiRank;
+  const readMinigameStats = typeof module === 'object' && module.exports
+    ? require('./save-minigame-stats.js').readMinigameStats : window.readKenzanMinigameStats;
+  const readUltimateRecords = typeof module === 'object' && module.exports
+    ? require('./save-ultimate-records.js').readUltimateRecords : window.readKenzanUltimateRecords;
+  const minigameResultText = typeof module === 'object' && module.exports
+    ? require('../activities/minigame-records.js').minigameResultText : window.kenzanMinigameResultText;
   // Chapter and the three chapter flags tested by each native rescue actor, in KAME flag order.
   const turtleRescueWindows = [
     { chapter: 1, opens: 32, closes: 36, completes: 59 },
@@ -2144,10 +2801,15 @@
     return Boolean(type && (!expectedType || type === expectedType));
   }
 
-  function readSaveDetails(buffer, groups, storyWindows, weaponCatalogue, questMilestoneRegistry) {
+  function readSaveDetails(buffer, groups, storyWindows, weaponCatalogue, questMilestoneRegistry, missableRegistry, requirementRegistries) {
     const data = new DataView(buffer);
     const type = saveType(data, data.byteLength);
-    if (type === 'system') return { progress: readSystem(data) };
+    if (type === 'system') {
+      const readSystemChecks = typeof module === 'object' && module.exports
+        ? require('./save-requirement-checks.js').readRequirementChecks : window.readKenzanRequirementChecks;
+      return { progress: readSystem(data), system: true, ultimate: readUltimateRecords(data),
+        ...(requirementRegistries ? { requirementChecks: readSystemChecks?.(data, requirementRegistries, { save: 'system' }) } : {}) };
+    }
     if (type !== 'gameplay') {
       throw new Error('This file is not a supported Kenzan save. Choose USERDATA from your RPCS3 save slot.');
     }
@@ -2160,24 +2822,38 @@
       ? require('./save-crafting.js').readCrafting : window.kenzanCrafting?.readCrafting;
     const readQuestMilestones = typeof module === 'object' && module.exports
       ? require('./save-quest-milestones.js').readQuestMilestones : window.kenzanQuestMilestones?.readQuestMilestones;
+    const readMissables = typeof module === 'object' && module.exports
+      ? require('./save-missables.js').readMissables : window.readKenzanMissables;
+    const readRequirementChecks = typeof module === 'object' && module.exports
+      ? require('./save-requirement-checks.js').readRequirementChecks : window.readKenzanRequirementChecks;
     const story = storyWindows ? readStory(data, storyWindows) : undefined;
     const turtleProgress = readTurtleProgress(data, story);
     const turtleRaceResults = readTurtleRaceResults(data);
     const progress = readGameplay(data, groups, turtleRaceResults, turtleProgress.eternalLetterClaimed);
     const substories = new Set(progress.find(group => group.label === 'Substories')?.keys);
+    const yujo = readYujo(data, substories);
+    const playerLevel = readPlayerLevel(data);
+    const questMilestones = questMilestoneRegistry ? readQuestMilestones?.(data, questMilestoneRegistry, { existingProgress: progress }) : undefined;
+    const crafting = weaponCatalogue ? readCrafting?.(data, weaponCatalogue) : undefined;
+    // Requirement checklists reuse the values the other readers own.
+    const requirementContext = {
+      done: new Set(progress.flatMap(group => group.keys)), mon: crafting?.mon ?? null,
+      level: playerLevel?.level ?? null, yujo, questMilestones,
+    };
     return {
-      yabusame: readYabusameScores(data),
       waterfall: readWaterfallRecords(data),
       trainingRecords: readTrainingRecords(data),
-      progress, yujo: readYujo(data, substories), guidebook: readGuidebook(data, substories),
+      progress, yujo, guidebook: readGuidebook(data, substories),
       story,
       minigames: readMinigameSummary(data, progress),
-      playerLevel: readPlayerLevel(data),
+      playerLevel,
       turtles: readTurtles(data),
       turtleProgress,
       turtleRaceResults,
-      ...(questMilestoneRegistry ? { questMilestones: readQuestMilestones?.(data, questMilestoneRegistry, { existingProgress: progress }) } : {}),
-      ...(weaponCatalogue ? { weapons: readWeapons?.(data, weaponCatalogue), crafting: readCrafting?.(data, weaponCatalogue) } : {}),
+      ...(questMilestoneRegistry ? { questMilestones } : {}),
+      ...(missableRegistry ? { missables: readMissables?.(data, missableRegistry) } : {}),
+      ...(requirementRegistries ? { requirementChecks: readRequirementChecks?.(data, requirementRegistries, requirementContext) } : {}),
+      ...(weaponCatalogue ? { weapons: readWeapons?.(data, weaponCatalogue), crafting } : {}),
     };
   }
 
@@ -2390,6 +3066,7 @@
     return {
       attempted: Object.fromEntries(minigameIds.map((id, index) => [id, scenarioFlag(data, 0x153, index)])),
       scores: Object.fromEntries(minigameScoreGoals.map(([id, offset, , signed]) => [id, readMinigameScore(data, offset, signed)])),
+      stats: readMinigameStats(data),
       turtleRacesWon: keys('Turtle Racing wins').length,
       shogiChallengesWon: count(shogi, 'shogi-challenge-'),
       shogiKing: shogi.includes('shogi-rank-21'),
@@ -2399,11 +3076,6 @@
       mastered: Object.fromEntries(['yabusame', 'melon', 'waterfall', 'scarecrow', 'jiraiya']
         .map(id => [id, count(mastery, 'mastery-' + id + '-')])),
     };
-  }
-
-  function readYabusameScores(data) {
-    // Four big-endian best scores follow the packed ranks in the Yabusame record.
-    return Object.fromEntries(yabusameCourses.map((course, index) => [course, data.getUint16(0x8bac + 2 * index)]));
   }
 
   function supportedKeys(groups) {
@@ -2447,7 +3119,7 @@
     }
   }
 
-  function createSaveSync(groups, storyWindows, weaponCatalogue, questMilestoneRegistry) {
+  function createSaveSync(groups, storyWindows, weaponCatalogue, questMilestoneRegistry, missableRegistry, requirementRegistries) {
     // Only the subscription references the guide. Unmounting it leaves auto-sync running.
     const stories = new Map();
     let lastSync = readLastSync();
@@ -2455,10 +3127,18 @@
     // Personal weapon data stays in this tab. Disconnecting the watched folder
     // keeps its last dated snapshot available until another gameplay save is read.
     let weaponLatest;
+    // The last system save read in this tab: its requirement checks, Ultimate Match records, source and time.
+    let systemLatest;
     let render;
 
     function updateView() {
-      if (render) render({ latest: [...stories.values()].at(-1), weaponLatest, lastSync, folderConnection });
+      if (render) render({ latest: [...stories.values()].at(-1), weaponLatest, systemLatest, lastSync, folderConnection });
+    }
+
+    function showSystem(source, snapshot) {
+      if (!snapshot?.system) return;
+      systemLatest = { requirementChecks: snapshot.requirementChecks, ultimate: snapshot.ultimate, source, observedAt: new Date().toISOString() };
+      updateView();
     }
 
     function recordSync() {
@@ -2473,15 +3153,16 @@
 
     function showStory(key, source, snapshot) {
       stories.delete(key);
-      const observedAt = snapshot?.story || snapshot?.weapons || snapshot?.crafting || snapshot?.questMilestones ? new Date().toISOString() : undefined;
-      if (snapshot?.weapons || snapshot?.crafting || snapshot?.questMilestones) weaponLatest = {
-        weapons: snapshot.weapons, crafting: snapshot.crafting, questMilestones: snapshot.questMilestones, source, observedAt,
+      const observedAt = snapshot?.story || snapshot?.weapons || snapshot?.crafting || snapshot?.questMilestones || snapshot?.missables
+        ? new Date().toISOString() : undefined;
+      if (snapshot?.weapons || snapshot?.crafting || snapshot?.questMilestones || snapshot?.missables) weaponLatest = {
+        weapons: snapshot.weapons, crafting: snapshot.crafting, questMilestones: snapshot.questMilestones,
+        missables: snapshot.missables, source, observedAt,
       };
       if (snapshot?.story) {
         const acquired = new Set(snapshot.progress.find(group => group.label === 'Weapons acquired')?.keys);
         stories.set(key, {
           story: snapshot.story, yujo: snapshot.yujo, guidebook: snapshot.guidebook, source, kind: key, observedAt, acquired,
-          yabusame: snapshot.yabusame,
           waterfall: snapshot.waterfall,
           trainingRecords: snapshot.trainingRecords,
           minigames: snapshot.minigames,
@@ -2492,6 +3173,7 @@
           weapons: snapshot.weapons,
           crafting: snapshot.crafting,
           questMilestones: snapshot.questMilestones,
+          requirementChecks: snapshot.requirementChecks,
         });
         window.kenzanStoryFollow.observe(snapshot.story, key);
       } else if (!snapshot) {
@@ -2500,9 +3182,10 @@
       updateView();
     }
 
-    const parse = buffer => readSaveDetails(buffer, groups, storyWindows, weaponCatalogue, questMilestoneRegistry);
+    const parse = buffer => readSaveDetails(buffer, groups, storyWindows, weaponCatalogue, questMilestoneRegistry, missableRegistry, requirementRegistries);
     const folder = window.initSaveFolderSync({ parse, hasSaveHeader, add: addCheckmarks,
       showStory: (source, snapshot) => showStory('folder', source, snapshot),
+      showSystem: snapshot => showSystem('System save', snapshot),
       showFolderConnection(connection) {
         if (folderConnection === connection) return;
         folderConnection = connection;
@@ -2518,7 +3201,7 @@
       lastSync = readLastSync();
       updateView();
     });
-    return { folder, parse, showStory, recordSync,
+    return { folder, parse, showStory, showSystem, recordSync,
       subscribe(listener) {
         render = listener;
         updateView();
@@ -2594,31 +3277,7 @@
       for (const cell of wins) {
         cell.textContent = record ? victories.has(cell.dataset.minigameVictory) ? 'Victory' : 'No victory' : '—';
       }
-      const entries = {};
-      if (record) {
-        const { scores, attempted, mastered } = record;
-        const points = value => value.toLocaleString('en') + ' points';
-        const earnings = scores['kabuki-1000'];
-        const mon = Math.abs(earnings) % 10000;
-        const payout = `${earnings < 0 ? '−' : ''}${Math.floor(Math.abs(earnings) / 10000).toLocaleString('en')} ryō`
-          + (mon ? ` ${mon.toLocaleString('en')} mon` : '');
-        Object.assign(entries, {
-          'turtle-racing': `${record.turtleRacesWon} of 63 races won`,
-          shogi: `${record.shogiChallengesWon} of 11 challenges won · ${record.shogiKing ? 'Shogi King' : 'Seio victory pending'}`,
-          mahjong: attempted.mahjong ? points(scores['mahjong-50000']) : '—',
-          'koi-koi': attempted['koi-koi'] ? [3, 6, 9, 12].map(rounds =>
-            `${rounds} rounds · ${points(scores['koi-koi-' + rounds])}`).join(' / ') : '—',
-          'cho-han': attempted['cho-han'] ? points(scores['cho-han-200000']) : '—',
-          'cee-lo': attempted['cee-lo'] ? points(scores['cee-lo-200000']) : '—',
-          kabuki: attempted.kabuki ? payout : '—',
-        });
-        for (const [game, total] of [['yabusame', 4], ['melon', 6], ['waterfall', 5], ['scarecrow', 12], ['jiraiya', 7]]) {
-          entries[game] = `${mastered[game]} of ${total} mastery targets met`;
-        }
-        for (const game of ['tokkuri', 'konpira', 'karuta', 'tosenkyo']) {
-          entries[game] = `${record.victories.filter(key => key.startsWith('minigame-' + game + '-')).length} of 4 opponents beaten`;
-        }
-      }
+      const entries = minigameResultText(record);
       for (const cell of results) cell.textContent = entries[cell.dataset.minigameResult] ?? '—';
     };
   }
@@ -2965,10 +3624,14 @@
     const weaponCatalogue = weaponData ? JSON.parse(weaponData.textContent) : undefined;
     const questMilestoneData = document.querySelector('#quest-milestones-data');
     const questMilestoneRegistry = questMilestoneData ? JSON.parse(questMilestoneData.textContent) : undefined;
+    const missableData = document.querySelector('#missable-save-data');
+    const missableRegistry = missableData ? JSON.parse(missableData.textContent) : undefined;
+    const requirementData = document.querySelector('#requirement-registries');
+    const requirementRegistries = requirementData ? JSON.parse(requirementData.textContent) : undefined;
     const follower = window.kenzanStoryFollow;
     follower.configure(JSON.parse(document.querySelector('#story-data').textContent).checkpoints);
-    service ??= createSaveSync(groups, storyWindows, weaponCatalogue, questMilestoneRegistry);
-    const { parse, showStory, recordSync } = service;
+    service ??= createSaveSync(groups, storyWindows, weaponCatalogue, questMilestoneRegistry, missableRegistry, requirementRegistries);
+    const { parse, showStory, showSystem, recordSync } = service;
     const checkpoints = JSON.parse(document.querySelector('#story-data').textContent).checkpoints;
     const objective = document.querySelector('#story-objective');
     const storyBadge = document.querySelector('#save-story-badge');
@@ -3006,10 +3669,10 @@
     const status = section.querySelector('#save-sync-status');
     const preview = section.querySelector('#save-sync-preview');
     // Keep references when closed checklist tables detach their bodies.
-    const yabusameScoreHelp = document.querySelector('[data-yabusame-score-help]');
-    const yabusameScores = [...document.querySelectorAll('[data-yabusame-score]')];
     const updateWaterfall = window.mountKenzanWaterfallScores();
     const updateTrainingRecords = window.mountKenzanTrainingRecords();
+    const updateRequirementChecklists = window.mountKenzanRequirementChecklists();
+    const updateUltimateRecords = window.mountKenzanUltimateRecords();
     const updateShogiRank = window.mountKenzanShogiRank();
     const updateYujo = yujoProgressView();
     const updateGuidebook = guidebookProgressView();
@@ -3129,9 +3792,9 @@
         pending.push(row);
         const evidence = row.querySelector('[data-review-evidence]');
         const text = reviewAcquiredKey ? latest.acquired.has(reviewAcquiredKey)
-          ? 'Acquired · location unknown.'
+          ? 'You have this item, but your save doesn’t show where you got it.'
           : 'Not acquired.'
-          : 'Pickup at this location is unconfirmed.';
+          : 'Your save doesn’t show whether you picked this up.';
         if (evidence.textContent !== text) evidence.textContent = text;
       }
       const shown = session.showAllPickupReviews ? pending.length : Math.min(5, pending.length);
@@ -3281,6 +3944,7 @@
         session.reviewed = reviewed = parsed.progress;
         session.needsSync = kind === 'rpcs3';
         if (parsed.story || parsed.weapons || parsed.crafting) showStory('manual', 'Imported save', parsed);
+        if (parsed.system) showSystem('Imported system save', parsed);
         renderPreview();
       } catch (error) {
         if (!live()) return;
@@ -3423,14 +4087,10 @@
       updateStoryBadge(shown, state);
       updatePlayerStats(shown);
       updateStoryPanelSync(state.lastSync);
-      const scores = state.latest?.yabusame;
-      yabusameScoreHelp.hidden = Boolean(scores);
-      for (const cell of yabusameScores) {
-        const score = scores?.[cell.dataset.yabusameScore];
-        cell.textContent = score ? score.toLocaleString() : '—';
-      }
       updateWaterfall(state.latest);
       updateTrainingRecords(state.latest);
+      updateRequirementChecklists({ gameplay: state.latest, system: state.systemLatest });
+      updateUltimateRecords(state.systemLatest);
       // A manual import remains usable if the remembered folder needs reconnecting.
       updateYujo(state.latest);
       updateGuidebook(state.latest);

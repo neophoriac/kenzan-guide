@@ -12,10 +12,13 @@
   // the page's address, so only the guide's own places qualify: the downloaded file,
   // the public page, and a preview server on this computer (loopback addresses only).
   // `page` is shaped like `location`; `framed` means the page runs inside a frame.
+  // GitHub Pages serves the guide at /kenzan-guide// too, so repeated slashes count as one.
   function folderSyncAllowed(page, { secure, framed }) {
     if (!secure || framed) return false;
     if (page.protocol === 'file:') return !page.hostname;
-    if (page.origin === publicGuideOrigin) return [publicGuidePath, publicGuidePath + 'index.html'].includes(page.pathname);
+    if (page.origin === publicGuideOrigin) {
+      return [publicGuidePath, publicGuidePath + 'index.html'].includes(page.pathname.replace(/\/{2,}/g, '/'));
+    }
     return ['http:', 'https:'].includes(page.protocol) && loopbackHosts.has(page.hostname);
   }
 
