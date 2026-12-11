@@ -1,5 +1,12 @@
 const assert = require('node:assert/strict');
 const { guideArtworkLabel } = require('../map/guide-artwork-names.cjs');
+const { entryRequirements } = require('../requirements/entry-requirements.cjs');
+const { requirementSnapshot } = require('../requirements/checklist-markup.cjs');
+const requirementRegistry = require('../../data/requirements/revelations.json');
+const { renderRevelationLessonRequirements } = require('./training-requirements.cjs');
+
+// Each picture Revelation's requirements, marked from the save (source "revelations").
+const requirements = entryRequirements('revelations', requirementRegistry);
 
 const extraStops = {
   // Actor positions projected onto the atlas from the installed WDR maps.
@@ -30,7 +37,7 @@ function routeSteps(entry, shichigoro, training, quests) {
         mapped(shichigoro, 'Follow Shichigoro to Gion Inari Shrine for the painting, Paintbrush and Inkwell.'),
         mapped(pin, second), action(third)];
     case 'monkey-drop':
-      return [mapped(shichigoro, 'After the Dog painting and the greatsword tutorial, reach level 17 and get the painting from Shichigoro.'),
+      return [mapped(shichigoro, 'After the Dog painting and getting the greatsword, reach level 17 and get the painting from Shichigoro.'),
         mapped(extraStops.udon, 'Eat four times at Shirohebi Udon in Rakugai for Ticket (Leaping Monkey).'),
         mapped(extraStops.sideshow, 'Speak to the attendant outside Rakugai’s Sideshow Tent. The first showing is free with the ticket.'),
         mapped(pin, 'Choose “An Extraordinary Trick! The Amazing Jumping Monkey!” Repeat showings cost 50 mon.'), action(third)];
@@ -58,8 +65,8 @@ function routeSteps(entry, shichigoro, training, quests) {
         mapped(pin, `Go to En no Ozuma on Riverside Path. ${second}`)];
     case 'swordless-justice':
       return [mapped(findTraining('swordless-catch'), first),
-        mapped(extraStops.zankiStudents, 'Talk to the students outside Zanki Dojo in southeast Rakugai.'),
-        mapped(extraStops.duel, 'Follow their lead to Sanjusangendo grounds and watch the duel.'), mapped(pin, third)];
+        mapped(extraStops.zankiStudents, 'At night, talk to the students outside Zanki Dojo in southeast Rakugai.'),
+        mapped(extraStops.duel, 'Follow their lead to Sanjusangendo grounds at night and watch the duel.'), mapped(pin, third)];
     default:
       return picture ? [mapped(shichigoro, first), mapped(pin, second), action(third)] : [mapped(pin, first), action(second)];
   }
@@ -98,6 +105,16 @@ function loadRevelations(mapQuests) {
   return { pictures, training, related, shichigoro: locations.shichigoro };
 }
 
+// Revelations seen in Gion or Gyotensai's workshop close with Gion at 12-3. The rest
+// are one-time picture rewards or end when you board the boat.
+const otherMissableRevelations = ['enmei', 'fly-swatter', 'swallow-drop', 'swordless-justice'];
+const revelationCutoff = pin => ['st_gion', 'st_hatsumeika'].includes(pin.area);
+const isMissableRevelation = ({ id, pin }) => revelationCutoff(pin) || otherMissableRevelations.includes(id);
+
+function missableRevelations({ pictures, training, related }) {
+  return [...pictures, ...training, ...related].filter(isMissableRevelation).map(({ id }) => id);
+}
+
 function revelationPlaces({ pictures, training, related, shichigoro }) {
   const places = new Map();
   const courses = [...pictures, ...training, ...related];
@@ -112,8 +129,8 @@ function revelationPlaces({ pictures, training, related, shichigoro }) {
       places.set(key, { area, x, y, location, type: 'revelation', name: location || name, revelations: [] });
     }
     const place = places.get(key);
-    const cutoff = ['st_gion', 'st_hatsumeika'].includes(pin.area);
-    const missable = cutoff || ['enmei', 'fly-swatter', 'swallow-drop', 'swordless-justice'].includes(id);
+    const cutoff = revelationCutoff(pin);
+    const missable = isMissableRevelation({ id, pin });
     place.revelations.push({ id, name, window, time, picture, steps, locations, cutoff, missable, retry });
     place.approximate ||= Boolean(pin.approximate);
   }
@@ -129,8 +146,16 @@ function revelationPlaces({ pictures, training, related, shichigoro }) {
   return [...places.values()];
 }
 
+// Picture Revelations list their picture's requirements; training Revelations their lesson's.
+function requires(id, name, picture) {
+  const checklist = picture ? requirements.render(id, name) : renderRevelationLessonRequirements(id, name);
+  return checklist ? `<dt>Requires</dt><dd class="requirements-cell" data-checklist-live>${checklist}</dd>` : '';
+}
+
 function renderRevelations({ pictures, training, related, shichigoro }, escape, objectives, abilitySources, questReferences) {
   assert.equal(typeof questReferences, 'function', 'Revelation prose needs the shared plain-text quest renderer');
+  assert.deepEqual([...requirements.keys].sort(), pictures.map(({ id }) => id).sort(),
+    'data/requirements/revelations.json needs exactly one entry per picture Revelation');
   const mapLink = (id, label = 'Show on map') => `<a href="#quest-map" data-map-revelation="${escape(id)}">${label}</a>`;
   // Identify references before HTML escaping. A regex over escaped HTML can
   // mistake the apostrophe entity &#39; for quest #39 and break readable prose.
@@ -143,7 +168,7 @@ function renderRevelations({ pictures, training, related, shichigoro }, escape, 
     <dl><dt>Location</dt><dd>${escape(guideArtworkLabel(pin.area, pin.location))}</dd>
     <dt>First window (pending objective)</dt><dd>${escape(window)} · ${escape(objectives[window])}</dd>
     <dt>Available</dt><dd>${escape(time)} · ${mapLink(id)}</dd>
-    ${picture ? `<dt>Requires</dt><dd>${escape(picture)}</dd>` : ''}</dl>
+    ${requires(id, name, picture)}</dl>
     ${pin.approximate ? '<p class="revelation-meta">The pin marks the approximate observation spot.</p>' : ''}
     <h5>Quick steps</h5>
     <ol>${steps.map(({ letter, text }, index) => `<li>${letter ? `<a class="revelation-step-letter" href="#quest-map" data-map-revelation="${escape(id)}" data-map-step="${index}" aria-label="Show pin ${letter} on map">${letter}</a> ` : ''}${renderStep(text)}</li>`).join('')}</ol>
@@ -154,6 +179,7 @@ function renderRevelations({ pictures, training, related, shichigoro }, escape, 
     <p>Revelations teach Heat Actions. After Itō tells you about Kōetsu in Chapter 5, meet Shichigoro in the back alley near Tsuruya, then follow him to Gion Inari Shrine. Watch for his later letters and return to the shrine for his pictures. The <a href="#collectibles-collection-reward">Collection Rewards checklist</a> shows where to get every picture.${shichigoro ? ` ${mapLink('shichigoro', 'Find Shichigoro at the shrine')}.` : ''}</p>
     <p>Finish Revelations that require Gion before telling Itō you’re ready to leave at 12-3. Check <a href="#missable-quests-and-rewards">Missable quests and rewards</a> for one-time picture rewards.</p>
     <p>Get the required picture, then go to the observation spot at the listed time of day and interact with the prompt. Follow the timed inputs shown in your game, then select the insight below. The sequences use PlayStation button names. If you miss an input or choose the wrong insight, leave the area and return to retry.</p>
+    ${requirementSnapshot('revelations', 'each Revelation’s requirements')}
     <nav aria-label="Revelations index"><a href="#revelation-pictures">18 picture Revelations</a> · <a href="#revelation-training">10 training Revelations</a></nav>
     <h3 id="revelation-pictures">Picture Revelations</h3>
     ${pictures.map(renderEntry).join('\n')}
@@ -165,4 +191,4 @@ function renderRevelations({ pictures, training, related, shichigoro }, escape, 
   </section>`;
 }
 
-module.exports = { loadRevelations, revelationPlaces, renderRevelations };
+module.exports = { loadRevelations, revelationPlaces, renderRevelations, missableRevelations };

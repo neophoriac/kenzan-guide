@@ -76,7 +76,7 @@ function renderFood(item, duplicates, nameTarget) {
   return `<li class="forging-material-row turtle-food-row" id="turtle-food-${item.itemId}" data-food-item data-item-id="${item.itemId}" data-food-name="${escape(item.name)}" data-food-stats="${changes.join(' ')}" data-food-source-types="${groups.join(' ')}" data-food-search="${escape(search)}" tabindex="-1">
     <div class="forging-material-identity"><div class="forging-material-title"><img src="${escape(item.image.src)}" width="${item.image.width}" height="${item.image.height}" alt="" loading="lazy" decoding="async"><h4${nameTarget ? ` id="${escape(nameTarget)}"` : ''}>${escape(item.name)}</h4></div>
       <p class="forging-ownership" data-food-ownership hidden></p>
-      ${duplicates.has(item.name) ? '<p class="turtle-food-note">Separate inventory items share this name. Counts and sources are shown separately.</p>' : ''}
+      ${duplicates.has(item.name) ? '<p class="turtle-food-note">The game has two different items with this name. Each has its own count and places to find it.</p>' : ''}
       ${renderSources(item)}
     </div><div class="turtle-food-effects">${changes.length ? `<table role="table"><caption>Base feeding effects</caption><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Stat</th><th scope="col" role="columnheader">Now</th><th scope="col" role="columnheader">Growth limit</th></tr></thead><tbody role="rowgroup">${changes.map(stat => {
       const effect = effects.get(stat);
@@ -98,14 +98,14 @@ function renderTurtleFoods() {
   return withGuideMapURLs(`<details class="weapon-materials turtle-foods" id="turtle-foods" data-turtle-foods>
     <summary><span>Turtle food</span><small>${items.length} feeding items</small></summary>
     <div class="turtle-food-body">
-      <p class="forging-intro">Pick food for the stat you want to improve. This list covers carried foods with verified sources, including medicines and seasonings. Some items lower stats, and a few give no direct stat gain.</p>
+      <p class="forging-intro">Pick food for the stat you want to improve. This list covers the foods you can carry and feed to a turtle, including medicines and seasonings. Some items lower stats, and a few give no direct stat gain.</p>
       <p class="turtle-food-key"><strong>Now</strong> shows the change to the current stat. <strong>Growth limit</strong> shows how much its trained limit changes. The values are base points, not percentages. A 0 means no change.</p>
       <p class="turtle-food-care">Feeding moves Form one step through its cycle, which can make it better or worse. It also uses <strong>1 lifespan unit</strong>, unless your turtle is Eternal. A full turtle cannot eat anything, even a Hunger Pill.</p>
       <details class="turtle-food-rules"><summary>How age, trust and limits affect feeding</summary>
         <p>Fullness changes first, up to your turtle’s current Fullness limit. Age and trust do not change this amount. The game scales other current-stat changes and all growth-limit changes by age and trust, then rounds them towards zero. A gain or loss can be smaller or larger than the base value, or zero.</p>
         <p>Growth-limit gains stop at your turtle’s own ceiling, and current stats stop at their trained limit. Water, Sand and Mud are terrain aptitude points. You can see how much room your turtle has left to improve under Growth in <a href="#my-turtles">My turtles</a>.</p>
         <p>Feeding costs up to 8 trust when the actual stat and growth-limit changes add up to a negative amount. The initial Fullness change is left out of this calculation. If the total is zero or positive and you have an active post-race feeding bonus, feeding gives up to 16 trust and uses up the bonus.</p>
-        <p>Eternal Turtle Candy does not make a turtle Eternal. Where to find it lists fixed finds, rewards, possible random finds, shops and exchanges. Each source keeps its own story windows and conditions; random finds are not guaranteed drops. Reported rewards are listed separately because their native awards still need confirmation.</p>
+        <p>Eternal Turtle Candy does not make a turtle Eternal. Where to find it lists fixed finds, rewards, possible random finds, shops and exchanges. Each source keeps its own story windows and conditions; random finds are not guaranteed drops. Rewards that other guides report but that haven’t been checked in the game are listed separately as Reported rewards.</p>
       </details>
       <p class="forging-save-note" data-food-save-note><a href="#save-sync">Sync or import your save</a> to see how much food you have on you and in storage.</p>
       <form class="forging-filters turtle-food-filters" role="search" aria-label="Find turtle food" data-food-filters hidden>
@@ -117,7 +117,7 @@ function renderTurtleFoods() {
       <p class="forging-empty" data-food-empty hidden></p>
       <ul class="forging-material-list" id="turtle-food-list">${items.map(item => renderFood(item, duplicates,
         duplicates.has(item.name) && firstByName.get(item.name) === item.itemId ? foodNameAnchor(item.name) : undefined)).join('\n')}</ul>
-      <p class="forging-reference-note">The feeding effects come from the English-patched game’s item table and feeding code. Acquisition routes retain their source-specific conditions and any unresolved details. Your ownership counts come from the last save you synced or imported.</p>
+      <p class="forging-reference-note">The feeding effects come from the English-patched game’s item table and feeding code. Each place to find an item lists its own conditions. Your ownership counts come from the last save you synced or imported.</p>
     </div>
   </details>`);
 }

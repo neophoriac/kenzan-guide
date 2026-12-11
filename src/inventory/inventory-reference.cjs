@@ -71,7 +71,7 @@ function publicRows(items) {
     if (same.length > 1) {
       const key = item.tabCandidate + ':' + item.name;
       duplicates.set(key, (duplicates.get(key) ?? 0) + 1);
-      item.identityNote = `Separate game entry ${duplicates.get(key)} of ${same.length}; these uses and sources belong to this entry.`;
+      item.identityNote = `One of ${same.length} different items with this name. The uses and places below are for this one.`;
     }
   }
   return result;
@@ -96,7 +96,7 @@ function renderItem(item) {
       ${item.description.length > 550 ? `<details class="inventory-long-description" data-inventory-panel="${item.itemId}-description"><summary>In-game description</summary>${nativeDescription}</details>` : nativeDescription}
       ${item.identityNote ? `<p class="inventory-identity-note">${escape(item.identityNote)}</p>` : ''}
       <details class="inventory-item-where" data-inventory-panel="${item.itemId}-where"><summary>Where to find</summary><div class="inventory-item-sources">${renderSources(item)}</div></details>
-      <details class="inventory-item-uses" data-inventory-panel="${item.itemId}-uses"><summary>Uses</summary>${uses.length ? `<ul class="inventory-uses">${uses.map((use, index) => renderUse(use, index, item.itemId)).join('')}</ul>` : '<p class="inventory-unverified">A direct use has not been verified for this exact entry.</p>'}</details>
+      <details class="inventory-item-uses" data-inventory-panel="${item.itemId}-uses"><summary>Uses</summary>${uses.length ? `<ul class="inventory-uses">${uses.map((use, index) => renderUse(use, index, item.itemId)).join('')}</ul>` : '<p class="inventory-unverified">No use found for this item.</p>'}</details>
     </div>
   </li>`;
 }
@@ -112,11 +112,11 @@ function renderInventoryReference() {
     <form class="inventory-filters" role="search" aria-label="Find items and valuables" data-inventory-filters hidden>
       <label class="inventory-search">Find an item or place<input type="search" name="inventory-search" autocomplete="off" spellcheck="false" placeholder="Item, use or place…" aria-controls="inventory-item-list"></label>
       <label>Use<select name="inventory-use" aria-controls="inventory-item-list"><option value="all">Any use</option>${uses.map(kind => `<option value="${escape(kind)}">${escape(kind)}</option>`).join('')}</select></label>
-      <label>Source<select name="inventory-source" aria-controls="inventory-item-list"><option value="all">Any source</option>${sourceGroups.map(([id, title]) => `<option value="${id}">${title}</option>`).join('')}<option value="unknown">Source not verified</option></select></label>
+      <label>Source<select name="inventory-source" aria-controls="inventory-item-list"><option value="all">Any source</option>${sourceGroups.map(([id, title]) => `<option value="${id}">${title}</option>`).join('')}<option value="unknown">No known source</option></select></label>
     </form>
     <div class="inventory-toolbar"><div class="inventory-tabs" role="group" aria-label="Inventory tab">${[['all', 'All'], ['Items', 'Items'], ['Valuables', 'Valuables']].map(([id, title]) => `<button type="button" data-inventory-tab-button="${id}" aria-pressed="${id === 'all'}">${title}</button>`).join('')}</div><div><span data-inventory-count role="status" aria-live="polite"></span><button type="button" class="inventory-clear" data-inventory-reset hidden>Clear filters</button></div></div>
-    <label class="inventory-research-toggle"><input type="checkbox" data-inventory-unverified aria-controls="inventory-item-list">Include entries with unverified availability</label>
-    <p class="inventory-unverified-note" data-inventory-unknown-note hidden>These exact game records have no verified normal carried source. They may be older or alternate records; this does not prove they are unused.</p>
+    <label class="inventory-research-toggle"><input type="checkbox" data-inventory-unverified aria-controls="inventory-item-list">Also show items with no known source</label>
+    <p class="inventory-unverified-note" data-inventory-unknown-note hidden>No way to get these items in normal play has been found. Some may be leftovers the game never gives out.</p>
     <ul class="inventory-item-list" id="inventory-item-list">${items.map(renderItem).join('\n')}</ul>
     <p class="inventory-empty" data-inventory-empty hidden>No matching items. Try another name or clear the filters.</p>
     <div class="inventory-reference-notes">${(data.referenceNotes ?? []).map(note => `<p class="inventory-reference-note">${escape(note)}</p>`).join('')}<p class="inventory-reference-note">Random finds are possible results, not guaranteed drops. Items and Valuables are the in-game inventory tabs.</p></div>

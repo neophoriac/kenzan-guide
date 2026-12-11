@@ -1,0 +1,526 @@
+{
+  "version": 1,
+  "save": "system",
+  "source": {
+    "save": "System save (BLJM60064-FIXED-) Ultimate Match records: rank byte at 0x39 + 8 * index (1-4 cleared, 4 = S; 0 unplayed; 5 failed).",
+    "order": "Melee 1-10, Duel 1-5, Challenge 1-10, Rebirth 1-4, Ultimate 1-4.",
+    "text": "Each entry keeps the Unlock cell it replaces (\"cell\"); the build checks that it still matches."
+  },
+  "entries": [
+    {
+      "key": "melee-2",
+      "cell": "Clear Melee 1.",
+      "items": [
+        {
+          "id": "previous",
+          "text": "Clear [Melee 1](#ultimate-melee-1)",
+          "test": {
+            "ultimateCleared": [
+              0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "melee-3",
+      "cell": "Clear Melee 2.",
+      "items": [
+        {
+          "id": "previous",
+          "text": "Clear [Melee 2](#ultimate-melee-2)",
+          "test": {
+            "ultimateCleared": [
+              1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "melee-4",
+      "cell": "Clear Melee 3.",
+      "items": [
+        {
+          "id": "previous",
+          "text": "Clear [Melee 3](#ultimate-melee-3)",
+          "test": {
+            "ultimateCleared": [
+              2
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "melee-5",
+      "cell": "Clear Melee 4.",
+      "items": [
+        {
+          "id": "previous",
+          "text": "Clear [Melee 4](#ultimate-melee-4)",
+          "test": {
+            "ultimateCleared": [
+              3
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "melee-6",
+      "cell": "Clear Melee 5.",
+      "items": [
+        {
+          "id": "previous",
+          "text": "Clear [Melee 5](#ultimate-melee-5)",
+          "test": {
+            "ultimateCleared": [
+              4
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "melee-7",
+      "cell": "Clear Melee 6.",
+      "items": [
+        {
+          "id": "previous",
+          "text": "Clear [Melee 6](#ultimate-melee-6)",
+          "test": {
+            "ultimateCleared": [
+              5
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "melee-8",
+      "cell": "Clear Melee 7.",
+      "items": [
+        {
+          "id": "previous",
+          "text": "Clear [Melee 7](#ultimate-melee-7)",
+          "test": {
+            "ultimateCleared": [
+              6
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "melee-9",
+      "cell": "Clear Melee 8.",
+      "items": [
+        {
+          "id": "previous",
+          "text": "Clear [Melee 8](#ultimate-melee-8)",
+          "test": {
+            "ultimateCleared": [
+              7
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "melee-10",
+      "cell": "Clear Melee 9.",
+      "items": [
+        {
+          "id": "previous",
+          "text": "Clear [Melee 9](#ultimate-melee-9)",
+          "test": {
+            "ultimateCleared": [
+              8
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "duel-2",
+      "cell": "Clear Duel 1.",
+      "items": [
+        {
+          "id": "previous",
+          "text": "Clear [Duel 1](#ultimate-duel-1)",
+          "test": {
+            "ultimateCleared": [
+              10
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "duel-3",
+      "cell": "Clear Duel 2.",
+      "items": [
+        {
+          "id": "previous",
+          "text": "Clear [Duel 2](#ultimate-duel-2)",
+          "test": {
+            "ultimateCleared": [
+              11
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "duel-4",
+      "cell": "Clear Duel 3.",
+      "items": [
+        {
+          "id": "previous",
+          "text": "Clear [Duel 3](#ultimate-duel-3)",
+          "test": {
+            "ultimateCleared": [
+              12
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "duel-5",
+      "cell": "Clear Duel 4.",
+      "items": [
+        {
+          "id": "previous",
+          "text": "Clear [Duel 4](#ultimate-duel-4)",
+          "test": {
+            "ultimateCleared": [
+              13
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "challenge-2",
+      "cell": "Clear Challenge 1.",
+      "items": [
+        {
+          "id": "previous",
+          "text": "Clear [Challenge 1](#ultimate-challenge-1)",
+          "test": {
+            "ultimateCleared": [
+              15
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "challenge-3",
+      "cell": "Clear Challenge 2.",
+      "items": [
+        {
+          "id": "previous",
+          "text": "Clear [Challenge 2](#ultimate-challenge-2)",
+          "test": {
+            "ultimateCleared": [
+              16
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "challenge-4",
+      "cell": "Clear Challenge 3.",
+      "items": [
+        {
+          "id": "previous",
+          "text": "Clear [Challenge 3](#ultimate-challenge-3)",
+          "test": {
+            "ultimateCleared": [
+              17
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "challenge-5",
+      "cell": "Clear Challenge 4.",
+      "items": [
+        {
+          "id": "previous",
+          "text": "Clear [Challenge 4](#ultimate-challenge-4)",
+          "test": {
+            "ultimateCleared": [
+              18
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "challenge-6",
+      "cell": "Clear Challenge 5.",
+      "items": [
+        {
+          "id": "previous",
+          "text": "Clear [Challenge 5](#ultimate-challenge-5)",
+          "test": {
+            "ultimateCleared": [
+              19
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "challenge-7",
+      "cell": "Clear Challenge 6.",
+      "items": [
+        {
+          "id": "previous",
+          "text": "Clear [Challenge 6](#ultimate-challenge-6)",
+          "test": {
+            "ultimateCleared": [
+              20
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "challenge-8",
+      "cell": "Clear Challenge 7.",
+      "items": [
+        {
+          "id": "previous",
+          "text": "Clear [Challenge 7](#ultimate-challenge-7)",
+          "test": {
+            "ultimateCleared": [
+              21
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "challenge-9",
+      "cell": "Clear Challenge 8.",
+      "items": [
+        {
+          "id": "previous",
+          "text": "Clear [Challenge 8](#ultimate-challenge-8)",
+          "test": {
+            "ultimateCleared": [
+              22
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "challenge-10",
+      "cell": "Clear Challenge 9.",
+      "items": [
+        {
+          "id": "previous",
+          "text": "Clear [Challenge 9](#ultimate-challenge-9)",
+          "test": {
+            "ultimateCleared": [
+              23
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "rebirth-1",
+      "cell": "Clear every Melee match.",
+      "items": [
+        {
+          "id": "melee",
+          "text": "Clear every Melee match",
+          "test": {
+            "ultimateCleared": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "rebirth-2",
+      "cell": "Clear every Duel match.",
+      "items": [
+        {
+          "id": "duel",
+          "text": "Clear every Duel match",
+          "test": {
+            "ultimateCleared": [
+              10,
+              11,
+              12,
+              13,
+              14
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "rebirth-3",
+      "cell": "Clear every Challenge match.",
+      "items": [
+        {
+          "id": "challenge",
+          "text": "Clear every Challenge match",
+          "test": {
+            "ultimateCleared": [
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "rebirth-4",
+      "cell": "Clear every Ultimate match.",
+      "items": [
+        {
+          "id": "ultimate",
+          "text": "Clear every Ultimate match",
+          "test": {
+            "ultimateCleared": [
+              29,
+              30,
+              31,
+              32
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "ultimate-1",
+      "cell": "Clear every Melee, Duel, and Challenge match to open Ultimate 1.",
+      "items": [
+        {
+          "id": "melee",
+          "text": "Clear every Melee match",
+          "test": {
+            "ultimateCleared": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9
+            ]
+          }
+        },
+        {
+          "id": "duel",
+          "text": "Clear every Duel match",
+          "test": {
+            "ultimateCleared": [
+              10,
+              11,
+              12,
+              13,
+              14
+            ]
+          }
+        },
+        {
+          "id": "challenge",
+          "text": "Clear every Challenge match",
+          "test": {
+            "ultimateCleared": [
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "ultimate-2",
+      "cell": "Clear Ultimate 1.",
+      "items": [
+        {
+          "id": "previous",
+          "text": "Clear [Ultimate 1](#ultimate-ultimate-1)",
+          "test": {
+            "ultimateCleared": [
+              29
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "ultimate-3",
+      "cell": "Clear Ultimate 2.",
+      "items": [
+        {
+          "id": "previous",
+          "text": "Clear [Ultimate 2](#ultimate-ultimate-2)",
+          "test": {
+            "ultimateCleared": [
+              30
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "ultimate-4",
+      "cell": "Clear Ultimate 3.",
+      "items": [
+        {
+          "id": "previous",
+          "text": "Clear [Ultimate 3](#ultimate-ultimate-3)",
+          "test": {
+            "ultimateCleared": [
+              31
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

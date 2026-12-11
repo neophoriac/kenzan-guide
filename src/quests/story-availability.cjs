@@ -66,7 +66,7 @@ const completedRequirements = {
 };
 
 const clockGroups = [
-  [['day'], [81, 123, 125, 127, 128, 130]],
+  [['day'], [81, 99, 123, 125, 127, 128, 130]],
   [['day', 'evening'], [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 36, 37, 40, 41, 42, 43, 44, 45,
     49, 50, 51, 53, 54, 55, 57, 58, 59, 60, 66, 70, 73, 74, 76, 77, 87, 88, 96, 98]],
   [['evening', 'night'], [24, 67, 92]],
@@ -85,9 +85,8 @@ const continuations = {
   81: [['10-11', null, ['night'], 'Continue at the field if you already spoke to the farmer and showed him the paper during the day.']],
   99: [
     ['12-1', '12-1', ['evening'], 'If you started before leaving for Yagyu Village, you can hear the Gion conversation now.'],
-    // This is the conservative recommended return window, not a native
-    // daylight-only condition. Other Finale travel windows were not audited.
-    ['12-4', null, ['day'], 'Recommended return: visit Seizo in the 12-4 daytime window if you already heard the Gion conversation before leaving.'],
+    // Seizo's Mountain Path event is day-only (st_kaido_yama 00b00096 event mask).
+    ['12-4', null, ['day'], 'Visit Seizo on Mountain Path in daylight if you already heard the Gion conversation.'],
   ],
   129: [['8-1', '9-3', ['day', 'evening'], 'Read Matsu’s wanted poster at the Rakugai police box. His first encounter window is 9-4 at night.']],
   134: [['9-5', '10-9', ['day', 'evening'], 'Read Kaien’s wanted poster at the Rakugai police box. His first encounter window is 10-11 at night.']],

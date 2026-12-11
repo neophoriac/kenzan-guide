@@ -8,6 +8,7 @@ const paths = {
   games: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/><circle cx="8" cy="8" r="1"/><circle cx="16" cy="16" r="1"/>',
   combat: '<path d="M4 20l9-9M13 11l2-6 4-1-1 4-6 2"/><path d="M6 14l4 4M3 21l2-2"/>',
   gear: '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/>',
+  postgame: '<path d="M4 18h16"/><path d="M5 15L4 7l4.5 3.5L12 5l3.5 5.5L20 7l-1 8z"/>',
   ref: '<path d="M5 4h11l3 3v13H5z"/><path d="M9 10h6M9 14h6M9 18h3"/>',
   menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
   chevron: '<path d="M9 6l6 6-6 6"/>',
@@ -22,7 +23,7 @@ function renderGuideSidebar({ tools, groups }) {
     return `<a class="guide-tool guide-tool-${art}" data-guide-tool="${id}" href="${href(id)}" aria-label="${escape(title)}"${tracker ? ' id="completion-index-link"' : ''}>
       ${tracker ? '<span class="guide-tool-emblem" aria-hidden="true"></span>' : ''}
       <span>${escape(title)}${sub ? `<small>${escape(sub)}</small>` : ''}</span>
-      ${tracker ? '<span class="guide-tool-meter" aria-hidden="true"><span>—</span><i></i></span>' : '<span class="guide-tool-art" aria-hidden="true"></span>'}
+      ${tracker ? '<span class="guide-tool-meter" aria-hidden="true"><span>—</span><i></i><small class="guide-tool-game"><b>—</b></small></span>' : '<span class="guide-tool-art" aria-hidden="true"></span>'}
     </a>`;
   }).join('\n');
   const groupRows = groups.map(({ id, title, topics }, index) => {

@@ -63,7 +63,7 @@ function createGuideSearchIndex(source, relevance) {
       candidates = candidates.filter(index => terms.every(term => records[index].search.includes(term)));
     }
     const scores = new Map(candidates.map(index => [index, scoreSearchDocument(records[index].searchDocument, relevanceQuery)]));
-    const kindRank = record => ['Guide', 'Weapon checklist'].includes(record.kind) ? 1 : 0;
+    const kindRank = record => ['Guide', 'Weapon checklist', 'Blacksmith recipe'].includes(record.kind) ? 1 : 0;
     candidates.sort((left, right) => compareSearchScores(scores.get(left), scores.get(right))
       || kindRank(records[left]) - kindRank(records[right])
       || records[left].title.localeCompare(records[right].title, 'en', { numeric: true }));

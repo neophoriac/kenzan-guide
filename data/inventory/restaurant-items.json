@@ -20,16 +20,16 @@
     "gameBinaryRoot": "games/Kenzan English/PS3_GAME/USRDIR/bin",
     "pauseArchive": {
       "file": "games/Kenzan English/PS3_GAME/USRDIR/bin/pausepar/pause.par",
-      "sha256": "66a74986659e5c73d30274f43cc630526383182ad94ac6497f798a1526aa3e3d"
+      "sha256": "c7b4cece87cf09aa5cfc5029b70928fbcf7e9a935eac6d7d0c2bf03420608296"
     },
     "nativeTables": {
       "item.bin": {
         "file": "bin/pausepar/pause.par::item.bin",
-        "sha256": "83aec44a4815b3917a8ac10354180bda889d8eb2b868234a6ce7cbe656eaac27"
+        "sha256": "7e236ee42a3c8e9982d94bb93a3f61a058c9ba21af461f29d2c2e7160e29c294"
       },
       "shopeat_comp.bin": {
         "file": "bin/pausepar/pause.par::shopeat_comp.bin",
-        "sha256": "35613048b4c8ab2d3e9d32ae8e15ce8c358086d644dafd9ecf406da325f8f7d9"
+        "sha256": "109b8e85e2e43fe2609b1dae2e2d0a12cb8e31968769adbe5c4f7d0cbcebd5a6"
       }
     },
     "shopTables": [
@@ -132,7 +132,7 @@
     ],
     "guideChecklist": {
       "file": "Private reviewed guide-checklist snapshot; the source snapshot is not included in this public repository.",
-      "sha256": "08214432075bcd4c5dac0d5df341ebe0f8ecb54bdc236c6f6fca318815e7b36e"
+      "sha256": "04b8af1f7936520d307bfb4a5df9eeb052c1e3bce7e95f60c064a02f76955f56"
     },
     "schemaCorroboration": [
       "The private shop-inventory extractor uses the same >HHIII row schema; its extraction tooling is not included in this public repository.",
@@ -477,7 +477,7 @@
     {
       "id": "restaurant-menu-36",
       "shopId": 36,
-      "name": "Koroyo Ryotei",
+      "name": "Koyoro Ryotei",
       "mapPlace": "st_gion:Koyoro Ryotei",
       "itemIds": [
         172,
@@ -500,7 +500,7 @@
         "completionTable": "bin/pausepar/pause.par::shopeat_comp.bin",
         "mode": 3,
         "shopId": 36,
-        "name": "Koroyo Ryotei",
+        "name": "Koyoro Ryotei",
         "itemIds": [
           172,
           173,
@@ -556,7 +556,7 @@
         "rowIndex": 43,
         "column": 9,
         "encoding": "cp932",
-        "offset": 42084,
+        "offset": 42089,
         "byteLength": 93,
         "sha256": "f76b3573133914d9cdff93de4fc9869c2681d2a1d9235fb39e03027698983db5"
       },
@@ -633,14 +633,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "This is a porridge of rice boiled with roasted green tea leaves.\nIt's a standard dish in Kyo.",
-            "offset": 42084,
+            "offset": 42089,
             "byteLength": 93,
             "sha256": "f76b3573133914d9cdff93de4fc9869c2681d2a1d9235fb39e03027698983db5"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_chagayu",
-            "offset": 113377,
+            "offset": 113409,
             "byteLength": 13,
             "sha256": "9c1c78159f74534c55c7857eff399bb063581cae04d5ecb4fc8f83247f52e030"
           }
@@ -697,7 +697,7 @@
         "rowIndex": 44,
         "column": 9,
         "encoding": "cp932",
-        "offset": 42178,
+        "offset": 42183,
         "byteLength": 104,
         "sha256": "9e0833b76e221f3a8ecefbd79c83cc963b00c63a3a799643c6069e370f88f998"
       },
@@ -774,14 +774,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "A dessert consisting of sweet red bean porridge and mochi balls.\nIt warms the body and relieves fatigue.",
-            "offset": 42178,
+            "offset": 42183,
             "byteLength": 104,
             "sha256": "9e0833b76e221f3a8ecefbd79c83cc963b00c63a3a799643c6069e370f88f998"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_shiruko",
-            "offset": 113391,
+            "offset": 113423,
             "byteLength": 13,
             "sha256": "432647c5f9f61259c647534a393c0d39e9827fcfbfd1cbe43053b791344f2960"
           }
@@ -838,7 +838,7 @@
         "rowIndex": 45,
         "column": 9,
         "encoding": "cp932",
-        "offset": 42283,
+        "offset": 42288,
         "byteLength": 105,
         "sha256": "873fe98b5faba07896d269c67dbe8baafb6f6b14bfbc5860ed9f3a971971fdb6"
       },
@@ -915,14 +915,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "Rice dumplings with green tea powder, or matcha, kneaded in.\nA dish with an elegant aroma and bitterness.",
-            "offset": 42283,
+            "offset": 42288,
             "byteLength": 105,
             "sha256": "873fe98b5faba07896d269c67dbe8baafb6f6b14bfbc5860ed9f3a971971fdb6"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_chadango",
-            "offset": 113405,
+            "offset": 113437,
             "byteLength": 14,
             "sha256": "051af70b99ddfcd4670377584557261423d8e42befdfb4669ed38545d20439dd"
           }
@@ -979,7 +979,7 @@
         "rowIndex": 46,
         "column": 9,
         "encoding": "cp932",
-        "offset": 42389,
+        "offset": 42394,
         "byteLength": 137,
         "sha256": "95ece21c4056a74647ad4fc72c225d4c481cec83da29f351154c1d235ab77a69"
       },
@@ -1056,14 +1056,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "These rice dumplings are coated with a soy sauce glaze and grilled.\nThey have a comforting taste and a savory smell you'll never tire of.",
-            "offset": 42389,
+            "offset": 42394,
             "byteLength": 137,
             "sha256": "95ece21c4056a74647ad4fc72c225d4c481cec83da29f351154c1d235ab77a69"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_y_dango",
-            "offset": 113420,
+            "offset": 113452,
             "byteLength": 13,
             "sha256": "08f1dd79d7b27f7e852ebe8b50af7f6db1fe7bea940db14896df3214fde84cff"
           }
@@ -1120,7 +1120,7 @@
         "rowIndex": 47,
         "column": 9,
         "encoding": "cp932",
-        "offset": 42527,
+        "offset": 42532,
         "byteLength": 103,
         "sha256": "276623946e4c5d5a01153f3df03768e0d7c3480836704f8655cf73c2398fc32e"
       },
@@ -1197,14 +1197,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "Rice dumplings with plenty of mugwort leaves kneaded in.\nThey're a specialty of the Riverside Teahouse.",
-            "offset": 42527,
+            "offset": 42532,
             "byteLength": 103,
             "sha256": "276623946e4c5d5a01153f3df03768e0d7c3480836704f8655cf73c2398fc32e"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_kusadango",
-            "offset": 113434,
+            "offset": 113466,
             "byteLength": 15,
             "sha256": "2f43352f1a60a882864c3c1aa5c465496cc4f06f53022d58c752e46d902ba4ce"
           }
@@ -1261,7 +1261,7 @@
         "rowIndex": 48,
         "column": 9,
         "encoding": "cp932",
-        "offset": 42631,
+        "offset": 42636,
         "byteLength": 95,
         "sha256": "4155f86e22c2ef51f6a3a53c86192b1df145382c7633443cf24638244168815e"
       },
@@ -1338,14 +1338,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "With plum, plain, and matcha dumplings, this lavish confection can be\nenjoyed three times over.",
-            "offset": 42631,
+            "offset": 42636,
             "byteLength": 95,
             "sha256": "4155f86e22c2ef51f6a3a53c86192b1df145382c7633443cf24638244168815e"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_sanshokudango",
-            "offset": 113450,
+            "offset": 113482,
             "byteLength": 19,
             "sha256": "82c2158e48eea12271efd5da0f371203655724059cb2b8ac01867a08561419b9"
           }
@@ -1402,7 +1402,7 @@
         "rowIndex": 49,
         "column": 9,
         "encoding": "cp932",
-        "offset": 42727,
+        "offset": 42732,
         "byteLength": 89,
         "sha256": "7e1adf5687114d6a0ce4647cac81ea432b836ec683e7ffb39a120cdb1c57cd3b"
       },
@@ -1521,14 +1521,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "A sweet, flavorful drink made from sake lees sourced from a famous\nsake-producing region.",
-            "offset": 42727,
+            "offset": 42732,
             "byteLength": 89,
             "sha256": "7e1adf5687114d6a0ce4647cac81ea432b836ec683e7ffb39a120cdb1c57cd3b"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_samazake",
-            "offset": 113470,
+            "offset": 113502,
             "byteLength": 14,
             "sha256": "9765be7b5654999e814e0307b468546ae6bf2e0b139e9aaef286f1360fa7315e"
           }
@@ -1585,7 +1585,7 @@
         "rowIndex": 60,
         "column": 9,
         "encoding": "cp932",
-        "offset": 43592,
+        "offset": 43597,
         "byteLength": 160,
         "sha256": "d7ebca96fd46221cb345fdacdbb68bd6d704ca5e274788808a49d4bda639ff75"
       },
@@ -1662,14 +1662,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "Thick sushi rolls wrapped with nori seaweed and filled with dried gourd,\ncucumber, and cooked shiitake mushrooms.\nThe generous size makes them quite satisfying.",
-            "offset": 43592,
+            "offset": 43597,
             "byteLength": 160,
             "sha256": "d7ebca96fd46221cb345fdacdbb68bd6d704ca5e274788808a49d4bda639ff75"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_futomaki",
-            "offset": 113664,
+            "offset": 113696,
             "byteLength": 14,
             "sha256": "3ffa40823aa0a7f67179e15f320898d5347ebabfcbac5a0f6f3fa7e071bfaffe"
           }
@@ -1726,7 +1726,7 @@
         "rowIndex": 61,
         "column": 9,
         "encoding": "cp932",
-        "offset": 43753,
+        "offset": 43758,
         "byteLength": 120,
         "sha256": "0bc8b4f2a2773d5805ca0a4b65012f4ce19005cbd20edaa21491f60c740baab0"
       },
@@ -1803,14 +1803,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "Fresh mackerel from Echizen Province is marinated in vinegar and firmly\npressed onto rice.\nIt's flavorful and delicious.",
-            "offset": 43753,
+            "offset": 43758,
             "byteLength": 120,
             "sha256": "0bc8b4f2a2773d5805ca0a4b65012f4ce19005cbd20edaa21491f60c740baab0"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_saba_sushi",
-            "offset": 113679,
+            "offset": 113711,
             "byteLength": 16,
             "sha256": "06a483dd089eb9a98acc1d80498722e825fed07de2e7248a6ef6b810a551e288"
           }
@@ -1867,7 +1867,7 @@
         "rowIndex": 62,
         "column": 9,
         "encoding": "cp932",
-        "offset": 43874,
+        "offset": 43879,
         "byteLength": 115,
         "sha256": "808019626e100aec15001d3dc9cb0273656fc2a29226400d97dc8b04e710e9ff"
       },
@@ -1944,14 +1944,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "Seafood, eggs, and vegetables are served on vinegared rice.\nAll the different toppings make this a fun dish to eat.",
-            "offset": 43874,
+            "offset": 43879,
             "byteLength": 115,
             "sha256": "808019626e100aec15001d3dc9cb0273656fc2a29226400d97dc8b04e710e9ff"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_bara_sushi",
-            "offset": 113696,
+            "offset": 113728,
             "byteLength": 16,
             "sha256": "4b199630b2d8144ecba8932a22539bab6c903e648a14c2a1aa04fb62fee8cc2c"
           }
@@ -2008,7 +2008,7 @@
         "rowIndex": 63,
         "column": 9,
         "encoding": "cp932",
-        "offset": 43990,
+        "offset": 43995,
         "byteLength": 124,
         "sha256": "2261cc76fbaa417fc75db7e2219921693742210fc72bba0bf53a5fef169423a9"
       },
@@ -2085,14 +2085,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "A rice bowl topped with kabayaki-style grilled daggertooth pike conger.\nThe kabayaki sauce pairs nicely with the white meat.",
-            "offset": 43990,
+            "offset": 43995,
             "byteLength": 124,
             "sha256": "2261cc76fbaa417fc75db7e2219921693742210fc72bba0bf53a5fef169423a9"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_hamo_donburi",
-            "offset": 113713,
+            "offset": 113745,
             "byteLength": 18,
             "sha256": "e6980cf7d70b86922cf8555c50c46c923f963e7ee2cb1165b7e64d7ee50408cf"
           }
@@ -2149,7 +2149,7 @@
         "rowIndex": 64,
         "column": 9,
         "encoding": "cp932",
-        "offset": 44115,
+        "offset": 44120,
         "byteLength": 83,
         "sha256": "1f7ecda3632e6a17b052afd7d4b1ca1965aaae75486589b7158c5ac061680c4f"
       },
@@ -2226,14 +2226,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "This is horse mackerel that has been cured in vinegar and firmly pressed\nonto rice.",
-            "offset": 44115,
+            "offset": 44120,
             "byteLength": 83,
             "sha256": "1f7ecda3632e6a17b052afd7d4b1ca1965aaae75486589b7158c5ac061680c4f"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_aji_sushi",
-            "offset": 113732,
+            "offset": 113764,
             "byteLength": 15,
             "sha256": "2c0b94a8e318586d677d9f5ff00f35c26668973f1e78f1c8f818b9d3ca2f31ef"
           }
@@ -2290,7 +2290,7 @@
         "rowIndex": 65,
         "column": 9,
         "encoding": "cp932",
-        "offset": 44199,
+        "offset": 44204,
         "byteLength": 81,
         "sha256": "9a45adc3dce558b92a0a3aa0dfe9aeb484ccb2b396acc1e9b34caabfa329ae70"
       },
@@ -2367,14 +2367,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "This is gizzard shad that has been cured in vinegar and firmly pressed\nonto rice.",
-            "offset": 44199,
+            "offset": 44204,
             "byteLength": 81,
             "sha256": "9a45adc3dce558b92a0a3aa0dfe9aeb484ccb2b396acc1e9b34caabfa329ae70"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_kohada_sushi",
-            "offset": 113748,
+            "offset": 113780,
             "byteLength": 18,
             "sha256": "1a04e70d11fd1a660b077bbd479b548c9f5d2b70cf9a7d0279aa382104302c13"
           }
@@ -2431,7 +2431,7 @@
         "rowIndex": 66,
         "column": 9,
         "encoding": "cp932",
-        "offset": 44281,
+        "offset": 44286,
         "byteLength": 120,
         "sha256": "07dbe927b3bc3981254d9cb871928425b975a7e4aa0bf6306e91878cd2a52ba3"
       },
@@ -2508,14 +2508,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "A dish where rice and various vegetables are steamed together.\nApparently the vinegar that makes it sushi is added last.",
-            "offset": 44281,
+            "offset": 44286,
             "byteLength": 120,
             "sha256": "07dbe927b3bc3981254d9cb871928425b975a7e4aa0bf6306e91878cd2a52ba3"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_mushi_sushi",
-            "offset": 113767,
+            "offset": 113799,
             "byteLength": 17,
             "sha256": "3051b3537351457e4de77f450d5ac04a4e3b5dacc9202b2f937d57abdcfabdbe"
           }
@@ -2572,7 +2572,7 @@
         "rowIndex": 67,
         "column": 9,
         "encoding": "cp932",
-        "offset": 44402,
+        "offset": 44407,
         "byteLength": 95,
         "sha256": "d669bfa21dcf25d4e7604e12478bc1d907e646a099fbb965fba4a8adcb407a29"
       },
@@ -2649,14 +2649,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "A whole sweetfish from the region of Yoshino, washed in vinegar and\nmade into whole-fish sushi.",
-            "offset": 44402,
+            "offset": 44407,
             "byteLength": 95,
             "sha256": "d669bfa21dcf25d4e7604e12478bc1d907e646a099fbb965fba4a8adcb407a29"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_ayu_sushi",
-            "offset": 113785,
+            "offset": 113817,
             "byteLength": 15,
             "sha256": "6ee0b09d1c5a8928ecf80e0982f160d50c0930151fcfbc7d53c8936604af53e2"
           }
@@ -2713,7 +2713,7 @@
         "rowIndex": 68,
         "column": 9,
         "encoding": "cp932",
-        "offset": 44498,
+        "offset": 44503,
         "byteLength": 70,
         "sha256": "084dce3c1232cfd9a429134b07506989812d2121cb1e8a4119950144c1835f28"
       },
@@ -2790,14 +2790,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "Thick sushi rolls wrapped with wakame seaweed instead of nori seaweed.",
-            "offset": 44498,
+            "offset": 44503,
             "byteLength": 70,
             "sha256": "084dce3c1232cfd9a429134b07506989812d2121cb1e8a4119950144c1835f28"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_wakame_sushi",
-            "offset": 113801,
+            "offset": 113833,
             "byteLength": 18,
             "sha256": "ae7127b089e0338335a64b8e1b0f903635d39f44339c36f68eab1d6bf7b5278d"
           }
@@ -2854,7 +2854,7 @@
         "rowIndex": 69,
         "column": 9,
         "encoding": "cp932",
-        "offset": 44569,
+        "offset": 44574,
         "byteLength": 96,
         "sha256": "76c5582c4c62fbb2d982ea3ca58579e662dcc6a1718f2646b4d9c2fcbe33ec23"
       },
@@ -2931,14 +2931,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "This is kneaded and boiled buckwheat flour.\nIt has a pleasant aroma that pairs well with drinks.",
-            "offset": 44569,
+            "offset": 44574,
             "byteLength": 96,
             "sha256": "76c5582c4c62fbb2d982ea3ca58579e662dcc6a1718f2646b4d9c2fcbe33ec23"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_sobagaki",
-            "offset": 113820,
+            "offset": 113852,
             "byteLength": 14,
             "sha256": "6704339311bfa53c65c655da24bdba558d8ac2154b5dd3ff8130c554e435f757"
           }
@@ -2995,7 +2995,7 @@
         "rowIndex": 70,
         "column": 9,
         "encoding": "cp932",
-        "offset": 44666,
+        "offset": 44671,
         "byteLength": 128,
         "sha256": "6e4f0b814a901a1afa75b301c64e473ad071ab3703ced170b7ec05802fcb30ee"
       },
@@ -3072,14 +3072,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "When it comes to bar snacks, you can't go wrong with pickles.\nIt's interesting how each shop's pickles taste slightly different.",
-            "offset": 44666,
+            "offset": 44671,
             "byteLength": 128,
             "sha256": "6e4f0b814a901a1afa75b301c64e473ad071ab3703ced170b7ec05802fcb30ee"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_tsukemono",
-            "offset": 113835,
+            "offset": 113867,
             "byteLength": 15,
             "sha256": "2e2f21b81864d78f352fad1ec89aec1948118d9c8b3c881c1366c1e2c89f33aa"
           }
@@ -3136,7 +3136,7 @@
         "rowIndex": 71,
         "column": 9,
         "encoding": "cp932",
-        "offset": 44795,
+        "offset": 44800,
         "byteLength": 86,
         "sha256": "f80c5d488a11f8ff7c88c5d5e57ba2ada06167329f8c7d40a9b18c78d3e7d841"
       },
@@ -3255,14 +3255,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "A porridge of rice and green tea, with pickles on top.\nIt's a perfect pick-me-up meal.",
-            "offset": 44795,
+            "offset": 44800,
             "byteLength": 86,
             "sha256": "f80c5d488a11f8ff7c88c5d5e57ba2ada06167329f8c7d40a9b18c78d3e7d841"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_chazuke",
-            "offset": 113851,
+            "offset": 113883,
             "byteLength": 13,
             "sha256": "e0253980894cf622d07c39db1670ce4ffe669387eff3c0e25b6e49d6990c7310"
           }
@@ -3319,7 +3319,7 @@
         "rowIndex": 72,
         "column": 9,
         "encoding": "cp932",
-        "offset": 44882,
+        "offset": 44887,
         "byteLength": 103,
         "sha256": "7fb55e275f5f38fec5a08f13853a40ff1ae9b069693edf003511094f88888a95"
       },
@@ -3480,14 +3480,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "Also known as doburoku, this cloudy sake has a unique sweetness and\na different flavor than clear sake.",
-            "offset": 44882,
+            "offset": 44887,
             "byteLength": 103,
             "sha256": "7fb55e275f5f38fec5a08f13853a40ff1ae9b069693edf003511094f88888a95"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_nigori_sake",
-            "offset": 113865,
+            "offset": 113897,
             "byteLength": 17,
             "sha256": "736e7232f0c31d3aa8de8f3c2c03269a91d208d777c233c55fd9c790933bfae0"
           }
@@ -3544,7 +3544,7 @@
         "rowIndex": 73,
         "column": 9,
         "encoding": "cp932",
-        "offset": 44986,
+        "offset": 44991,
         "byteLength": 120,
         "sha256": "db721c65ec187d8f66e61dcfc4e0206f64c0e79a98f70716e95fb017e16c0f68"
       },
@@ -3747,14 +3747,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "A premium sake hailing from Settsu Province.\nIt was produced with the region's special water and traditional techniques.",
-            "offset": 44986,
+            "offset": 44991,
             "byteLength": 120,
             "sha256": "db721c65ec187d8f66e61dcfc4e0206f64c0e79a98f70716e95fb017e16c0f68"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_nada_sake",
-            "offset": 113883,
+            "offset": 113915,
             "byteLength": 15,
             "sha256": "1f45809c0e4b32ac4d08aa09a78c7f5b7f999bc52dc1bc14907636169a912098"
           }
@@ -3811,7 +3811,7 @@
         "rowIndex": 74,
         "column": 9,
         "encoding": "cp932",
-        "offset": 45107,
+        "offset": 45112,
         "byteLength": 72,
         "sha256": "2e157cbade19f41990454764021c77b674dbc78cc40f925cf5cd5652398cc4cc"
       },
@@ -3930,14 +3930,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "A strong liquor distilled from sweet potatoes, made in Satsuma Province.",
-            "offset": 45107,
+            "offset": 45112,
             "byteLength": 72,
             "sha256": "2e157cbade19f41990454764021c77b674dbc78cc40f925cf5cd5652398cc4cc"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_satsuma_shouchu",
-            "offset": 113899,
+            "offset": 113931,
             "byteLength": 21,
             "sha256": "710e483ad4cd332d335cc7f20ff5b7ee567b17e021e930ede14ca98d5eb9ad50"
           }
@@ -3994,7 +3994,7 @@
         "rowIndex": 75,
         "column": 9,
         "encoding": "cp932",
-        "offset": 45180,
+        "offset": 45185,
         "byteLength": 71,
         "sha256": "67624f0a7abc7150459d8a71f3535130acdc5d3372c052e27b17d0f4a37860ee"
       },
@@ -4071,14 +4071,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "This strong, sweet liquor is made by combining mirin and barley shochu.",
-            "offset": 45180,
+            "offset": 45185,
             "byteLength": 71,
             "sha256": "67624f0a7abc7150459d8a71f3535130acdc5d3372c052e27b17d0f4a37860ee"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_mitsurin_chu",
-            "offset": 113921,
+            "offset": 113953,
             "byteLength": 18,
             "sha256": "496a942520cb40826ae089cd4295f842b847d662873338fed196b8322ec2ec25"
           }
@@ -4135,7 +4135,7 @@
         "rowIndex": 76,
         "column": 9,
         "encoding": "cp932",
-        "offset": 45252,
+        "offset": 45257,
         "byteLength": 81,
         "sha256": "8dbd24aed08f44ed55557c68d5902bad2c3e466d9769b8f3f3db53c935d5801d"
       },
@@ -4212,14 +4212,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "This is the finest morohaku sake from Itami, a region famous for\nsake production.",
-            "offset": 45252,
+            "offset": 45257,
             "byteLength": 81,
             "sha256": "8dbd24aed08f44ed55557c68d5902bad2c3e466d9769b8f3f3db53c935d5801d"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_itami_sake",
-            "offset": 113940,
+            "offset": 113972,
             "byteLength": 16,
             "sha256": "e18f26831714276324cf0c436a31085452fce6d10b3bee1abbdd2c20c27e84ee"
           }
@@ -4276,7 +4276,7 @@
         "rowIndex": 77,
         "column": 9,
         "encoding": "cp932",
-        "offset": 45334,
+        "offset": 45339,
         "byteLength": 71,
         "sha256": "dee7d36ccdc52887df2c3123039fdff512da0999e30ccce5c21f9ca0e0eb0daa"
       },
@@ -4353,14 +4353,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "A rich, flavorful sake from Itami, a region famous for sake production.",
-            "offset": 45334,
+            "offset": 45339,
             "byteLength": 71,
             "sha256": "dee7d36ccdc52887df2c3123039fdff512da0999e30ccce5c21f9ca0e0eb0daa"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_itami_d_sake",
-            "offset": 113957,
+            "offset": 113989,
             "byteLength": 18,
             "sha256": "880bfc8eb74b2df1ae1d995396eaad9d2061152597f598a3816e7159e0ce0a3e"
           }
@@ -4417,7 +4417,7 @@
         "rowIndex": 78,
         "column": 9,
         "encoding": "cp932",
-        "offset": 45406,
+        "offset": 45411,
         "byteLength": 63,
         "sha256": "6ef7e8ed61a101e8dfb3e01ee0b0a8f0870c6e010cbc790653e51cb10cfe962c"
       },
@@ -4536,14 +4536,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "This is a mixture of mashed boiled taro and refined clear sake.",
-            "offset": 45406,
+            "offset": 45411,
             "byteLength": 63,
             "sha256": "6ef7e8ed61a101e8dfb3e01ee0b0a8f0870c6e010cbc790653e51cb10cfe962c"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_imo_sake",
-            "offset": 113976,
+            "offset": 114008,
             "byteLength": 14,
             "sha256": "90a0fec5de4fdc875ccb186c28eb1b04819e664de89ae3987320e010a5b53e74"
           }
@@ -4600,7 +4600,7 @@
         "rowIndex": 79,
         "column": 9,
         "encoding": "cp932",
-        "offset": 45470,
+        "offset": 45475,
         "byteLength": 71,
         "sha256": "fa6e1327bf1d8fca93fe3c06576f7d3fd9e17a6f5c12ceb62ea4d83b5f304159"
       },
@@ -4677,14 +4677,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "A premium morohaku sake, said to have originated from a certain temple.",
-            "offset": 45470,
+            "offset": 45475,
             "byteLength": 71,
             "sha256": "fa6e1327bf1d8fca93fe3c06576f7d3fd9e17a6f5c12ceb62ea4d83b5f304159"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_nanto_sake",
-            "offset": 113991,
+            "offset": 114023,
             "byteLength": 16,
             "sha256": "030c81d3b18d0a07484e3757a3f2f20d7c75233943ba707018d88843c886fbcf"
           }
@@ -4741,7 +4741,7 @@
         "rowIndex": 147,
         "column": 9,
         "encoding": "cp932",
-        "offset": 52109,
+        "offset": 52114,
         "byteLength": 103,
         "sha256": "d864dbc3cf85cbf9b7b902782271308aed0e83b60a8a5ed355560e259e17d9ad"
       },
@@ -4860,14 +4860,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "This is daggertooth pike conger skewered and grilled.\nOnly salt is added to enhance the natural flavor.",
-            "offset": 52109,
+            "offset": 52114,
             "byteLength": 103,
             "sha256": "d864dbc3cf85cbf9b7b902782271308aed0e83b60a8a5ed355560e259e17d9ad"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_yakihamo",
-            "offset": 115160,
+            "offset": 115192,
             "byteLength": 14,
             "sha256": "6b4a7dd8b2f88d454ca128973d6ec735422b74d5d1025250b0011c376a17d039"
           }
@@ -4924,7 +4924,7 @@
         "rowIndex": 148,
         "column": 9,
         "encoding": "cp932",
-        "offset": 52213,
+        "offset": 52218,
         "byteLength": 110,
         "sha256": "9607248cf06e3a4158d4d9b4b9f67b42ddb141cd2fcefceedb4a76e56b37dfd5"
       },
@@ -5001,14 +5001,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "This is seasoned tofu stir-fried in oil.\nThe unique cooking method produces cracking sounds just like thunder.",
-            "offset": 52213,
+            "offset": 52218,
             "byteLength": 110,
             "sha256": "9607248cf06e3a4158d4d9b4b9f67b42ddb141cd2fcefceedb4a76e56b37dfd5"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_kaminari_doufu",
-            "offset": 115175,
+            "offset": 115207,
             "byteLength": 20,
             "sha256": "d9751e7786a6ef073a692bd8b4c33e337b27a2b30b7c71d68b192d1091ef4c33"
           }
@@ -5065,7 +5065,7 @@
         "rowIndex": 149,
         "column": 9,
         "encoding": "cp932",
-        "offset": 52324,
+        "offset": 52329,
         "byteLength": 92,
         "sha256": "2ea3e18e5d6f2db5b3c584ee33b8bf275fa77bb0c2f5144d07ada334dc88695e"
       },
@@ -5142,14 +5142,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "This is tofu that has been drained and soaked in miso.\nThe saltiness pairs well with drinks.",
-            "offset": 52324,
+            "offset": 52329,
             "byteLength": 92,
             "sha256": "2ea3e18e5d6f2db5b3c584ee33b8bf275fa77bb0c2f5144d07ada334dc88695e"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_miso_doufu",
-            "offset": 115196,
+            "offset": 115228,
             "byteLength": 16,
             "sha256": "8697017145d7502b2b06b7fc86d3b23ac8d37653b9d6cf4106f616592be12d30"
           }
@@ -5206,7 +5206,7 @@
         "rowIndex": 150,
         "column": 9,
         "encoding": "cp932",
-        "offset": 52417,
+        "offset": 52422,
         "byteLength": 81,
         "sha256": "68d6fb46d0145aafb2c8db1136e741c984810e870411f31b7c89ed07cddf0cb5"
       },
@@ -5325,14 +5325,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "A salad made with tofu, boiled octopus, white sesame seeds, and white\nmiso paste.",
-            "offset": 52417,
+            "offset": 52422,
             "byteLength": 81,
             "sha256": "68d6fb46d0145aafb2c8db1136e741c984810e870411f31b7c89ed07cddf0cb5"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_shiroae",
-            "offset": 115213,
+            "offset": 115245,
             "byteLength": 13,
             "sha256": "9acfb0b8290e7ee0f9dfd84205a4d983b27788f9e909aae029fe8fe834422462"
           }
@@ -5389,7 +5389,7 @@
         "rowIndex": 151,
         "column": 9,
         "encoding": "cp932",
-        "offset": 52499,
+        "offset": 52504,
         "byteLength": 57,
         "sha256": "b62e634cf0ef19c5ae9152436a531632693b125a0a8e47cce6b80c0171d07057"
       },
@@ -5466,14 +5466,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "This is deep-fried tofu seasoned with a thick miso sauce.",
-            "offset": 52499,
+            "offset": 52504,
             "byteLength": 57,
             "sha256": "b62e634cf0ef19c5ae9152436a531632693b125a0a8e47cce6b80c0171d07057"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_agenagashi_doufu",
-            "offset": 115227,
+            "offset": 115259,
             "byteLength": 22,
             "sha256": "188232ed3b7d3f14bac66c38e6dd9eb41ec86313710b50c8d741616749abed62"
           }
@@ -5530,7 +5530,7 @@
         "rowIndex": 152,
         "column": 9,
         "encoding": "cp932",
-        "offset": 52557,
+        "offset": 52562,
         "byteLength": 69,
         "sha256": "2d4687317655221d26685552b50a2b0703d5f657196cf3f2cb93d29d5d78915d"
       },
@@ -5607,14 +5607,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "This is Kyoto's specialty Kamo eggplant coated with miso and grilled.",
-            "offset": 52557,
+            "offset": 52562,
             "byteLength": 69,
             "sha256": "2d4687317655221d26685552b50a2b0703d5f657196cf3f2cb93d29d5d78915d"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_nasu_dengaku",
-            "offset": 115250,
+            "offset": 115282,
             "byteLength": 18,
             "sha256": "dce0a615d5f96c76b8c41766ea95d2d6e2e75aa2dfcf191036aca519670d0750"
           }
@@ -5671,7 +5671,7 @@
         "rowIndex": 153,
         "column": 9,
         "encoding": "cp932",
-        "offset": 52627,
+        "offset": 52632,
         "byteLength": 97,
         "sha256": "d30d242f267e7e26b26263d8277c55c9a3c9578d05ae0b33440903fd365e9308"
       },
@@ -5748,14 +5748,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "Firm udon noodles topped with a flavorful dashi broth.\nYou can enjoy the unaltered taste of udon.",
-            "offset": 52627,
+            "offset": 52632,
             "byteLength": 97,
             "sha256": "d30d242f267e7e26b26263d8277c55c9a3c9578d05ae0b33440903fd365e9308"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_kake_udon",
-            "offset": 115269,
+            "offset": 115301,
             "byteLength": 15,
             "sha256": "703d2eb1041cf4dccd22618d0ecff2f7f1f9f0cf0bbe31258b7e1644bd56a815"
           }
@@ -5812,7 +5812,7 @@
         "rowIndex": 154,
         "column": 9,
         "encoding": "cp932",
-        "offset": 52725,
+        "offset": 52730,
         "byteLength": 106,
         "sha256": "350666a759bcc3f26d7447ee3c59bfeb61079d6f629914dc5c2b95cd60550a5a"
       },
@@ -5889,14 +5889,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "Udon served in broth without being rinsed after boiling.\nIt's best eaten while the noodles are still firm.",
-            "offset": 52725,
+            "offset": 52730,
             "byteLength": 106,
             "sha256": "350666a759bcc3f26d7447ee3c59bfeb61079d6f629914dc5c2b95cd60550a5a"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_kamaage_udon",
-            "offset": 115285,
+            "offset": 115317,
             "byteLength": 18,
             "sha256": "ce30ee1267327247caeeb67647749c16f68b3e2c3e72d68b70d3e6a97afca160"
           }
@@ -5953,7 +5953,7 @@
         "rowIndex": 155,
         "column": 9,
         "encoding": "cp932",
-        "offset": 52832,
+        "offset": 52837,
         "byteLength": 112,
         "sha256": "9fb9e506b655495415466fb1da1c07145864c54af8f7518808339947720dbd1e"
       },
@@ -6030,14 +6030,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "Udon topped with omelette, fish cake, shiitake mushrooms, and more.\nA plentiful dish bound to boost your energy.",
-            "offset": 52832,
+            "offset": 52837,
             "byteLength": 112,
             "sha256": "9fb9e506b655495415466fb1da1c07145864c54af8f7518808339947720dbd1e"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_shippoku_udon",
-            "offset": 115304,
+            "offset": 115336,
             "byteLength": 19,
             "sha256": "50aa65247fd5914894d37e224d23f313d49b1627b8d980cc90fb70271d7f09cd"
           }
@@ -6094,7 +6094,7 @@
         "rowIndex": 156,
         "column": 9,
         "encoding": "cp932",
-        "offset": 52945,
+        "offset": 52950,
         "byteLength": 71,
         "sha256": "8690e07a85a8a31f7a1f79575828ba01ec2b9f74c3c5e4502405bbc6b2bc0899"
       },
@@ -6171,14 +6171,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "Udon served in a thick soup.\nIt has the same toppings as shippoku udon.",
-            "offset": 52945,
+            "offset": 52950,
             "byteLength": 71,
             "sha256": "8690e07a85a8a31f7a1f79575828ba01ec2b9f74c3c5e4502405bbc6b2bc0899"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_anpei_udon",
-            "offset": 115324,
+            "offset": 115356,
             "byteLength": 16,
             "sha256": "4e4fa15cb0e8c080321680767e2530795a1c7319e1258f7774eef487a159c233"
           }
@@ -6235,7 +6235,7 @@
         "rowIndex": 157,
         "column": 9,
         "encoding": "cp932",
-        "offset": 53017,
+        "offset": 53022,
         "byteLength": 114,
         "sha256": "5c2e117c8e871f87d73cf0ab9822a78ba894c5209233cecc49d570a4f02143d6"
       },
@@ -6312,14 +6312,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "This is kake udon with whisked eggs drizzled into the broth.\nEggs are nutritious and said to be good for the body.",
-            "offset": 53017,
+            "offset": 53022,
             "byteLength": 114,
             "sha256": "5c2e117c8e871f87d73cf0ab9822a78ba894c5209233cecc49d570a4f02143d6"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_keiran_udon",
-            "offset": 115341,
+            "offset": 115373,
             "byteLength": 17,
             "sha256": "8dbb8a1eb8e3ff32d28bf7ced440842a6e36ead029f1ccd21078f9f53263f7e0"
           }
@@ -6376,7 +6376,7 @@
         "rowIndex": 158,
         "column": 9,
         "encoding": "cp932",
-        "offset": 53132,
+        "offset": 53137,
         "byteLength": 94,
         "sha256": "c0dbe96eab61ffb4943ce75adcf57b9e77cac523147b0ec5c093a6e6bd577e82"
       },
@@ -6453,14 +6453,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "Udon topped with fish cake, shiitake mushrooms, and vegetables, then\ncooked in an egg custard.",
-            "offset": 53132,
+            "offset": 53137,
             "byteLength": 94,
             "sha256": "c0dbe96eab61ffb4943ce75adcf57b9e77cac523147b0ec5c093a6e6bd577e82"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_odamaki_udon",
-            "offset": 115359,
+            "offset": 115391,
             "byteLength": 18,
             "sha256": "73075a1c9dad0c58a6dd6270080d7eced004071c1d3445b938d59abc88773b1f"
           }
@@ -6517,7 +6517,7 @@
         "rowIndex": 159,
         "column": 9,
         "encoding": "cp932",
-        "offset": 53227,
+        "offset": 53232,
         "byteLength": 75,
         "sha256": "cbb148a149075f3d9523a656aef9fc7c8b722ca63e7d6bd0f47bb666ebd7511d"
       },
@@ -6594,14 +6594,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "Udon cooked alongside lots of toppings.\nIt's best enjoyed while piping hot.",
-            "offset": 53227,
+            "offset": 53232,
             "byteLength": 75,
             "sha256": "cbb148a149075f3d9523a656aef9fc7c8b722ca63e7d6bd0f47bb666ebd7511d"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_nabeyaki_udon",
-            "offset": 115378,
+            "offset": 115410,
             "byteLength": 19,
             "sha256": "ca77e390d5bbe14ea9fc0c91f5f5bb1b0d5a3682b9647390a0de7eb4941c51c0"
           }
@@ -6658,7 +6658,7 @@
         "rowIndex": 160,
         "column": 9,
         "encoding": "cp932",
-        "offset": 53303,
+        "offset": 53308,
         "byteLength": 89,
         "sha256": "e3eda5092a1d823a33cdcdcc6e5f959e12bd3afcbd9de1c837852ada3587e041"
       },
@@ -6735,14 +6735,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "This is a specialty of Owari Province.\nThe flat noodles taste great with the dashi broth.",
-            "offset": 53303,
+            "offset": 53308,
             "byteLength": 89,
             "sha256": "e3eda5092a1d823a33cdcdcc6e5f959e12bd3afcbd9de1c837852ada3587e041"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_kishimen",
-            "offset": 115398,
+            "offset": 115430,
             "byteLength": 14,
             "sha256": "e115d05ebc7ed21094f5dc7d3e19ffba4d23b8121c22ff17bc1bb224b3c8f718"
           }
@@ -6799,7 +6799,7 @@
         "rowIndex": 161,
         "column": 9,
         "encoding": "cp932",
-        "offset": 53393,
+        "offset": 53398,
         "byteLength": 80,
         "sha256": "c07d5bf14e439c959ade442d729a57da669c1b208c981a38c0d59422fa7605c2"
       },
@@ -6876,14 +6876,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "These noodles are especially thin.\nThe light broth has a simple yet deep flavor.",
-            "offset": 53393,
+            "offset": 53398,
             "byteLength": 80,
             "sha256": "c07d5bf14e439c959ade442d729a57da669c1b208c981a38c0d59422fa7605c2"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_soumen",
-            "offset": 115413,
+            "offset": 115445,
             "byteLength": 12,
             "sha256": "7845cdad92f2007570dddb98669e65437109e0502f21e006ddbf71cc911ae24a"
           }
@@ -6940,7 +6940,7 @@
         "rowIndex": 162,
         "column": 9,
         "encoding": "cp932",
-        "offset": 53474,
+        "offset": 53479,
         "byteLength": 121,
         "sha256": "c525ecda81168f683307bbcddac4904a3ebe51ede70f7bcef7979d81d521ca2f"
       },
@@ -7017,14 +7017,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "This is our restaurant's signature dish, a single extra-thick noodle!\nEnjoy the perfect chewiness and the unique texture.",
-            "offset": 53474,
+            "offset": 53479,
             "byteLength": 121,
             "sha256": "c525ecda81168f683307bbcddac4904a3ebe51ede70f7bcef7979d81d521ca2f"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_ippon_udon",
-            "offset": 115426,
+            "offset": 115458,
             "byteLength": 16,
             "sha256": "ac1e2a4b78a00ce86a2718fbdd888a5d48c1f0ad3604a8c121d903efd7090238"
           }
@@ -7081,7 +7081,7 @@
         "rowIndex": 163,
         "column": 9,
         "encoding": "cp932",
-        "offset": 53596,
+        "offset": 53601,
         "byteLength": 78,
         "sha256": "2a3608f74eeb0ffe1de2ae3d7c330148e003001f8ad0ddebc4b5a0e221ccbe7d"
       },
@@ -7158,14 +7158,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "Udon topped with battered and deep-fried shrimp, also known as shrimp\ntempura.",
-            "offset": 53596,
+            "offset": 53601,
             "byteLength": 78,
             "sha256": "2a3608f74eeb0ffe1de2ae3d7c330148e003001f8ad0ddebc4b5a0e221ccbe7d"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_Tempra_udon",
-            "offset": 115443,
+            "offset": 115475,
             "byteLength": 17,
             "sha256": "abf8c6c2b45a9cdcb787a3a9686305ff10157e6262e023a15339573ad466170f"
           }
@@ -7222,7 +7222,7 @@
         "rowIndex": 171,
         "column": 9,
         "encoding": "cp932",
-        "offset": 54636,
+        "offset": 54641,
         "byteLength": 202,
         "sha256": "3f6927217a091e6faa234f403cacdee795c7bf06a73d54e93c9d36bdd7d988c3"
       },
@@ -7299,14 +7299,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "Udon and other ingredients are fried in oil, then seasoned with both\nfish-infused soy sauce and extra-spicy togarashi.\nThis style of dual-wielding two seasonings results in a single dish rich in flavor.",
-            "offset": 54636,
+            "offset": 54641,
             "byteLength": 202,
             "sha256": "3f6927217a091e6faa234f403cacdee795c7bf06a73d54e93c9d36bdd7d988c3"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_yaki_udon",
-            "offset": 115578,
+            "offset": 115610,
             "byteLength": 15,
             "sha256": "861ad9c3554160968031982408e3502b2efc90ca01a168f96470708c4cc18ec7"
           }
@@ -7363,7 +7363,7 @@
         "rowIndex": 172,
         "column": 9,
         "encoding": "cp932",
-        "offset": 54839,
+        "offset": 54844,
         "byteLength": 133,
         "sha256": "0fe9290d831add9b2ee0033b68b85b7fe6e09adf87ad566905d5adda7405234b"
       },
@@ -7376,7 +7376,7 @@
         {
           "shopId": 36,
           "restaurantId": "restaurant-menu-36",
-          "restaurantName": "Koroyo Ryotei",
+          "restaurantName": "Koyoro Ryotei",
           "checklistKey": "restaurant-item-172",
           "priceMon": 1200,
           "description": "This meal features an abundance of seasonal produce and game from\nthe mountain. You can enjoy the unique aroma of the current season.",
@@ -7440,14 +7440,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "This meal features an abundance of seasonal produce and game from\nthe mountain.\nYou can enjoy the unique aroma of the current season.",
-            "offset": 54839,
+            "offset": 54844,
             "byteLength": 133,
             "sha256": "0fe9290d831add9b2ee0033b68b85b7fe6e09adf87ad566905d5adda7405234b"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_ryo_kaiseki_1",
-            "offset": 115594,
+            "offset": 115626,
             "byteLength": 19,
             "sha256": "b36a629c4109d5c50a6239e90cf56057a39515e211a7c6bf6d46bae23f62b391"
           }
@@ -7504,7 +7504,7 @@
         "rowIndex": 173,
         "column": 9,
         "encoding": "cp932",
-        "offset": 54973,
+        "offset": 54978,
         "byteLength": 107,
         "sha256": "dd358154512e4d737ee5f8845d8f597e00886ae981b627a4e710624c859d9257"
       },
@@ -7517,7 +7517,7 @@
         {
           "shopId": 36,
           "restaurantId": "restaurant-menu-36",
-          "restaurantName": "Koroyo Ryotei",
+          "restaurantName": "Koyoro Ryotei",
           "checklistKey": "restaurant-item-173",
           "priceMon": 1200,
           "description": "This meal features an abundance of fresh seafood.\nYou can enjoy the rich flavors of freshly caught seafood.",
@@ -7581,14 +7581,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "This meal features an abundance of fresh seafood.\nYou can enjoy the rich flavors of freshly caught seafood.",
-            "offset": 54973,
+            "offset": 54978,
             "byteLength": 107,
             "sha256": "dd358154512e4d737ee5f8845d8f597e00886ae981b627a4e710624c859d9257"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_ryo_kaiseki_2",
-            "offset": 115614,
+            "offset": 115646,
             "byteLength": 19,
             "sha256": "cbd53a3410984d5c0a7c5c146452cf40c29bbc8284e2682004cd23a25273357e"
           }
@@ -7645,7 +7645,7 @@
         "rowIndex": 174,
         "column": 9,
         "encoding": "cp932",
-        "offset": 55081,
+        "offset": 55086,
         "byteLength": 128,
         "sha256": "019ab660c4e568703ffe80d5fb46632a4c03f0166d12e4b30e79ce71c68e16bd"
       },
@@ -7658,7 +7658,7 @@
         {
           "shopId": 36,
           "restaurantId": "restaurant-menu-36",
-          "restaurantName": "Koroyo Ryotei",
+          "restaurantName": "Koyoro Ryotei",
           "checklistKey": "restaurant-item-174",
           "priceMon": 2500,
           "description": "A full-course meal carefully selected by our chef.\nYou can enjoy the simple flavors of ingredients from the rolling countryside.",
@@ -7722,14 +7722,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "A full-course meal carefully selected by our chef.\nYou can enjoy the simple flavors of ingredients from the rolling countryside.",
-            "offset": 55081,
+            "offset": 55086,
             "byteLength": 128,
             "sha256": "019ab660c4e568703ffe80d5fb46632a4c03f0166d12e4b30e79ce71c68e16bd"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_ryo_kaiseki_3",
-            "offset": 115634,
+            "offset": 115666,
             "byteLength": 19,
             "sha256": "ce5a525a1d6b71f5499a8c865603cfafb4400cc65b8c725db4451a2c737e3035"
           }
@@ -7786,7 +7786,7 @@
         "rowIndex": 175,
         "column": 9,
         "encoding": "cp932",
-        "offset": 55210,
+        "offset": 55215,
         "byteLength": 124,
         "sha256": "aabfdda31271e912fb7820b7e1add4a001eff4e7c9e544ff5200d23747fc1974"
       },
@@ -7799,7 +7799,7 @@
         {
           "shopId": 36,
           "restaurantId": "restaurant-menu-36",
-          "restaurantName": "Koroyo Ryotei",
+          "restaurantName": "Koyoro Ryotei",
           "checklistKey": "restaurant-item-175",
           "priceMon": 4500,
           "description": "A full-course meal carefully selected by our chef.\nYou can enjoy a variety of rich flavors from Buddhist vegetarian cuisine.",
@@ -7863,14 +7863,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "A full-course meal carefully selected by our chef.\nYou can enjoy a variety of rich flavors from Buddhist vegetarian cuisine.",
-            "offset": 55210,
+            "offset": 55215,
             "byteLength": 124,
             "sha256": "aabfdda31271e912fb7820b7e1add4a001eff4e7c9e544ff5200d23747fc1974"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_ryo_kaiseki_4",
-            "offset": 115654,
+            "offset": 115686,
             "byteLength": 19,
             "sha256": "cf190b7399d3fd6d7ade133f7444fb5f56abb3c2b9ede5c4722dece0bbb7c1c0"
           }
@@ -7927,7 +7927,7 @@
         "rowIndex": 176,
         "column": 9,
         "encoding": "cp932",
-        "offset": 55335,
+        "offset": 55340,
         "byteLength": 119,
         "sha256": "1724a8e777ff7b10c58c628f210d47f54a081c257f65fcf53cf918cb6f110936"
       },
@@ -7940,7 +7940,7 @@
         {
           "shopId": 36,
           "restaurantId": "restaurant-menu-36",
-          "restaurantName": "Koroyo Ryotei",
+          "restaurantName": "Koyoro Ryotei",
           "checklistKey": "restaurant-item-176",
           "priceMon": 6800,
           "description": "A full-course meal carefully selected by our chef.\nIt features generous amounts of luxurious, high-quality ingredients.",
@@ -8004,14 +8004,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "A full-course meal carefully selected by our chef.\nIt features generous amounts of luxurious, high-quality ingredients.",
-            "offset": 55335,
+            "offset": 55340,
             "byteLength": 119,
             "sha256": "1724a8e777ff7b10c58c628f210d47f54a081c257f65fcf53cf918cb6f110936"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_ryo_kaiseki_5",
-            "offset": 115674,
+            "offset": 115706,
             "byteLength": 19,
             "sha256": "da0678f3b042034dbc5087304e297e74914d2f00ac5b550af8512e313395a206"
           }
@@ -8068,7 +8068,7 @@
         "rowIndex": 177,
         "column": 9,
         "encoding": "cp932",
-        "offset": 55455,
+        "offset": 55460,
         "byteLength": 128,
         "sha256": "d8c74f808a483b394cb7805ec8fe4478fa7fd1617b6b480e027ec4b56cad139e"
       },
@@ -8081,7 +8081,7 @@
         {
           "shopId": 36,
           "restaurantId": "restaurant-menu-36",
-          "restaurantName": "Koroyo Ryotei",
+          "restaurantName": "Koyoro Ryotei",
           "checklistKey": "restaurant-item-177",
           "priceMon": 10000,
           "description": "A masterpiece of a meal meticulously crafted by our head chef.\nA miraculous flavor is created using only the finest ingredients.",
@@ -8145,14 +8145,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "A masterpiece of a meal meticulously crafted by our head chef.\nA miraculous flavor is created using only the finest ingredients.",
-            "offset": 55455,
+            "offset": 55460,
             "byteLength": 128,
             "sha256": "d8c74f808a483b394cb7805ec8fe4478fa7fd1617b6b480e027ec4b56cad139e"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_ryo_kaiseki_6",
-            "offset": 115694,
+            "offset": 115726,
             "byteLength": 19,
             "sha256": "fd7c842637de45ba474829b427cfc221273e5cfc9cdf74fb82f61705b0018b54"
           }
@@ -8209,7 +8209,7 @@
         "rowIndex": 178,
         "column": 9,
         "encoding": "cp932",
-        "offset": 55584,
+        "offset": 55589,
         "byteLength": 78,
         "sha256": "c95f233cfc32bbf3543bdaf5e7b90a8820d3970480fde388b0ed8e5ac96bc5b3"
       },
@@ -8286,14 +8286,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "Eggs mixed with finely ground sesame seeds, sake, and soy sauce, then\nsteamed.",
-            "offset": 55584,
+            "offset": 55589,
             "byteLength": 78,
             "sha256": "c95f233cfc32bbf3543bdaf5e7b90a8820d3970480fde388b0ed8e5ac96bc5b3"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_ko_tamago",
-            "offset": 115714,
+            "offset": 115746,
             "byteLength": 15,
             "sha256": "30ed3af638d0f49b605aa4cecfbf0bf7cacfede2358616b02180d38be592bced"
           }
@@ -8350,7 +8350,7 @@
         "rowIndex": 179,
         "column": 9,
         "encoding": "cp932",
-        "offset": 55663,
+        "offset": 55668,
         "byteLength": 49,
         "sha256": "e804177b4fa0675a4d0daeacfd147b3185036cee5b708af14bc1be21e010e56a"
       },
@@ -8427,14 +8427,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "A miso-flavored rice soup with chicken meatballs.",
-            "offset": 55663,
+            "offset": 55668,
             "byteLength": 49,
             "sha256": "e804177b4fa0675a4d0daeacfd147b3185036cee5b708af14bc1be21e010e56a"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_ko_zousui",
-            "offset": 115730,
+            "offset": 115762,
             "byteLength": 15,
             "sha256": "977347b13b4f78638483f2e9e74883c7607f42f48e76da268decdbc6eebb6691"
           }
@@ -8491,7 +8491,7 @@
         "rowIndex": 180,
         "column": 9,
         "encoding": "cp932",
-        "offset": 55713,
+        "offset": 55718,
         "byteLength": 76,
         "sha256": "699937038f96c2e3833ec449d6230a1270f3b2fa7501416a97b8bff08a2f5788"
       },
@@ -8568,14 +8568,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "Eggs fried in oil until the yolk is slightly runny, then finished with sake.",
-            "offset": 55713,
+            "offset": 55718,
             "byteLength": 76,
             "sha256": "699937038f96c2e3833ec449d6230a1270f3b2fa7501416a97b8bff08a2f5788"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_ko_iridasshi",
-            "offset": 115746,
+            "offset": 115778,
             "byteLength": 18,
             "sha256": "8d73b6aea9c805419d73dbcfc1dd4e70e0f2400c87dd02c540d6892381dfe93d"
           }
@@ -8632,7 +8632,7 @@
         "rowIndex": 181,
         "column": 9,
         "encoding": "cp932",
-        "offset": 55790,
+        "offset": 55795,
         "byteLength": 95,
         "sha256": "ef71acabffeef0710c45a3fc5e22ee728ef1ef009821212694ebe47a5ada0310"
       },
@@ -8709,14 +8709,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "Rice cooked with the broth of shijimi clams simmered in sake.\nIt's a dish full of rustic charm.",
-            "offset": 55790,
+            "offset": 55795,
             "byteLength": 95,
             "sha256": "ef71acabffeef0710c45a3fc5e22ee728ef1ef009821212694ebe47a5ada0310"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_ko_shijimi",
-            "offset": 115765,
+            "offset": 115797,
             "byteLength": 16,
             "sha256": "f396f2403c758ee044519bc39bc976854fb32e5ea48c9c65a4bc5769c8da4f7d"
           }
@@ -8773,7 +8773,7 @@
         "rowIndex": 182,
         "column": 9,
         "encoding": "cp932",
-        "offset": 55886,
+        "offset": 55891,
         "byteLength": 54,
         "sha256": "04d6f90c2258300f0680fa0b5e0a701e506e8c5e17126ba30c588e1e616e659e"
       },
@@ -8850,14 +8850,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "Rice cooked with oysters and topped with a clear soup.",
-            "offset": 55886,
+            "offset": 55891,
             "byteLength": 54,
             "sha256": "04d6f90c2258300f0680fa0b5e0a701e506e8c5e17126ba30c588e1e616e659e"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_ko_kaki",
-            "offset": 115782,
+            "offset": 115814,
             "byteLength": 13,
             "sha256": "3e813a16e7f5cb588f7326da223c300eeb9be2530d25eb852180a7b819223545"
           }
@@ -8914,7 +8914,7 @@
         "rowIndex": 183,
         "column": 9,
         "encoding": "cp932",
-        "offset": 55941,
+        "offset": 55946,
         "byteLength": 55,
         "sha256": "40a1beae5469ff84ab4950b1d689051669cac0f5be5d804417a2a4612c0e4793"
       },
@@ -8991,14 +8991,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "Rice cooked with red beans.\nIt's also known as sekihan.",
-            "offset": 55941,
+            "offset": 55946,
             "byteLength": 55,
             "sha256": "40a1beae5469ff84ab4950b1d689051669cac0f5be5d804417a2a4612c0e4793"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_ko_azu",
-            "offset": 115796,
+            "offset": 115828,
             "byteLength": 12,
             "sha256": "2afe8363fdfa6e85d92be2bb33c23f5b6993b203665358c6070b5ddf140755ed"
           }
@@ -9055,7 +9055,7 @@
         "rowIndex": 184,
         "column": 9,
         "encoding": "cp932",
-        "offset": 55997,
+        "offset": 56002,
         "byteLength": 69,
         "sha256": "aaf5d7ca54faac8aec57f0bec87f8c974aa09f0c112439761152dc5ac87cb311"
       },
@@ -9132,14 +9132,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "Kyo is famous for its boiled tofu.\nApparently it's a local specialty.",
-            "offset": 55997,
+            "offset": 56002,
             "byteLength": 69,
             "sha256": "aaf5d7ca54faac8aec57f0bec87f8c974aa09f0c112439761152dc5ac87cb311"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_ko_yudo",
-            "offset": 115809,
+            "offset": 115841,
             "byteLength": 13,
             "sha256": "62693bb383cbe9059ecf5ea15a456fb806d09edeffad19988d4843c55043d244"
           }
@@ -9196,7 +9196,7 @@
         "rowIndex": 185,
         "column": 9,
         "encoding": "cp932",
-        "offset": 56067,
+        "offset": 56072,
         "byteLength": 89,
         "sha256": "2ce285080f11769398e43818f0c6c51e388cadecfb0dec6a2ee191517f7ddeb9"
       },
@@ -9273,14 +9273,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "A savory dish made by splitting fatty eel down the back, then grilling it\nkabayaki-style.",
-            "offset": 56067,
+            "offset": 56072,
             "byteLength": 89,
             "sha256": "2ce285080f11769398e43818f0c6c51e388cadecfb0dec6a2ee191517f7ddeb9"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_ko_unagi",
-            "offset": 115823,
+            "offset": 115855,
             "byteLength": 14,
             "sha256": "63a961ad0081f3aa4b11a13d01a5f9ff46667fbbab1963183c5691c32cb90b7e"
           }
@@ -9337,7 +9337,7 @@
         "rowIndex": 186,
         "column": 9,
         "encoding": "cp932",
-        "offset": 56157,
+        "offset": 56162,
         "byteLength": 108,
         "sha256": "a491132c52f86680d839888e53d04dde2809ade90a231ddaad2dfa21e573ab71"
       },
@@ -9414,14 +9414,14 @@
           "inventoryDescription": {
             "column": 9,
             "text": "A hot pot made with fresh softshell turtle.\nNot only is it delicious, it also supposedly boosts your energy.",
-            "offset": 56157,
+            "offset": 56162,
             "byteLength": 108,
             "sha256": "a491132c52f86680d839888e53d04dde2809ade90a231ddaad2dfa21e573ab71"
           },
           "icon": {
             "column": 23,
             "text": "2d_yk_ko_suppon",
-            "offset": 115838,
+            "offset": 115870,
             "byteLength": 15,
             "sha256": "a9a1668e7df72abae2c70d908fbaabbabbd009aec6550aed2b1b69558018bc4a"
           }

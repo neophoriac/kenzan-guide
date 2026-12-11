@@ -29,7 +29,9 @@ const tools = [
 const groups = [
   { id: 'start', title: 'Start here', topics: [
     topic('overview', 'Guide overview', { parts: ['guide-overview-banner', 'substories', 'overview'] }),
-    topic('missable-quests-and-rewards', 'Missable quests and rewards'),
+    topic('missable-quests-and-rewards', 'Missable quests and rewards', { filter: 'checklist', sections: sections(
+      ['missable-before-yagyu', 'Before leaving for Yagyu'], ['missable-before-gion-closes', 'Before Gion closes'],
+      ['missable-before-the-boat', 'Before boarding the boat'], ['missable-one-time', 'One-time chances']) }),
   ] },
   // Main-story events that are not substories.
   { id: 'main-story', title: 'Main story', topics: [
@@ -51,7 +53,7 @@ const groups = [
       ['restaurant-completion', 'Overview'], ['restaurant-menu-10', 'Sushi Ginya'], ['restaurant-menu-12', 'Sake Ikkonya'],
       ['restaurant-menu-18', 'Sake Nakanokura'], ['restaurant-menu-23', 'Shirohebi Udon'],
       ['restaurant-menu-26', 'Countryside Teahouse'], ['restaurant-menu-29', 'Riverside Teahouse'],
-      ['restaurant-menu-34', 'Hatsukaze Kitchen'], ['restaurant-menu-36', 'Koroyo Ryotei'], ['food-quizzes', 'Food quizzes']) })),
+      ['restaurant-menu-34', 'Hatsukaze Kitchen'], ['restaurant-menu-36', 'Koyoro Ryotei'], ['food-quizzes', 'Food quizzes']) })),
     topic('sideshow-performances', 'Sideshow performances', { filter: 'checklist',
       sections: sections(['sideshow-checklist', 'All seven shows']) }),
     topic('yujo', 'Yūjo', checklist({ completionSection: 'yujo-completion', sections: sections(
@@ -59,7 +61,10 @@ const groups = [
       ['yujo-momochika', 'Momochika'], ['yujo-hinagiku', 'Hinagiku'], ['yujo-hanamaru', 'Hanamaru'],
       ['yujo-shirayuki', 'Shirayuki'], ['yujo-asagiri', 'Asagiri']) })),
     topic('city-exploration', 'City exploration'),
+    topic('stores-and-sellers', 'Stores and sellers', { sections: sections(
+      ['stores-gion', 'Gion'], ['stores-rakugai', 'Rakugai'], ['stores-outside-town', 'Outside town']) }),
     topic('random-encounters', 'Random encounters'),
+    topic('notable-characters', 'Notable characters'),
   ] },
   { id: 'games', title: 'Minigames', topics: [
     minigame('minigame-completion', 'Minigames overview', checklist({ parts: ['minigame-completion', 'minigames'],
@@ -109,15 +114,20 @@ const groups = [
   ] },
   { id: 'gear', title: 'Gear & items', topics: [
     topic('weapon-completion', 'Weapons', checklist({ sections: weaponSections })),
+    // Hidden from the in-game Completion List, so it has no list badge.
+    topic('blacksmith-forging', 'Blacksmith forging', { filter: 'checklist' }),
     topic('armor-reference', 'Armor'), topic('accessories-reference', 'Accessories'),
     topic('items-valuables', 'Items & valuables'),
     topic('training-inventions', 'Inventions', checklist()),
   ] },
-  { id: 'ref', title: 'Reference', topics: [
+  // Modes that open after the first story clear.
+  { id: 'postgame', title: 'Postgame', topics: [
     topic('postgame-modes', 'Postgame modes'),
     topic('ultimate-match', 'Ultimate Match', { filter: 'checklist', sections: sections(
       ['ultimate-melee', 'Melee'], ['ultimate-duel', 'Duel'], ['ultimate-challenge', 'Challenge'],
       ['ultimate-rebirth', 'Rebirth'], ['ultimate-ultimate', 'Ultimate']) }),
+  ] },
+  { id: 'ref', title: 'Reference', topics: [
     topic('reference-guides', 'Reference guides'),
   ] },
 ];

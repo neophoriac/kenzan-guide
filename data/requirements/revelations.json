@@ -1,0 +1,506 @@
+{
+  "version": 1,
+  "source": {
+    "shichigoro": "st_gion:007c03fa b2-b12: previous painting or artwork (op 7), level (op 0x10), CHAPTER06/07/09 start, EXP:39, EXP:69, TENKEI:47.",
+    "spots": "Each observation spot needs its painting; Enmei (st_rakugaicho:007c02e7) also needs EXP:52 (Two Bones).",
+    "keyItems": "USERDATA 0x70d8 bit field, one bit per key item (item_s.bin index). Paintings 22-39; artworks 40-57 replace them when learned."
+  },
+  "entries": [
+    {
+      "key": "oblivious-cat",
+      "items": [
+        {
+          "id": "picture",
+          "text": "Get the Painting of a Playful Cat from Shichigoro",
+          "test": {
+            "keyItems": [
+              26,
+              44
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "spectacular-squirrel",
+      "items": [
+        {
+          "id": "learn-oblivious-cat",
+          "text": "Learn [Oblivious Cat](#revelation-oblivious-cat)",
+          "test": {
+            "flag": [
+              344,
+              39
+            ]
+          }
+        },
+        {
+          "id": "picture",
+          "text": "Get the Painting of a Flying Squirrel from Shichigoro",
+          "test": {
+            "keyItems": [
+              25,
+              43
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "two-bones",
+      "items": [
+        {
+          "id": "previous",
+          "text": "Get the [Flying Squirrel painting](#revelation-spectacular-squirrel)",
+          "test": {
+            "keyItems": [
+              25,
+              43
+            ]
+          }
+        },
+        {
+          "id": "level",
+          "text": "Reach level 15",
+          "test": {
+            "level": 15
+          }
+        },
+        {
+          "id": "picture",
+          "text": "Get the Painting of a Dog from Shichigoro",
+          "test": {
+            "keyItems": [
+              39,
+              57
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "true-dual-sword-dance",
+      "items": [
+        {
+          "id": "quest",
+          "text": "Finish [#18](#quest-18)",
+          "test": {
+            "quest": 18
+          }
+        },
+        {
+          "id": "picture",
+          "text": "Get the Portrait of a Beauty",
+          "test": {
+            "keyItems": [
+              32,
+              50
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "monkey-drop",
+      "items": [
+        {
+          "id": "previous",
+          "text": "Get the [Dog painting](#revelation-two-bones)",
+          "test": {
+            "keyItems": [
+              39,
+              57
+            ]
+          }
+        },
+        {
+          "id": "greatsword",
+          "text": "Get the greatsword",
+          "test": {
+            "flag": [
+              344,
+              69
+            ]
+          }
+        },
+        {
+          "id": "level",
+          "text": "Reach level 17",
+          "test": {
+            "level": 17
+          }
+        },
+        {
+          "id": "picture",
+          "text": "Get the Painting of a Monkey from Shichigoro",
+          "test": {
+            "keyItems": [
+              31,
+              49
+            ]
+          }
+        },
+        {
+          "id": "ticket",
+          "text": "Get [Ticket (Leaping Monkey)](#sideshow-performances)",
+          "test": {
+            "keyItems": [
+              97
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "dancing-cat",
+      "items": [
+        {
+          "id": "previous",
+          "text": "Get the [Monkey painting](#revelation-monkey-drop)",
+          "test": {
+            "keyItems": [
+              31,
+              49
+            ]
+          }
+        },
+        {
+          "id": "level",
+          "text": "Reach level 18",
+          "test": {
+            "level": 18
+          }
+        },
+        {
+          "id": "picture",
+          "text": "Get the Painting of a Sleeping Cat from Shichigoro",
+          "test": {
+            "keyItems": [
+              34,
+              52
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "karakuri-spin",
+      "items": [
+        {
+          "id": "picture",
+          "text": "Get the Schematic of a Clock at Ebisuya Pawn",
+          "test": {
+            "keyItems": [
+              30,
+              48
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "diving-swallow",
+      "items": [
+        {
+          "id": "previous",
+          "text": "Get the [Swimming Fish painting](#revelation-ascending-fish)",
+          "test": {
+            "keyItems": [
+              22,
+              40
+            ]
+          }
+        },
+        {
+          "id": "chapter-6",
+          "text": "Reach Chapter 6",
+          "test": {
+            "chapter": 6
+          }
+        },
+        {
+          "id": "picture",
+          "text": "Get the Painting of a Swallow from Shichigoro",
+          "test": {
+            "keyItems": [
+              24,
+              42
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "ascending-fish",
+      "items": [
+        {
+          "id": "previous",
+          "text": "Get the [Flying Squirrel painting](#revelation-spectacular-squirrel)",
+          "test": {
+            "keyItems": [
+              25,
+              43
+            ]
+          }
+        },
+        {
+          "id": "chapter-6",
+          "text": "Reach Chapter 6",
+          "test": {
+            "chapter": 6
+          }
+        },
+        {
+          "id": "picture",
+          "text": "Get the Painting of Swimming Fish from Shichigoro",
+          "test": {
+            "keyItems": [
+              22,
+              40
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "soundless-serpent",
+      "items": [
+        {
+          "id": "previous",
+          "text": "Get the [Kite painting](#revelation-snatching-kite)",
+          "test": {
+            "keyItems": [
+              27,
+              45
+            ]
+          }
+        },
+        {
+          "id": "chapter-7",
+          "text": "Reach Chapter 7",
+          "test": {
+            "chapter": 7
+          }
+        },
+        {
+          "id": "picture",
+          "text": "Get the Painting of a Snake from Shichigoro",
+          "test": {
+            "keyItems": [
+              23,
+              41
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "orochi-bladestorm",
+      "items": [
+        {
+          "id": "picture",
+          "text": "Get the Crude Painting of Yamata no Orochi from [#53](#quest-53)",
+          "test": {
+            "keyItems": [
+              36,
+              54
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "snatching-kite",
+      "items": [
+        {
+          "id": "previous",
+          "text": "Get the [Swallow painting](#revelation-diving-swallow)",
+          "test": {
+            "keyItems": [
+              24,
+              42
+            ]
+          }
+        },
+        {
+          "id": "chapter-7",
+          "text": "Reach Chapter 7",
+          "test": {
+            "chapter": 7
+          }
+        },
+        {
+          "id": "picture",
+          "text": "Get the Painting of a Kite from Shichigoro",
+          "test": {
+            "keyItems": [
+              27,
+              45
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "dragon-catch",
+      "items": [
+        {
+          "id": "picture",
+          "text": "Get the Painting of a Coiled Dragon at the Riverside Tea House",
+          "test": {
+            "keyItems": [
+              37,
+              55
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "enmei",
+      "items": [
+        {
+          "id": "learn-two-bones",
+          "text": "Learn [Two Bones](#revelation-two-bones)",
+          "test": {
+            "flag": [
+              344,
+              52
+            ]
+          }
+        },
+        {
+          "id": "picture",
+          "text": "Get the Painting of a Meditating Monk from [#75](#quest-75)",
+          "test": {
+            "keyItems": [
+              35,
+              53
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "fly-swatter",
+      "items": [
+        {
+          "id": "picture",
+          "text": "Get the Diagram of a Fly's Anatomy from [#85](#quest-85)",
+          "test": {
+            "keyItems": [
+              29,
+              47
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "devastating-duo",
+      "items": [
+        {
+          "id": "previous",
+          "text": "Get the [Sleeping Cat painting](#revelation-dancing-cat)",
+          "test": {
+            "keyItems": [
+              34,
+              52
+            ]
+          }
+        },
+        {
+          "id": "level",
+          "text": "Reach level 25",
+          "test": {
+            "level": 25
+          }
+        },
+        {
+          "id": "picture",
+          "text": "Get the Painting of a Running Bull from Shichigoro",
+          "test": {
+            "keyItems": [
+              33,
+              51
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "raging-bull",
+      "items": [
+        {
+          "id": "learn-devastating-duo",
+          "text": "Learn [Devastating Duo](#revelation-devastating-duo)",
+          "test": {
+            "flag": [
+              176,
+              47
+            ]
+          }
+        },
+        {
+          "id": "previous",
+          "text": "Get the [Snake painting](#revelation-soundless-serpent)",
+          "test": {
+            "keyItems": [
+              23,
+              41
+            ]
+          }
+        },
+        {
+          "id": "chapter-9",
+          "text": "Reach Chapter 9",
+          "test": {
+            "chapter": 9
+          }
+        },
+        {
+          "id": "picture",
+          "text": "Get the Painting of a Rampaging Bull from Shichigoro",
+          "test": {
+            "keyItems": [
+              28,
+              46
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "illusory-wolf",
+      "items": [
+        {
+          "id": "previous",
+          "text": "Get the [Running Bull painting](#revelation-devastating-duo)",
+          "test": {
+            "keyItems": [
+              33,
+              51
+            ]
+          }
+        },
+        {
+          "id": "level",
+          "text": "Reach level 30",
+          "test": {
+            "level": 30
+          }
+        },
+        {
+          "id": "picture",
+          "text": "Get the Painting of a Wolf from Shichigoro",
+          "test": {
+            "keyItems": [
+              38,
+              56
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

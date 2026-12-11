@@ -243,7 +243,7 @@
     "revelationId": "monkey-drop",
     "step": 0,
     "window": "5-15",
-    "detail": "After the Dog painting and the greatsword tutorial, reach level 17 and get the painting from Shichigoro at Gion Inari Shrine."
+    "detail": "After the Dog painting and getting the greatsword, reach level 17 and get the painting from Shichigoro at Gion Inari Shrine."
   },
   {
     "id": "revelation-picture-dancing-cat",
@@ -270,7 +270,7 @@
     "revelationId": "diving-swallow",
     "step": 0,
     "window": "6-1",
-    "detail": "After learning Oblivious Cat, check Shichigoro’s Chapter 6 letter and collect the painting at Gion Inari Shrine."
+    "detail": "From Chapter 6, after the Swimming Fish painting, collect this painting from Shichigoro at Gion Inari Shrine."
   },
   {
     "id": "revelation-picture-ascending-fish",
@@ -279,7 +279,7 @@
     "revelationId": "ascending-fish",
     "step": 0,
     "window": "6-1",
-    "detail": "After learning Oblivious Cat, check Shichigoro’s Chapter 6 letter and collect the painting at Gion Inari Shrine."
+    "detail": "From Chapter 6, after the Flying Squirrel painting, collect this painting from Shichigoro at Gion Inari Shrine."
   },
   {
     "id": "revelation-picture-soundless-serpent",
@@ -288,7 +288,7 @@
     "revelationId": "soundless-serpent",
     "step": 0,
     "window": "7-4",
-    "detail": "Collect the painting from Shichigoro after his Chapter 7 letter. Collect Painting of a Kite first if he has both to hand out."
+    "detail": "From Chapter 7, after the Kite painting, collect this painting from Shichigoro at Gion Inari Shrine."
   },
   {
     "id": "revelation-picture-orochi-bladestorm",
@@ -297,7 +297,7 @@
     "revelationId": "orochi-bladestorm",
     "step": 0,
     "window": "7-5",
-    "detail": "Complete substory #53, Terakoya Homework - The Letter, to obtain the painting."
+    "detail": "Get the painting during substory #53, Terakoya Homework - The Letter."
   },
   {
     "id": "revelation-picture-snatching-kite",
@@ -306,7 +306,7 @@
     "revelationId": "snatching-kite",
     "step": 0,
     "window": "7-4",
-    "detail": "After learning Oblivious Cat, check Shichigoro’s Chapter 7 letter and collect the painting at Gion Inari Shrine."
+    "detail": "From Chapter 7, after the Swallow painting, collect this painting from Shichigoro at Gion Inari Shrine."
   },
   {
     "id": "revelation-picture-dragon-catch",
@@ -350,7 +350,7 @@
     "revelationId": "raging-bull",
     "step": 0,
     "window": "9-5",
-    "detail": "Learn Devastating Duo, then collect this second bull painting from Shichigoro at Gion Inari Shrine in Chapter 9."
+    "detail": "Learn Devastating Duo and get the Snake painting, then collect this second bull painting from Shichigoro at Gion Inari Shrine in Chapter 9."
   },
   {
     "id": "revelation-picture-illusory-wolf",

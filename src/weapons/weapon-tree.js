@@ -3,7 +3,11 @@
   if (!panel) return;
   const toolRoot = document.querySelector('[data-weapon-tools]');
   const dualHost = toolRoot.querySelector('[data-weapon-dual-host]');
-  const { weapons, families, pairs, force, defaultId } = JSON.parse(panel.querySelector('[data-weapon-tree-data]').textContent);
+  const { weapons: completionWeapons, families: completionFamilies, lentWeapons, lentFamilies, pairs, force, defaultId, stockSnapshot }
+    = JSON.parse(panel.querySelector('[data-weapon-tree-data]').textContent);
+  // The tree and its search also show weapons the game only lends; the other tools keep the completion weapons.
+  const weapons = [...completionWeapons, ...lentWeapons];
+  const families = [...completionFamilies, ...lentFamilies];
   const searchDocuments = new Map(weapons.map(weapon => [weapon.id, createSearchDocument(weapon.name)]));
   const byId = new Map(weapons.map(weapon => [weapon.id, weapon]));
   const byRoot = new Map(families.map(group => [group.id, group]));
@@ -109,11 +113,11 @@
     if (url.href !== location.href) kenzanViews.navigate(url, { preservePosition: guideTopics.current === 'weapon-tools' });
   }
 
-  function isAcquired(id) { return Boolean(checks.get(byId.get(id).key)?.checked); }
+  function isAcquired(id) { const key = byId.get(id).key; return Boolean(key && checks.get(key)?.checked); }
   function forceClassLabel(weapon) { return force.classes.find(entry => entry.id === weapon.forceClass).label.toLowerCase(); }
   function weaponLabel(id, readyKind) {
     const weapon = byId.get(id);
-    return `${weapon.name}. Base Attack ${weapon.stats.attack}, Force ${weapon.stats.force}, Speed ${weapon.stats.speed}${isAcquired(id) ? '. Acquired' : ''}${readyKind ? `. Supplies ready to ${readyKind}` : ''}`;
+    return `${weapon.name}${weapon.lent ? '. Lent weapon' : ''}. Base Attack ${weapon.stats.attack}, Force ${weapon.stats.force}, Speed ${weapon.stats.speed}${isAcquired(id) ? '. Acquired' : ''}${readyKind ? `. Supplies ready to ${readyKind}` : ''}`;
   }
   function pictureStats(weapon) {
     return `<span class="weapon-picture-stats"><span title="Base Attack for this weapon variant"><small>Attack</small><b data-weapon-stat="attack">${weapon.stats.attack}</b></span><span title="Base Force for this weapon variant. It decides guard breaks and clashes, not damage"><small>Force</small><b data-weapon-stat="force">${weapon.stats.force}</b></span></span>`;
@@ -126,13 +130,15 @@
       if (!offers.has(key)) offers.set(key, { ...offer, merchant, tables: [] });
       offers.get(key).tables.push(offer.table);
     }
-    const rows = [...offers.values()].map(({ merchant, price, conditional, unlock, tables }) => {
-      const chapterGate = { '000c0000': '5', '000d0000': '6', '000e0000': '7' }[unlock];
-      const explained = chapterGate && new RegExp(`from chapter ${chapterGate}\\b`, 'i').test(merchant.access);
+    const rows = [...offers.values()].map(({ merchant, price, tables }) => {
       const access = merchant.access ? merchant.access[0].toUpperCase() + merchant.access.slice(1) : '';
-      return `<li class="weapon-shop-offer" data-weapon-shop-merchant="${escape(merchant.id)}" data-weapon-stock-tables="${escape(tables.join(' '))}"><div><a href="${escape(kenzanMapHref({ mapPlace: merchant.mapPlace }))}" data-map-place="${escape(merchant.mapPlace)}">${escape(merchant.name)}${merchant.area ? ` <span>· ${escape(merchant.area)}</span>` : ''}</a><strong>${numberFormat.format(price)} mon</strong></div>${access ? `<p>${escape(access)}.</p>` : ''}${conditional && !explained ? '<p class="weapon-stock-note">Stock unlock: the exact condition has not yet been verified.</p>' : ''}</li>`;
+      // A conditional offer shows its stock unlock as a save-checked checklist (weapon-tree.cjs).
+      const stock = merchant.requirements ? `<div class="requirements-cell" data-checklist-live>${merchant.requirements}</div>` : '';
+      return `<li class="weapon-shop-offer" data-weapon-shop-merchant="${escape(merchant.id)}" data-weapon-stock-tables="${escape(tables.join(' '))}"><div><a href="${escape(kenzanMapHref({ mapPlace: merchant.mapPlace }))}" data-map-place="${escape(merchant.mapPlace)}">${escape(merchant.name)}${merchant.area ? ` <span>· ${escape(merchant.area)}</span>` : ''}</a><strong>${numberFormat.format(price)} mon</strong></div>${access ? `<p>${escape(access)}.</p>` : ''}${stock}</li>`;
     }).join('');
-    return `${rows ? `<ul class="weapon-shop-offers" aria-label="Verified shop offers">${rows}</ul>` : ''}${weapon.source ? `<div class="weapon-other-sources">${rows ? '<h5>Other sources and notes</h5>' : ''}${weapon.source}</div>` : ''}`;
+    const checked = [...offers.values()].some(({ merchant }) => merchant.requirements);
+    // Owning the weapon lapses its stock checks (checklist.css hides them on data-requirement-finished).
+    return `${rows ? `<ul class="weapon-shop-offers" aria-label="Verified shop offers"${isAcquired(weapon.id) ? ' data-requirement-finished' : ''}>${rows}</ul>${checked ? stockSnapshot : ''}` : ''}${weapon.source ? `<div class="weapon-other-sources">${rows ? '<h5>Other sources and notes</h5>' : ''}${weapon.source}</div>` : ''}`;
   }
 
   function pairHTML() {
@@ -509,11 +515,11 @@
     })).join('');
     stage.innerHTML = `<svg class="weapon-tree-connectors" viewBox="0 0 ${canvas.width} ${canvas.height}" aria-hidden="true" focusable="false">${edges}</svg>` + family.ids.map(id => {
       const weapon = byId.get(id), position = positions.get(id);
-      return `<button type="button" class="weapon-node" data-weapon-node="${id}" ${weaponVisualAttributes(weapon)} style="left:${position.x}rem;top:${position.y}rem" aria-pressed="false" aria-controls="weapon-tree-details">${weaponEffectMarkup(weapon.visual)}<span class="weapon-node-art">${renderWeaponImage(weapon)}${pictureStats(weapon)}${weapon.recipe ? `<span class="weapon-node-ready" aria-hidden="true">${weapon.recipe.kind === 'temper' ? 'Temper' : 'Forge'} supplies ready</span>` : ''}</span><span class="weapon-node-name">${escape(weapon.name)}</span><span class="weapon-node-speed" data-weapon-stat="speed">Speed · ${escape(weapon.stats.speed)}</span><span class="weapon-node-acquired" aria-hidden="true">${checkIcon}</span></button>`;
+      return `<button type="button" class="weapon-node" data-weapon-node="${id}" ${weaponVisualAttributes(weapon, `left:${position.x}rem;top:${position.y}rem`)} aria-pressed="false" aria-controls="weapon-tree-details">${weaponEffectMarkup(weapon.visual)}<span class="weapon-node-art">${renderWeaponImage(weapon)}${pictureStats(weapon)}${weapon.recipe ? `<span class="weapon-node-ready" aria-hidden="true">${weapon.recipe.kind === 'temper' ? 'Temper' : 'Forge'} supplies ready</span>` : ''}</span><span class="weapon-node-name">${escape(weapon.name)}</span><span class="weapon-node-speed" data-weapon-stat="speed">Speed · ${escape(weapon.stats.speed)}</span><span class="weapon-node-acquired" aria-hidden="true">${checkIcon}</span></button>`;
     }).join('');
     familySelect.value = root;
     panel.querySelector('[data-weapon-family-summary]').textContent = family.ids.length > 1
-      ? `${family.name} · ${family.ids.length} weapons` : `${family.name} · no blacksmith upgrades`;
+      ? `${family.name} · ${family.ids.length} weapons` : family.lent ? `${family.name} · lent, can’t be kept` : `${family.name} · no blacksmith upgrades`;
     updateTransform();
   }
 
@@ -538,11 +544,11 @@
       if (active) edge.parentElement.append(edge);
     }
     const recipe = weapon.recipe;
-    detail.innerHTML = `<div class="weapon-detail-heading"><div class="weapon-detail-art">${renderWeaponArtwork(weapon, { lazy: false })}${pictureStats(weapon)}<span class="weapon-picture-speed" data-weapon-stat="speed">Speed · ${escape(weapon.stats.speed)}</span></div><div class="weapon-detail-copy"><div class="weapon-detail-title"><h4 id="weapon-selected-title">${escape(weapon.name)}</h4><span class="weapon-share-slot weapon-inline-share"><button type="button" class="weapon-share-button" data-weapon-share aria-label="Copy link to ${escape(weapon.name)}" title="Copy weapon link">${shareIcon}</button><span class="atlas-share-status" data-weapon-share-status role="status"></span></span></div><p>${escape(weapon.category)}</p><p class="weapon-base-stats-note">Base stats, not final damage. Force only decides guard breaks and clashes against the same weapon class; on its own this weapon is ${escape(forceClassLabel(weapon))} class. Paired setups and special effects are separate.</p></div><button type="button" class="weapon-acquired-toggle" data-weapon-acquired aria-pressed="${isAcquired(selected)}" aria-describedby="weapon-acquired-help">${checkIcon}<span>${isAcquired(selected) ? 'Acquired' : 'Mark acquired'}</span></button></div>
-      <p class="sr-only" id="weapon-acquired-help">Guide acquisition checklist, not current ownership. This can be marked manually or by save sync.</p>
+    detail.innerHTML = `<div class="weapon-detail-heading"><div class="weapon-detail-art">${renderWeaponArtwork(weapon, { lazy: false })}${pictureStats(weapon)}<span class="weapon-picture-speed" data-weapon-stat="speed">Speed · ${escape(weapon.stats.speed)}</span></div><div class="weapon-detail-copy"><div class="weapon-detail-title"><h4 id="weapon-selected-title">${escape(weapon.name)}</h4><span class="weapon-share-slot weapon-inline-share"><button type="button" class="weapon-share-button" data-weapon-share aria-label="Copy link to ${escape(weapon.name)}" title="Copy weapon link">${shareIcon}</button><span class="atlas-share-status" data-weapon-share-status role="status"></span></span></div><p>${escape(weapon.category)}</p><p class="weapon-base-stats-note">Base stats, not final damage. Force only decides guard breaks and clashes against the same weapon class; on its own this weapon is ${escape(forceClassLabel(weapon))} class. Paired setups and special effects are separate.</p></div>${weapon.key ? `<button type="button" class="weapon-acquired-toggle" data-weapon-acquired aria-pressed="${isAcquired(selected)}" aria-describedby="weapon-acquired-help">${checkIcon}<span>${isAcquired(selected) ? 'Acquired' : 'Mark acquired'}</span></button>` : ''}</div>
+      ${weapon.key ? '<p class="sr-only" id="weapon-acquired-help">Guide acquisition checklist, not current ownership. This can be marked manually or by save sync.</p>' : ''}
       ${weapon.description ? `<p class="weapon-native-description">${escape(weapon.description)}</p>` : ''}
-      <div class="weapon-detail-tools"><button type="button" class="weapon-tool-action" data-weapon-compare-selected>Compare this weapon</button>${pairRole ? `<button type="button" class="weapon-tool-action" data-weapon-pair-use="${pairRole}">Use in dual-sword stance</button>` : ''}</div>
-      <div class="weapon-saved-data" data-weapon-save role="region" aria-label="Your save" tabindex="-1"></div>
+      ${weapon.lent ? '' : `<div class="weapon-detail-tools"><button type="button" class="weapon-tool-action" data-weapon-compare-selected>Compare this weapon</button>${pairRole ? `<button type="button" class="weapon-tool-action" data-weapon-pair-use="${pairRole}">Use in dual-sword stance</button>` : ''}</div>
+      <div class="weapon-saved-data" data-weapon-save role="region" aria-label="Your save" tabindex="-1"></div>`}
       ${recipe ? `<section class="weapon-reference-section" aria-labelledby="weapon-recipe-heading">
         <div class="weapon-section-heading"><h5 id="weapon-recipe-heading">Recipe</h5><span class="weapon-craft-status" data-weapon-craft-status></span></div>
         <p class="weapon-recipe-ready" data-recipe-ready role="status"></p>
@@ -552,9 +558,9 @@
           ${recipe.materials.length ? `<div><h5>Materials</h5><ul>${recipe.materials.map(item => `<li>${requirementHTML('material-' + item.itemId, `<a href="#forging-item-${item.itemId}">${escape(item.name)}</a> <strong>× ${item.count}</strong>`)}</li>`).join('')}</ul></div>` : ''}
           ${recipe.books.length ? `<div><h5>Book required</h5><ul>${recipe.books.map(item => `<li>${requirementHTML('book-' + item.itemId, `<a href="#forging-key-item-${item.keyItemIndex}">${escape(item.name)}</a>`)}</li>`).join('')}</ul></div>` : ''}
         </div></section>`
-        : `<p class="weapon-base-note">${weapon.children.length ? 'Base weapon for this upgrade family.' : 'This weapon has no blacksmith upgrade path.'}</p>`}
-      <div class="weapon-detail-footer"><details class="weapon-acquisition"><summary>Where to get it</summary><div>${buyingHTML(weapon)}</div></details><a class="weapon-checklist-link" href="#${escape(weapon.key)}">View checklist entry</a></div>
-      <section class="weapon-selling" aria-label="Selling"><h5>Selling</h5><p data-weapon-sell-value>${weapon.selling.prohibited ? '<strong>Cannot sell</strong>' : `Sell value <strong>${numberFormat.format(weapon.selling.price)} mon</strong>`}</p></section>
+        : `<p class="weapon-base-note">${weapon.lent ? 'The game lends this weapon for one activity and takes it back afterwards, so it has no checklist entry or blacksmith upgrades.' : weapon.children.length ? 'Base weapon for this upgrade family.' : 'This weapon has no blacksmith upgrade path.'}</p>`}
+      <div class="weapon-detail-footer"><details class="weapon-acquisition"><summary>${weapon.lent ? 'Where it’s lent' : 'Where to get it'}</summary><div>${buyingHTML(weapon)}</div></details>${weapon.key ? `<a class="weapon-checklist-link" href="#${escape(weapon.key)}">View checklist entry</a>` : ''}</div>
+      ${weapon.selling ? `<section class="weapon-selling" aria-label="Selling"><h5>Selling</h5><p data-weapon-sell-value>${weapon.selling.prohibited ? '<strong>Cannot sell</strong>' : `Sell value <strong>${numberFormat.format(weapon.selling.price)} mon</strong>`}</p></section>` : ''}
       ${weapon.children.length ? `<div class="weapon-next"><h5>Upgrades to</h5><div>${weapon.children.map(id => `<button type="button" data-weapon-select="${id}">${escape(byId.get(id).name)}</button>`).join('')}</div></div>` : ''}`;
     updateSaveDetails();
     for (const button of panel.querySelectorAll('[data-weapon-share]')) button.setAttribute('aria-label', `Copy link to ${weapon.name}`);
@@ -582,9 +588,12 @@
       button.dataset.acquired = String(isAcquired(id));
       button.setAttribute('aria-label', weaponLabel(id, button.dataset.readyKind));
     }
+    detail.querySelector('.weapon-shop-offers')?.toggleAttribute('data-requirement-finished', isAcquired(selected));
     const toggle = detail.querySelector('[data-weapon-acquired]');
-    toggle.setAttribute('aria-pressed', String(isAcquired(selected)));
-    toggle.querySelector('span').textContent = isAcquired(selected) ? 'Acquired' : 'Mark acquired';
+    if (toggle) {
+      toggle.setAttribute('aria-pressed', String(isAcquired(selected)));
+      toggle.querySelector('span').textContent = isAcquired(selected) ? 'Acquired' : 'Mark acquired';
+    }
     updateGuideHistoryNote();
   }
 
@@ -971,7 +980,7 @@
   updatePair();
   const toolState = viewState.weaponTools ??= {};
   if (byId.has(linkedWeapon) && location.hash === '#weapon-upgrade-trees') toolState.tab = 'tree';
-  tools = mountKenzanWeaponTools(toolRoot, { weapons, families, pairs, force, state: toolState, signal: viewSignal, visuals,
+  tools = mountKenzanWeaponTools(toolRoot, { weapons: completionWeapons, families: completionFamilies, pairs, force, state: toolState, signal: viewSignal, visuals,
     onTabChange: id => {
       revealRequest++;
       stopWheel();

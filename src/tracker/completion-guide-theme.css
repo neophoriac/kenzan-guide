@@ -154,6 +154,11 @@
   font-size: .9375rem;
 }
 
+[data-completion-theme="original"] .completion-bars { border-radius: 1rem; }
+#completion-compact[data-completion-theme="original"] .completion-bars { border-radius: .75rem; }
+[data-completion-theme="original"] .completion-game-label { color: var(--gp-secondary); }
+[data-completion-theme="original"] .completion-hidden-tag { color: var(--gp-secondary); border-color: #6a5c56; }
+
 [data-completion-theme="original"] #completion-bar {
   block-size: .375rem;
   margin: 0;

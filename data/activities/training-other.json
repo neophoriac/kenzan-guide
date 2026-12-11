@@ -34,7 +34,7 @@
         "id": "whirlwind-slash",
         "name": "Zanki Style - Whirlwind Slash",
         "window": "7-4",
-        "requires": "Complete the introductory lesson and pay 1 ryō and 500 mon. The payment dialogue incorrectly displays 5,000 mon for the remainder.",
+        "requires": "Complete the introductory lesson and pay 1 ryō and 500 mon.",
         "steps": "Hold R1, push the left stick away from Shibusawa and press Triangle to perform the sweep. Complete the practice prompt.",
         "reward": "Zanki Style - Whirlwind Slash. A sweeping single-sword attack that targets the legs."
       },
@@ -42,7 +42,7 @@
         "id": "riposte",
         "name": "Zanki Style - Riposte",
         "window": "7-4",
-        "requires": "Complete the introductory lesson and pay 2 ryō and 5,000 mon. The lesson menu incorrectly displays 500 mon for the remainder.",
+        "requires": "Complete the introductory lesson and pay 2 ryō and 5,000 mon.",
         "steps": "Press L1 just as Shibusawa’s attack is about to land. After the parry, quickly press Triangle. Complete the practice prompt.",
         "reward": "Zanki Style - Riposte. Follow a timed parry with a single-sword counterattack."
       },
@@ -188,7 +188,7 @@
       {"id": "first-chamber", "name": "First Chamber", "window": "6-6", "requires": "Return to Kōetsu with the dango and enter the basement.", "steps": "Score at least 6,000 points.", "reward": "Juzumaru."},
       {"id": "earth-chamber", "name": "Earth Chamber", "window": "8-1", "requires": "Pass First Chamber.", "steps": "Score at least 14,000 points.", "reward": "Mikazuki Munechika."},
       {"id": "water-chamber", "name": "Water Chamber", "window": "9-1", "requires": "Pass Earth Chamber.", "steps": "Score at least 17,000 points.", "reward": "Onimaru Kunitsuna."},
-      {"id": "fire-chamber", "name": "Fire Chamber", "window": "9-1", "requires": "Pass Water Chamber.", "steps": "Score at least 16,000 points. Hitting the girl target costs 900 points on this course.", "reward": "Dojigiri Yasutsuna."},
+      {"id": "fire-chamber", "name": "Fire Chamber", "window": "10-9", "requires": "Pass Water Chamber.", "steps": "Score at least 16,000 points. Hitting the girl target costs 900 points on this course.", "reward": "Dojigiri Yasutsuna."},
       {"id": "wind-chamber", "name": "Wind Chamber", "window": "10-9", "requires": "Pass Water Chamber.", "steps": "Score at least 26,000 points.", "reward": "Odenta."},
       {"id": "heavenly-chamber", "name": "Heavenly Chamber", "window": "11-1", "requires": "Pass Fire Chamber and Wind Chamber.", "steps": "Score at least 26,000 points.", "reward": "Muramasa."},
       {"id": "ultimate-chamber", "name": "Ultimate Chamber", "window": "11-1", "requires": "Pass Heavenly Chamber.", "steps": "Score at least 54,000 points.", "reward": "Masamune."}

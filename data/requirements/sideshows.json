@@ -1,0 +1,186 @@
+{
+  "version": 1,
+  "source": {
+    "save": "Gameplay save scenario scalars at 0x4290 + 2 * index (int16): GION_SUSHIYA 319, GION_RYOTEI 320, GION_KORYORI 321, GION_SAKAYA 322, RAKUGAI_UDON 323, RAKUGAI_SAKAYA 324, CHAMISE 325. Tickets are key items 91-97 (bit field at 0x70d8).",
+    "text": "Each entry keeps the Orders needed cell it replaces (\"cell\"); the build checks that it still matches."
+  },
+  "entries": [
+    {
+      "key": "leaping-monkey",
+      "cell": "4",
+      "items": [
+        {
+          "id": "meals",
+          "text": "Dine in 4 times",
+          "test": {
+            "scalar": 323,
+            "atLeast": 4,
+            "kind": "orders"
+          }
+        },
+        {
+          "id": "ticket",
+          "text": "Get Ticket (Leaping Monkey)",
+          "test": {
+            "keyItems": [
+              97
+            ]
+          }
+        },
+        {
+          "note": "From 8-2, once [#62 Spices for the Udon Restaurant](#quest-62) is finished, the shop serves only the tastings for [#69 Soul of the Udon Restaurant](#quest-69) until you finish it, and they don’t count."
+        }
+      ]
+    },
+    {
+      "key": "snake-eating",
+      "cell": "4",
+      "items": [
+        {
+          "id": "meals",
+          "text": "Dine in 4 times",
+          "test": {
+            "scalar": 324,
+            "atLeast": 4,
+            "kind": "orders"
+          }
+        },
+        {
+          "id": "ticket",
+          "text": "Get Ticket (Snake-Eating Woman)",
+          "test": {
+            "keyItems": [
+              93
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "nude-dance",
+      "cell": "4",
+      "items": [
+        {
+          "id": "meals",
+          "text": "Dine in 4 times",
+          "test": {
+            "scalar": 319,
+            "atLeast": 4,
+            "kind": "orders"
+          }
+        },
+        {
+          "id": "ticket",
+          "text": "Get Ticket (Nude Dance)",
+          "test": {
+            "keyItems": [
+              91
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "erotic-dance",
+      "cell": "3",
+      "items": [
+        {
+          "id": "meals",
+          "text": "Dine in 3 times",
+          "test": {
+            "scalar": 320,
+            "atLeast": 3,
+            "kind": "orders"
+          }
+        },
+        {
+          "id": "ticket",
+          "text": "Get Ticket (Erotic Dance)",
+          "test": {
+            "keyItems": [
+              92
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "naked-couple",
+      "cell": "3",
+      "items": [
+        {
+          "id": "meals",
+          "text": "Dine in 3 times",
+          "test": {
+            "scalar": 321,
+            "atLeast": 3,
+            "kind": "orders"
+          }
+        },
+        {
+          "id": "ticket",
+          "text": "Get Ticket (Naked Couple)",
+          "test": {
+            "keyItems": [
+              95
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "flaming-man",
+      "cell": "4",
+      "items": [
+        {
+          "id": "meals",
+          "text": "Dine in 4 times",
+          "test": {
+            "scalar": 322,
+            "atLeast": 4,
+            "kind": "orders"
+          }
+        },
+        {
+          "id": "ticket",
+          "text": "Get Ticket (Flaming Man)",
+          "test": {
+            "keyItems": [
+              94
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "sword-dance",
+      "cell": "5 at either venue",
+      "items": [
+        {
+          "id": "meals",
+          "text": "Dine in 5 times at either tea house",
+          "test": {
+            "scalar": 325,
+            "atLeast": 5,
+            "kind": "orders"
+          }
+        },
+        {
+          "id": "ticket",
+          "text": "Get Ticket (Sword Dance)",
+          "test": {
+            "keyItems": [
+              96
+            ]
+          }
+        },
+        {
+          "note": "Meals at both tea houses count toward the same ticket."
+        },
+        {
+          "note": "In Chapter 10, the tea-house stop on the [old man’s tour of Kyo](#old-mans-tour-of-kyo) gives the ticket if you don’t have it yet."
+        }
+      ]
+    }
+  ]
+}

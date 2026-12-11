@@ -12,6 +12,9 @@
   const trainingRankNames = Object.freeze([null, 'Novice Ninja', 'Average Ninja', 'Elite Ninja', 'Master Ninja']);
   const melonCourses = ['foundational', 'applied', 'advanced', 'boar-scroll', 'snake-scroll', 'asura-scroll'];
   const melonRankNames = [null, 'Cowardly', 'Plum', 'Bamboo', 'Pine', 'Tough Guy', 'Alpha Male'];
+  const yabusameCourses = Object.freeze(['beginner', 'intermediate', 'advanced', 'expert']);
+  // The English Completion menu's pointer table at 0x102382c8; ranks 5 and 6 share a name.
+  const yabusameRankNames = Object.freeze([null, 'Amateur', 'Apprentice', 'Bugeisha', 'Master', 'Bow Saint', 'Bow Saint']);
 
   function readTrainingRecords(data) {
     // The caller admits the full USERDATA header. This helper also works with
@@ -83,14 +86,25 @@
           : melonRankNames[rank] ? 'recorded' : 'unavailable';
         return [course, { score: status === 'recorded' ? score : null, rankName: melonRankNames[rank] ?? null, status }];
       }));
-      return { scarecrow, jiraiya, melon };
+      // The Completion menu (main 0x2f6878–0x2f68e4) reads four 3-bit course
+      // ranks from u16 0x8baa and names them through yabusameRankNames.
+      // The four big-endian u16 best scores follow at 0x8bac.
+      const yabusameRanks = data.getUint16(0x8baa, false);
+      const yabusame = Object.fromEntries(yabusameCourses.map((course, index) => {
+        const rank = (yabusameRanks >>> (3 * index)) & 7;
+        const score = data.getUint16(0x8bac + 2 * index, false);
+        const status = rank === 0 && score === 0 ? 'none'
+          : yabusameRankNames[rank] ? 'recorded' : 'unavailable';
+        return [course, { score: status === 'recorded' ? score : null, rankName: yabusameRankNames[rank] ?? null, status }];
+      }));
+      return { scarecrow, jiraiya, melon, yabusame };
     } catch {
       return undefined;
     }
   }
 
   if (typeof module === 'object' && module.exports) {
-    module.exports = { readTrainingRecords, trainingRankNames, scarecrowCourses, jiraiyaCourses };
+    module.exports = { readTrainingRecords, trainingRankNames, scarecrowCourses, jiraiyaCourses, yabusameCourses, yabusameRankNames };
   } else {
     window.readKenzanTrainingRecords = readTrainingRecords;
   }

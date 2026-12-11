@@ -1,5 +1,11 @@
 // Pure shared search policy. Hosts own records, filters, selection and rendering.
 // Prepare stable documents once; score only eligible candidates on each query.
+// Browse's fold: accents and apostrophes gone, lower case. Browse records, Objects and
+// user-pin search records fold their text and queries with it before ranking.
+export function atlasBrowseFold(value) {
+  return String(value ?? '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’']/g, '');
+}
+
 export function foldSearchText(value) {
   return String(value ?? '').normalize('NFKD').replace(/\p{M}/gu, '')
     .replace(/[‘’]/g, "'").toLowerCase().replace(/\s+/g, ' ').trim();

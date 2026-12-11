@@ -1,0 +1,3 @@
+/* Coliseum tournament rows: First window line, unlock checklist, then the bracket's rules.
+   The checklist itself is src/requirements/checklist.css. */
+.coliseum-tournament-rules { margin: .6rem 0 0; }

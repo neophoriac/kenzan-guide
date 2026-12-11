@@ -168,8 +168,12 @@ function filterCollectibles() {
   if (active) active.closest('details')?.querySelector('summary').focus({ preventScroll: true });
 }
 
+// data-requirement-finished hides checks that lapse once an entry is finished (checklist.css).
 function filterRevelations() {
-  for (const { entry, check } of revelationEntries) entry.hidden = hideCompletedEntry(entry, check.checked);
+  for (const { entry, check } of revelationEntries) {
+    entry.hidden = hideCompletedEntry(entry, check.checked);
+    entry.toggleAttribute('data-requirement-finished', check.checked);
+  }
 }
 
 function filterTraining() {
@@ -187,6 +191,7 @@ function filterTraining() {
       const masteryVisible = mastery && !checklistClosest(mastery, '[data-completion-excluded]');
       const done = (!clearVisible || checkbox.checked) && (!masteryVisible || mastery.checked);
       const filtered = hideCompletedEntry(row, done);
+      row.toggleAttribute('data-requirement-finished', checkbox.checked);
       const reason = trainingStoryHiddenReason(storyData, rule, checkpoint);
       const excluded = checklistClosest(row, '[data-completion-excluded]');
       if (!excluded) tally.add(topic, reason, filtered);
@@ -271,6 +276,7 @@ function filterQuests({ linkedEntry } = {}) {
     if (!substoriesExcluded) tally.add(topic, reason, filtered);
     quest.hidden = !matches && !linked && !revealed;
     quest.toggleAttribute('data-story-revealed', revealed);
+    quest.toggleAttribute('data-requirement-finished', checkbox.checked);
     index.row.hidden = quest.hidden;
     index.row.toggleAttribute('data-story-revealed', revealed);
     index.row.toggleAttribute('data-chapter-index-complete', checkbox.checked);
@@ -505,6 +511,16 @@ document.addEventListener('click', event => {
   if (!event.defaultPrevented && event.target.closest('a[href]')) flushGuideFilterURL();
 }, { capture: true, signal: viewSignal });
 document.addEventListener('kenzan:storage-state', () => showProgress(), { signal: viewSignal });
+// The Missable page reads the checkboxes these registries already own.
+const trainingRowChecks = new Map(trainingGroups.flatMap(({ rows }) => rows.map(({ row, checkbox }) => [row.dataset.trainingEntry, checkbox])));
+guideView.updateMissables = mountMissableChecklist(document.querySelector('[data-guide-topic="missable-quests-and-rewards"]'), token => {
+  const [kind, key] = token.split(/:(.*)/s);
+  if (kind === 'quest') return entries.find(({ id }) => id === Number(key))?.checkbox;
+  if (kind === 'training') return trainingRowChecks.get(key);
+  if (kind === 'revelation') return revelationEntries.find(({ entry }) => entry.id === `revelation-${key}`)?.check;
+  if (kind === 'collectible') return guideCollectibleChecks.find(check => check.dataset.collectibleCollected === key);
+  if (kind === 'side') return document.querySelector(`[data-side-done="${CSS.escape(key)}"]`);
+}, hideCompleted, viewSignal);
 loadGuideCollectibles();
 if (viewState.openPanels) {
   guideDetailsPanels().forEach((panel, index) => { panel.open = viewState.openPanels[index] ?? panel.open; });

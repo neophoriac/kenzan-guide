@@ -993,7 +993,7 @@ const patches = [
       {
         "label": "Glass Kiseru needs",
         "value": "#13 Q1 correct; #45 Q2 correct; #51 Q1 correct",
-        "note": "All three earlier answers must be correct; finishing the requests alone does not establish this condition."
+        "note": "All three earlier answers must be correct; finishing the requests isn’t enough on its own."
       }
     ]
   },
@@ -1920,14 +1920,34 @@ const patches = [
     "expected": [
       [
         "steps.2.text",
-        "Find Seizo outside the small hall near the south end of Mountain Path where you stayed with the monk."
+        "In daylight, find Seizo outside the small hall near the south end of Mountain Path where you stayed with the monk."
       ]
     ],
     "facts": [
       {
         "label": "Final Seizo meeting",
-        "value": "Any time once available",
-        "note": "The Mountain Path actor has no time-of-day restriction. Hear the Gion conversation first; later story travel restrictions can still limit access."
+        "value": "Daylight only",
+        "note": "Seizo’s Mountain Path event appears only by day. Hear the Gion conversation first; that step works at any time."
+      }
+    ]
+  },
+  {
+    "scope": "quest",
+    "match": {
+      "id": 99
+    },
+    "target": "steps.0",
+    "expected": [
+      [
+        "steps.0.text",
+        "In daylight, approach the thieves at the south end of Forest Path and beat them. Watch Seizo’s conversation."
+      ]
+    ],
+    "facts": [
+      {
+        "label": "Forest Path thieves",
+        "value": "Daylight only",
+        "note": "Their event appears only by day. 11-1 is an evening, so the first chance is 11-2, before you leave for Yagyu Village."
       }
     ]
   },
@@ -2652,7 +2672,7 @@ const patches = [
     "expected": [
       [
         "steps.0.text",
-        "After the Dog painting and the greatsword tutorial, reach level 17 and get the painting from Shichigoro."
+        "After the Dog painting and getting the greatsword, reach level 17 and get the painting from Shichigoro."
       ],
       [
         "steps.1.text",
@@ -2693,7 +2713,7 @@ const patches = [
     "expected": [
       [
         "steps.0.text",
-        "After the Dog painting and the greatsword tutorial, reach level 17 and get the painting from Shichigoro."
+        "After the Dog painting and getting the greatsword, reach level 17 and get the painting from Shichigoro."
       ],
       [
         "steps.1.text",
@@ -2730,7 +2750,7 @@ const patches = [
     "expected": [
       [
         "steps.0.text",
-        "After the Dog painting and the greatsword tutorial, reach level 17 and get the painting from Shichigoro."
+        "After the Dog painting and getting the greatsword, reach level 17 and get the painting from Shichigoro."
       ],
       [
         "steps.1.text",
@@ -2767,7 +2787,7 @@ const patches = [
     "expected": [
       [
         "steps.0.text",
-        "After the Dog painting and the greatsword tutorial, reach level 17 and get the painting from Shichigoro."
+        "After the Dog painting and getting the greatsword, reach level 17 and get the painting from Shichigoro."
       ],
       [
         "steps.1.text",
@@ -2790,7 +2810,7 @@ const patches = [
       {
         "label": "Level needed",
         "value": "At least 17",
-        "note": "After the Dog painting and the greatsword tutorial, reach level 17 and get the painting from Shichigoro."
+        "note": "After the Dog painting and getting the greatsword, reach level 17 and get the painting from Shichigoro."
       }
     ]
   },
@@ -2803,7 +2823,7 @@ const patches = [
     "expected": [
       [
         "steps.0.text",
-        "After the Dog painting and the greatsword tutorial, reach level 17 and get the painting from Shichigoro."
+        "After the Dog painting and getting the greatsword, reach level 17 and get the painting from Shichigoro."
       ],
       [
         "steps.1.text",
@@ -2826,7 +2846,7 @@ const patches = [
       {
         "label": "Level needed",
         "value": "At least 17",
-        "note": "After the Dog painting and the greatsword tutorial, reach level 17 and get the painting from Shichigoro."
+        "note": "After the Dog painting and getting the greatsword, reach level 17 and get the painting from Shichigoro."
       }
     ]
   },
@@ -2992,7 +3012,7 @@ const patches = [
     "expected": [
       [
         "steps.0.text",
-        "After learning Oblivious Cat, check Shichigoro’s Chapter 6 letter and collect the painting at Gion Inari Shrine."
+        "From Chapter 6, after the Swimming Fish painting, collect this painting from Shichigoro at Gion Inari Shrine."
       ],
       [
         "steps.1.text",
@@ -3025,7 +3045,7 @@ const patches = [
     "expected": [
       [
         "steps.0.text",
-        "After learning Oblivious Cat, check Shichigoro’s Chapter 6 letter and collect the painting at Gion Inari Shrine."
+        "From Chapter 6, after the Flying Squirrel painting, collect this painting from Shichigoro at Gion Inari Shrine."
       ],
       [
         "steps.1.text",
@@ -3058,7 +3078,7 @@ const patches = [
     "expected": [
       [
         "steps.0.text",
-        "Collect the painting from Shichigoro after his Chapter 7 letter. Collect Painting of a Kite first if he has both to hand out."
+        "From Chapter 7, after the Kite painting, collect this painting from Shichigoro at Gion Inari Shrine."
       ],
       [
         "steps.1.text",
@@ -3091,7 +3111,7 @@ const patches = [
     "expected": [
       [
         "steps.0.text",
-        "Complete substory #53, Terakoya Homework - The Letter, to obtain the painting."
+        "Get the painting during substory #53, Terakoya Homework - The Letter."
       ],
       [
         "steps.1.text",
@@ -3124,7 +3144,7 @@ const patches = [
     "expected": [
       [
         "steps.0.text",
-        "After learning Oblivious Cat, check Shichigoro’s Chapter 7 letter and collect the painting at Gion Inari Shrine."
+        "From Chapter 7, after the Swallow painting, collect this painting from Shichigoro at Gion Inari Shrine."
       ],
       [
         "steps.1.text",
@@ -3354,7 +3374,7 @@ const patches = [
     "expected": [
       [
         "steps.0.text",
-        "Learn Devastating Duo, then collect this second bull painting from Shichigoro at Gion Inari Shrine in Chapter 9."
+        "Learn Devastating Duo and get the Snake painting, then collect this second bull painting from Shichigoro at Gion Inari Shrine in Chapter 9."
       ],
       [
         "steps.1.text",
@@ -8446,7 +8466,7 @@ const patches = [
     "expected": [
       [
         "entries.3.detail",
-        "After the Dog painting and the greatsword tutorial, reach level 17 and get the painting from Shichigoro at Gion Inari Shrine."
+        "After the Dog painting and getting the greatsword, reach level 17 and get the painting from Shichigoro at Gion Inari Shrine."
       ],
       [
         "entries.3.name",
@@ -8457,7 +8477,7 @@ const patches = [
       {
         "label": "Level",
         "value": "At least 17",
-        "note": "After the Dog painting and the greatsword tutorial, reach level 17 and get the painting from Shichigoro at Gion Inari Shrine."
+        "note": "After the Dog painting and getting the greatsword, reach level 17 and get the painting from Shichigoro at Gion Inari Shrine."
       }
     ]
   },

@@ -12,7 +12,7 @@
 
   function trainingRecordText(record, kind) {
     if (!record) return { value: 'Sync a gameplay save', note: '' };
-    if (kind === 'melon') {
+    if (kind === 'melon' || kind === 'yabusame') {
       if (record.status === 'recorded') return { value: `${record.score.toLocaleString()} points`, note: `Best rank: ${record.rankName}` };
       return { value: record.status === 'unavailable' ? 'Score unavailable' : 'No saved score', note: '' };
     }

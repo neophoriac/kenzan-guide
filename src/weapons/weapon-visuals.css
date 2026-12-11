@@ -12,14 +12,26 @@
 .weapon-owned-list .weapon-artwork img, .weapon-pair-preview .weapon-artwork img { background: transparent; }
 .weapon-fx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 /* Native sprite/crop proportions are fixed. Translate centers without competing
-   with the transform animations. Feather continuous texture tiles at their
-   outer edges rather than displaying the hard boundary of a single quad. */
-.weapon-fx-layer { position: absolute; inset-inline-start: 50%; inset-block-start: 50%; inline-size: 110%; aspect-ratio: var(--weapon-fx-aspect, 1); translate: -50% -50%; opacity: .36; background-repeat: no-repeat; background-position: left top; background-size: calc(100% * var(--weapon-fx-columns)) calc(100% * var(--weapon-fx-rows)); background-color: var(--weapon-fx-color, transparent); background-blend-mode: multiply; mix-blend-mode: screen; mask-image: radial-gradient(ellipse closest-side, #000 48%, transparent 100%); animation-play-state: paused; }
+   with the transform animations. Each layer is one baked preview sprite: the
+   extractor has already cut its atlas cell and applied the emitter colour and
+   any second texture, so the layer has no colour fill and no image mask.
+   Ambient layers are feathered at their outer edges by a generated gradient
+   rather than displaying the hard boundary of a single quad. */
+.weapon-fx-layer { position: absolute; inset-inline-start: 50%; inset-block-start: 50%; inline-size: 110%; aspect-ratio: var(--weapon-fx-aspect, 1); translate: -50% -50%; opacity: .36; background: no-repeat center / 100% 100%; mask: radial-gradient(ellipse closest-side, #000 48%, transparent 100%); animation-play-state: paused; }
 .weapon-node .weapon-fx-layer:not(.weapon-fx-petals) { inset-block-start: calc(var(--weapon-node-art-size) / 2); }
-[data-weapon-artwork][data-weapon-fx-visible] .weapon-fx-layer { background-image: var(--weapon-fx-texture); }
+/* Sprites load only while the portrait is on screen. */
+[data-weapon-artwork][data-weapon-fx-visible] .weapon-fx-layer { background-image: var(--weapon-fx-sprite); }
 [data-weapon-artwork][data-weapon-fx-playing] .weapon-fx-layer { animation-play-state: running; }
+/* The game adds most effects onto the scene (SRC_ALPHA, ONE) and alpha-blends
+   the rest (SRC_ALPHA, ONE_MINUS_SRC_ALPHA). */
+.weapon-fx-additive { mix-blend-mode: screen; }
+@supports (mix-blend-mode: plus-lighter) { .weapon-fx-additive { mix-blend-mode: plus-lighter; } }
+.weapon-fx-alpha { mix-blend-mode: normal; }
+/* The game's blade-glow plane follows the swing; the guide keeps its colour as a
+   glow around the still weapon portrait. */
+[data-weapon-artwork][data-weapon-fx-glow][data-weapon-fx-visible] .weapon-artwork-image { filter: drop-shadow(0 0 .15rem color-mix(in srgb, var(--weapon-fx-glow) 70%, transparent)) drop-shadow(0 0 .55rem color-mix(in srgb, var(--weapon-fx-glow) 40%, transparent)); }
 .weapon-fx-aura { inline-size: 145%; opacity: .28; animation: weapon-fx-breathe 7s ease-in-out infinite paused; }
-.weapon-fx-petals { inset-inline-start: 12%; inset-block-start: 14%; inline-size: 12%; translate: none; opacity: .8; mix-blend-mode: normal; background-color: transparent; mask-image: none; animation: weapon-fx-petal 8s linear infinite paused; }
+.weapon-fx-petals { mask: none; inset-inline-start: 12%; inset-block-start: 14%; inline-size: 12%; translate: none; opacity: .8; animation: weapon-fx-petal 8s linear infinite paused; }
 .weapon-fx-petals:nth-child(2n) { inset-inline-start: 50%; inset-block-start: 9%; animation-delay: -3.7s; animation-duration: 9.5s; }
 .weapon-fx-petals:nth-child(3n) { inset-inline-start: 25%; inset-block-start: 46%; animation-delay: -5.2s; }
 .weapon-fx-mist { inline-size: 140%; opacity: .24; animation: weapon-fx-drift 11s ease-in-out infinite alternate paused; }

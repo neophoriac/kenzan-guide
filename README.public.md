@@ -31,7 +31,7 @@ Import a Kenzan `USERDATA` file from RPCS3, or connect its `savedata` folder for
 
 For a save copied from a PS3, choose the save folder or its ZIP containing both `USERDATA` and `PARAM.PFD`. The guide decrypts it locally and shows a progress preview first.
 
-The guide never uploads or edits your save files. Progress and preferences are stored in your browser. **Apply checkmarks** adds the completion marks it recognizes and keeps the checks you already made.
+The guide never uploads or edits your save files. Progress, preferences and the pins you add to the map are stored in your browser. Browsers can clear stored data (Safari after 7 days without a visit), so keep a copy of your pins with **Export** under **My pins**. **Apply checkmarks** adds the completion marks it recognizes and keeps the checks you already made.
 
 ## Shogi: play, learn and practice
 

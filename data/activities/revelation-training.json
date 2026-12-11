@@ -124,14 +124,14 @@
     "id": "swordless-justice",
     "name": "Gion Martial Arts - Swordless Justice",
     "window": "11-1",
-    "time": "Start before Gion closes",
+    "time": "Start before Gion closes. The students and the duel appear only at night; after 11-1, the next night is in the Finale.",
     "related": true,
     "steps": [
       "Complete Komaki’s Gion Martial Arts Dojo training and Shibusawa’s Zanki Dojo training. Speak to Komaki and pick the top reply twice to hear about Shibusawa.",
-      "Start the conversation with Komaki before leaving Gion in 12-3. You can continue outside Gion if you already spoke to him. Talk to the students outside Zanki Dojo, then ask the woman in the group where Shibusawa went. Watch the duel at Sanjusangendo.",
+      "Start the conversation with Komaki before leaving Gion in 12-3. You can continue outside Gion if you already spoke to him. At night, talk to the students outside Zanki Dojo, then ask the woman in the group where Shibusawa went. Watch the duel at Sanjusangendo, also at night.",
       "Return to the students outside Zanki Dojo. Speak to the group to watch Komaki’s farewell and learn Swordless Justice."
     ],
     "pin": {"area":"st_rakugaicho","x":0.499526,"y":0.825112,"location":"Outside Zanki Dojo","source":"wdr.par pac_ST_RAKUGAICHO.bin uid007c06e6 actor position"},
-    "source": "wdr.par uid007c0164.msg, uid007c06e5.msg, uid017c0627.msg and uid007c06e6.msg. The last event grants skill 0x84 after KOMAKI 87 (the duel) is set. Komaki’s menu sets KOMAKI 84 once SHIBU 56 (Zanki training complete) and KOMAKI 83 (all ten lessons, the last being Shot Stopper from 11-1) are set; the students and the duel need only the Chapter 10 start, so the route opens at 11-1."
+    "source": "wdr.par uid007c0164.msg, uid007c06e5.msg, uid017c0627.msg and uid007c06e6.msg. The last event grants skill 0x84 after KOMAKI 87 (the duel) is set. Komaki’s menu sets KOMAKI 84 once SHIBU 56 (Zanki training complete) and KOMAKI 83 (all ten lessons, the last being Shot Stopper from 11-1) are set; the students and the duel need only the Chapter 10 start, so the route opens at 11-1. Their events (uid007c0260/0272/0273/02aa/06e5 and uid017c0627/007c0628/0629) appear only at night; the farewell (uid007c06e6) works at any time."
   }
 ]

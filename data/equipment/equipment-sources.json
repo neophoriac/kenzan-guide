@@ -786,7 +786,7 @@
       "name": "Swordsman Training Mail",
       "displaySources": [],
       "acquisitionStatus": "unverified",
-      "availabilityNote": "No normal acquisition route has been verified. This record may be unused; its presence in the game’s item table does not prove it can be obtained."
+      "availabilityNote": "No way to get this in normal play is known. It may be unused: the game lists it, but nothing found so far gives it to you."
     },
     {
       "itemId": 283,
@@ -814,15 +814,15 @@
       "name": "Eastern Army Armor",
       "displaySources": [],
       "acquisitionStatus": "early-story-reference",
-      "availabilityNote": "Reported as early-story equipment in Chapters 1–2. No normal later-game acquisition route has been verified.",
+      "availabilityNote": "KHHSubs lists it as Kiryu’s equipment in Chapters 1–2. No way to get it later in the game is known.",
       "relatedContext": {
         "heading": "Early-story equipment",
         "lead": {
           "label": "Chapters 1–2 equipment reference",
           "href": "https://www.khhsubs.com/kenzan/armour/"
         },
-        "detail": "The reference lists this as early-story equipment. Its native initialization has not yet been traced.",
-        "qualification": "This is story context, not a verified later-game pickup."
+        "detail": "KHHSubs lists it as equipment Kiryu has in Chapters 1–2.",
+        "qualification": "No way to get it later in the game is known."
       }
     },
     {
@@ -961,7 +961,7 @@
       "name": "Dragon Eye Beads",
       "displaySources": [],
       "acquisitionStatus": "unverified",
-      "availabilityNote": "No normal acquisition route has been verified. This record may be unused; its presence in the game’s item table does not prove it can be obtained."
+      "availabilityNote": "No way to get this in normal play is known. It may be unused: the game lists it, but nothing found so far gives it to you."
     },
     {
       "itemId": 289,
@@ -1015,7 +1015,7 @@
       "name": "Healing Beads",
       "displaySources": [],
       "acquisitionStatus": "unverified",
-      "availabilityNote": "No normal acquisition route has been verified. This record may be unused; its presence in the game’s item table does not prove it can be obtained."
+      "availabilityNote": "No way to get this in normal play is known. It may be unused: the game lists it, but nothing found so far gives it to you."
     },
     {
       "itemId": 292,
@@ -1476,14 +1476,14 @@
       "name": "Smelly Cloth",
       "displaySources": [],
       "acquisitionStatus": "unverified",
-      "availabilityNote": "No normal acquisition route has been verified. This record may be unused; its presence in the game’s item table does not prove it can be obtained."
+      "availabilityNote": "No way to get this in normal play is known. It may be unused: the game lists it, but nothing found so far gives it to you."
     },
     {
       "itemId": 299,
       "name": "Acala's Belt",
       "displaySources": [],
       "acquisitionStatus": "unverified",
-      "availabilityNote": "No normal acquisition route has been verified. This record may be unused; its presence in the game’s item table does not prove it can be obtained."
+      "availabilityNote": "No way to get this in normal play is known. It may be unused: the game lists it, but nothing found so far gives it to you."
     },
     {
       "itemId": 300,
@@ -1881,7 +1881,7 @@
       "name": "Nightingale Sandals",
       "displaySources": [],
       "acquisitionStatus": "unverified",
-      "availabilityNote": "No normal acquisition route has been verified. This record may be unused; its presence in the game’s item table does not prove it can be obtained.",
+      "availabilityNote": "No way to get this in normal play is known. It may be unused: the game lists it, but nothing found so far gives it to you.",
       "relatedContext": {
         "heading": "A misleading reward name",
         "lead": {
@@ -1889,7 +1889,7 @@
           "href": "#training-inventions-mew-sandals-reward"
         },
         "detail": "One reward message says “Nightingale Sandals”, but the actual item granted is Mew Sandals.",
-        "qualification": "No verified route grants this separate Nightingale Sandals record."
+        "qualification": "No way to get this Nightingale Sandals item is known."
       }
     }
   ]

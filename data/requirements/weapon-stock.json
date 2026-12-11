@@ -1,0 +1,209 @@
+{
+  "version": 1,
+  "source": {
+    "rows": "bin/item/shop/shopNNNN.bin stock rows: a row with an unlock flag is listed while that flag is set; CHAPTERnn:0 is set when the chapter starts.",
+    "ebisuya": "uid007c006c.msg: from Chapter 6 (st_shichiya 007c006c b5) equipment opens table 6, or table 7 once #19 is finished (SUB058:18, check at 0x2548); before Chapter 6 it opens table 8 (Binding only).",
+    "oneOff": "st_shichiya 01b001fe sets SHOPUSE:2/3/4 on the first visit and clears each when you enter holding that weapon (op 6 on items 548, 553, 479)."
+  },
+  "entries": [
+    {
+      "key": "weori1043-ebisuya-pawn",
+      "items": [
+        {
+          "id": "chapter",
+          "text": "Reach Chapter 6",
+          "test": {
+            "chapter": 6
+          }
+        },
+        {
+          "id": "request-19",
+          "text": "Finish [#19 Old Man of the Enchanted Swords](#quest-19)",
+          "test": {
+            "quest": 19
+          }
+        },
+        {
+          "id": "in-stock",
+          "text": "Still in stock (not yet carried into the shop)",
+          "test": {
+            "anyOf": [
+              {
+                "flag": [
+                  200,
+                  4
+                ]
+              },
+              {
+                "flagClear": [
+                  200,
+                  16
+                ]
+              }
+            ]
+          },
+          "untilFinished": true
+        },
+        {
+          "note": "Ebisuya Pawn has only one. Entering the shop while carrying one removes it from the stock for good, even if you sell it later."
+        }
+      ]
+    },
+    {
+      "key": "weori3000-arms-dealer",
+      "items": [
+        {
+          "id": "chapter",
+          "text": "Reach Chapter 6",
+          "test": {
+            "chapter": 6
+          }
+        }
+      ]
+    },
+    {
+      "key": "weori3005-ebisuya-pawn",
+      "items": [
+        {
+          "id": "chapter",
+          "text": "Reach Chapter 6",
+          "test": {
+            "chapter": 6
+          }
+        },
+        {
+          "id": "in-stock",
+          "text": "Still in stock (not yet carried into the shop)",
+          "test": {
+            "anyOf": [
+              {
+                "flag": [
+                  200,
+                  2
+                ]
+              },
+              {
+                "flagClear": [
+                  200,
+                  16
+                ]
+              }
+            ]
+          },
+          "untilFinished": true
+        },
+        {
+          "note": "Ebisuya Pawn has only one. Entering the shop while carrying one removes it from the stock for good, even if you sell it later."
+        }
+      ]
+    },
+    {
+      "key": "weori3007-ebisuya-pawn",
+      "items": [
+        {
+          "id": "chapter",
+          "text": "Reach Chapter 6",
+          "test": {
+            "chapter": 6
+          }
+        },
+        {
+          "id": "in-stock",
+          "text": "Still in stock (not yet carried into the shop)",
+          "test": {
+            "anyOf": [
+              {
+                "flag": [
+                  200,
+                  3
+                ]
+              },
+              {
+                "flagClear": [
+                  200,
+                  16
+                ]
+              }
+            ]
+          },
+          "untilFinished": true
+        },
+        {
+          "note": "Ebisuya Pawn has only one. Entering the shop while carrying one removes it from the stock for good, even if you sell it later."
+        }
+      ]
+    },
+    {
+      "key": "weori3010-arms-dealer",
+      "items": [
+        {
+          "id": "chapter",
+          "text": "Reach Chapter 6",
+          "test": {
+            "chapter": 6
+          }
+        }
+      ]
+    },
+    {
+      "key": "weori4000-arms-dealer",
+      "items": [
+        {
+          "id": "chapter",
+          "text": "Reach Chapter 7",
+          "test": {
+            "chapter": 7
+          }
+        }
+      ]
+    },
+    {
+      "key": "weori6002-arigataya-gion",
+      "items": [
+        {
+          "id": "chapter",
+          "text": "Reach Chapter 5",
+          "test": {
+            "chapter": 5
+          }
+        }
+      ]
+    },
+    {
+      "key": "weori6003-arigataya-gion",
+      "items": [
+        {
+          "id": "chapter",
+          "text": "Reach Chapter 7",
+          "test": {
+            "chapter": 7
+          }
+        }
+      ]
+    },
+    {
+      "key": "wetak0004-arigataya-gion",
+      "items": [
+        {
+          "id": "chapter",
+          "text": "Reach Chapter 6",
+          "test": {
+            "chapter": 6
+          }
+        }
+      ]
+    },
+    {
+      "key": "wetak0004-arigataya-rakugai",
+      "items": [
+        {
+          "id": "chapter",
+          "text": "Reach Chapter 6",
+          "test": {
+            "chapter": 6
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,2379 @@
+{
+  "version": 1,
+  "source": {
+    "actors": "Komaki st_jiujitsu:017c03f6 branches 2-11; Shibusawa st_rakugai_dojo:007c0165 b8-b10 and uid007c0165.msg; Kōetsu basement st_koetsu_chika:007c033a b3-b4, 017c0762 and uid007c033a.msg; Tengu st_rendaino_jnt:007c0479; melon st_kaido_kawa:017c0660.",
+    "flags": "Scenario groups KOMAKI 177, SHIBU 178, SCARECROW 340, TENGU 179, YABUSAME 326, SUIKA 328, HATSUMEI 174, EXP 344; chapter N start is group N+7 state 0. Jiraiya clears: packed word 0x9744 bits 0-6. Reviewed by Codex 2026-12-10 (CODEX-REVIEW.md) and re-verified.",
+    "inventions": "bin/item/shop/gennai.bin unlock and done flags; materials are the recipe items (key items through ELF 0xe4dcc, others carried or stored through 0x252e24).",
+    "note": "Lessons gated only by a story event (first visits, the first course of a group) keep their text without marks."
+  },
+  "entries": [
+    {
+      "key": "komaki-komaki-cat-flip",
+      "items": [
+        {
+          "id": "join",
+          "text": "Join the [Gion Martial Arts Dojo](#training-komaki-komaki-join)",
+          "test": {
+            "flag": [
+              177,
+              8
+            ]
+          }
+        },
+        {
+          "id": "encounters",
+          "text": "Take part in at least 10 random encounters",
+          "test": {
+            "milestoneCounter": [
+              138,
+              "readiness"
+            ],
+            "atLeast": 10
+          }
+        }
+      ]
+    },
+    {
+      "key": "komaki-komaki-herculean-throw",
+      "items": [
+        {
+          "id": "join",
+          "text": "Join the [Gion Martial Arts Dojo](#training-komaki-komaki-join)",
+          "test": {
+            "flag": [
+              177,
+              8
+            ]
+          }
+        },
+        {
+          "id": "level",
+          "text": "Reach level 10",
+          "test": {
+            "level": 10
+          }
+        }
+      ]
+    },
+    {
+      "key": "komaki-komaki-breaking-throw",
+      "items": [
+        {
+          "id": "join",
+          "text": "Join the [Gion Martial Arts Dojo](#training-komaki-komaki-join)",
+          "test": {
+            "flag": [
+              177,
+              8
+            ]
+          }
+        },
+        {
+          "id": "chapter-6",
+          "text": "Reach Chapter 6",
+          "test": {
+            "chapter": 6
+          }
+        },
+        {
+          "id": "encounters",
+          "text": "Take part in at least 20 random encounters",
+          "test": {
+            "milestoneCounter": [
+              138,
+              "readiness"
+            ],
+            "atLeast": 20
+          }
+        }
+      ]
+    },
+    {
+      "key": "komaki-komaki-swordless-catch",
+      "items": [
+        {
+          "id": "join",
+          "text": "Join the [Gion Martial Arts Dojo](#training-komaki-komaki-join)",
+          "test": {
+            "flag": [
+              177,
+              8
+            ]
+          }
+        },
+        {
+          "id": "chapter-6",
+          "text": "Reach Chapter 6",
+          "test": {
+            "chapter": 6
+          }
+        },
+        {
+          "id": "level",
+          "text": "Reach level 20",
+          "test": {
+            "level": 20
+          }
+        }
+      ]
+    },
+    {
+      "key": "komaki-komaki-bowl-crusher",
+      "items": [
+        {
+          "id": "join",
+          "text": "Join the [Gion Martial Arts Dojo](#training-komaki-komaki-join)",
+          "test": {
+            "flag": [
+              177,
+              8
+            ]
+          }
+        },
+        {
+          "id": "chapter-7",
+          "text": "Reach Chapter 7",
+          "test": {
+            "chapter": 7
+          }
+        },
+        {
+          "id": "level",
+          "text": "Reach level 25",
+          "test": {
+            "level": 25
+          }
+        }
+      ]
+    },
+    {
+      "key": "komaki-komaki-herculean-throw-2",
+      "items": [
+        {
+          "id": "chapter-7",
+          "text": "Reach Chapter 7",
+          "test": {
+            "chapter": 7
+          }
+        },
+        {
+          "id": "level",
+          "text": "Reach level 30",
+          "test": {
+            "level": 30
+          }
+        },
+        {
+          "id": "throw-1",
+          "text": "Finish [Increase Throwing Strength 1](#training-komaki-komaki-herculean-throw)",
+          "test": {
+            "flag": [
+              344,
+              7
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "komaki-komaki-surviving-fist",
+      "items": [
+        {
+          "id": "chapter-8",
+          "text": "Reach Chapter 8",
+          "test": {
+            "chapter": 8
+          }
+        },
+        {
+          "id": "cat-flip",
+          "text": "Learn [Cat Flip](#training-komaki-komaki-cat-flip)",
+          "test": {
+            "flag": [
+              344,
+              0
+            ]
+          }
+        },
+        {
+          "id": "encounters",
+          "text": "Take part in at least 30 random encounters",
+          "test": {
+            "milestoneCounter": [
+              138,
+              "readiness"
+            ],
+            "atLeast": 30
+          }
+        }
+      ]
+    },
+    {
+      "key": "komaki-komaki-fist-reversal",
+      "items": [
+        {
+          "id": "join",
+          "text": "Join the [Gion Martial Arts Dojo](#training-komaki-komaki-join)",
+          "test": {
+            "flag": [
+              177,
+              8
+            ]
+          }
+        },
+        {
+          "id": "chapter-9",
+          "text": "Reach Chapter 9",
+          "test": {
+            "chapter": 9
+          }
+        },
+        {
+          "id": "level",
+          "text": "Reach level 32",
+          "test": {
+            "level": 32
+          }
+        }
+      ]
+    },
+    {
+      "key": "komaki-komaki-purgatory-palm",
+      "items": [
+        {
+          "id": "join",
+          "text": "Join the [Gion Martial Arts Dojo](#training-komaki-komaki-join)",
+          "test": {
+            "flag": [
+              177,
+              8
+            ]
+          }
+        },
+        {
+          "id": "chapter-10",
+          "text": "Reach Chapter 10",
+          "test": {
+            "chapter": 10
+          }
+        },
+        {
+          "id": "encounters",
+          "text": "Take part in at least 50 random encounters",
+          "test": {
+            "milestoneCounter": [
+              138,
+              "readiness"
+            ],
+            "atLeast": 50
+          }
+        }
+      ]
+    },
+    {
+      "key": "komaki-komaki-shot-stopper",
+      "items": [
+        {
+          "id": "join",
+          "text": "Join the [Gion Martial Arts Dojo](#training-komaki-komaki-join)",
+          "test": {
+            "flag": [
+              177,
+              8
+            ]
+          }
+        },
+        {
+          "id": "chapter-11",
+          "text": "Reach Chapter 11",
+          "test": {
+            "chapter": 11
+          }
+        },
+        {
+          "id": "level",
+          "text": "Reach level 35",
+          "test": {
+            "level": 35
+          }
+        }
+      ]
+    },
+    {
+      "key": "komaki-komaki-swordless-justice",
+      "items": [
+        {
+          "id": "lessons",
+          "text": "Complete all ten Komaki lessons",
+          "test": {
+            "flags": [
+              [
+                344,
+                0
+              ],
+              [
+                344,
+                7
+              ],
+              [
+                344,
+                29
+              ],
+              [
+                344,
+                28
+              ],
+              [
+                344,
+                27
+              ],
+              [
+                344,
+                53
+              ],
+              [
+                344,
+                56
+              ],
+              [
+                344,
+                8
+              ],
+              [
+                344,
+                55
+              ],
+              [
+                344,
+                57
+              ]
+            ]
+          }
+        },
+        {
+          "id": "zanki",
+          "text": "Complete all Zanki Dojo training",
+          "test": {
+            "flag": [
+              178,
+              56
+            ]
+          }
+        },
+        {
+          "note": "Speak to Komaki before Gion closes in 12-3."
+        }
+      ]
+    },
+    {
+      "key": "zanki-serene-soul",
+      "items": [
+        {
+          "id": "chapter-7",
+          "text": "Reach Chapter 7",
+          "test": {
+            "chapter": 7
+          }
+        },
+        {
+          "id": "intro",
+          "text": "Complete the introductory lesson, [Rock Cutter](#training-zanki-rock-cutter)",
+          "test": {
+            "flag": [
+              344,
+              18
+            ]
+          }
+        },
+        {
+          "id": "fee",
+          "text": "Pay 3,000 mon",
+          "test": {
+            "money": 3000
+          },
+          "untilFinished": true
+        }
+      ]
+    },
+    {
+      "key": "zanki-chasing-slice",
+      "items": [
+        {
+          "id": "chapter-7",
+          "text": "Reach Chapter 7",
+          "test": {
+            "chapter": 7
+          }
+        },
+        {
+          "id": "intro",
+          "text": "Complete the introductory lesson, [Rock Cutter](#training-zanki-rock-cutter)",
+          "test": {
+            "flag": [
+              344,
+              18
+            ]
+          }
+        },
+        {
+          "id": "fee",
+          "text": "Pay 5,300 mon",
+          "test": {
+            "money": 5300
+          },
+          "untilFinished": true
+        }
+      ]
+    },
+    {
+      "key": "zanki-whirlwind-slash",
+      "items": [
+        {
+          "id": "chapter-7",
+          "text": "Reach Chapter 7",
+          "test": {
+            "chapter": 7
+          }
+        },
+        {
+          "id": "intro",
+          "text": "Complete the introductory lesson, [Rock Cutter](#training-zanki-rock-cutter)",
+          "test": {
+            "flag": [
+              344,
+              18
+            ]
+          }
+        },
+        {
+          "id": "fee",
+          "text": "Pay 1 ryō and 500 mon",
+          "test": {
+            "money": 10500
+          },
+          "untilFinished": true
+        }
+      ]
+    },
+    {
+      "key": "zanki-riposte",
+      "items": [
+        {
+          "id": "chapter-7",
+          "text": "Reach Chapter 7",
+          "test": {
+            "chapter": 7
+          }
+        },
+        {
+          "id": "intro",
+          "text": "Complete the introductory lesson, [Rock Cutter](#training-zanki-rock-cutter)",
+          "test": {
+            "flag": [
+              344,
+              18
+            ]
+          }
+        },
+        {
+          "id": "fee",
+          "text": "Pay 2 ryō and 5,000 mon",
+          "test": {
+            "money": 25000
+          },
+          "untilFinished": true
+        }
+      ]
+    },
+    {
+      "key": "zanki-zanki-blade-first",
+      "items": [
+        {
+          "id": "chapter-7",
+          "text": "Reach Chapter 7",
+          "test": {
+            "chapter": 7
+          }
+        },
+        {
+          "id": "intro",
+          "text": "Complete the introductory lesson, [Rock Cutter](#training-zanki-rock-cutter)",
+          "test": {
+            "flag": [
+              344,
+              18
+            ]
+          }
+        },
+        {
+          "id": "donations",
+          "text": "Donate a total of 1 ryō through Donate Whatever You Want",
+          "test": {
+            "flag": [
+              178,
+              2
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "zanki-zanki-blade-second",
+      "items": [
+        {
+          "id": "first",
+          "text": "Learn [1st Degree](#training-zanki-zanki-blade-first)",
+          "test": {
+            "flag": [
+              344,
+              15
+            ]
+          }
+        },
+        {
+          "id": "donations",
+          "text": "Raise your total donations to 3 ryō",
+          "test": {
+            "flag": [
+              178,
+              3
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "zanki-zanki-blade-third",
+      "items": [
+        {
+          "id": "second",
+          "text": "Learn [2nd Degree](#training-zanki-zanki-blade-second)",
+          "test": {
+            "flag": [
+              344,
+              16
+            ]
+          }
+        },
+        {
+          "id": "donations",
+          "text": "Raise your total donations to 5 ryō",
+          "test": {
+            "flag": [
+              178,
+              4
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "scarecrow-twin-formation",
+      "items": [
+        {
+          "id": "gion",
+          "text": "Return to Gion in Chapter 7",
+          "test": {
+            "flag": [
+              14,
+              15
+            ]
+          }
+        },
+        {
+          "id": "basement",
+          "text": "Visit Kōetsu’s basement again",
+          "test": {
+            "flag": [
+              340,
+              90
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "scarecrow-oni-formation",
+      "items": [
+        {
+          "id": "gion",
+          "text": "Return to Gion in Chapter 7",
+          "test": {
+            "flag": [
+              14,
+              15
+            ]
+          }
+        },
+        {
+          "id": "basement",
+          "text": "Visit Kōetsu’s basement again",
+          "test": {
+            "flag": [
+              340,
+              90
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "scarecrow-shinobi-formation",
+      "items": [
+        {
+          "id": "gion",
+          "text": "Return to Gion in Chapter 7",
+          "test": {
+            "flag": [
+              14,
+              15
+            ]
+          }
+        },
+        {
+          "id": "basement",
+          "text": "Visit Kōetsu’s basement again",
+          "test": {
+            "flag": [
+              340,
+              90
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "scarecrow-single-strength-formation",
+      "items": [
+        {
+          "id": "chapter-9",
+          "text": "Reach Chapter 9",
+          "test": {
+            "chapter": 9
+          }
+        },
+        {
+          "id": "floor",
+          "text": "Clear the four first-floor formations",
+          "test": {
+            "flag": [
+              340,
+              2
+            ]
+          }
+        },
+        {
+          "id": "notice",
+          "text": "Hear about Kōetsu’s new formations in his basement",
+          "test": {
+            "flag": [
+              340,
+              88
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "scarecrow-twin-strength-formation",
+      "items": [
+        {
+          "id": "chapter-9",
+          "text": "Reach Chapter 9",
+          "test": {
+            "chapter": 9
+          }
+        },
+        {
+          "id": "floor",
+          "text": "Clear the four first-floor formations",
+          "test": {
+            "flag": [
+              340,
+              2
+            ]
+          }
+        },
+        {
+          "id": "notice",
+          "text": "Hear about Kōetsu’s new formations in his basement",
+          "test": {
+            "flag": [
+              340,
+              88
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "scarecrow-great-strength-formation",
+      "items": [
+        {
+          "id": "chapter-9",
+          "text": "Reach Chapter 9",
+          "test": {
+            "chapter": 9
+          }
+        },
+        {
+          "id": "floor",
+          "text": "Clear the four first-floor formations",
+          "test": {
+            "flag": [
+              340,
+              2
+            ]
+          }
+        },
+        {
+          "id": "notice",
+          "text": "Hear about Kōetsu’s new formations in his basement",
+          "test": {
+            "flag": [
+              340,
+              88
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "scarecrow-enduring-strength-formation",
+      "items": [
+        {
+          "id": "chapter-9",
+          "text": "Reach Chapter 9",
+          "test": {
+            "chapter": 9
+          }
+        },
+        {
+          "id": "floor",
+          "text": "Clear the four first-floor formations",
+          "test": {
+            "flag": [
+              340,
+              2
+            ]
+          }
+        },
+        {
+          "id": "notice",
+          "text": "Hear about Kōetsu’s new formations in his basement",
+          "test": {
+            "flag": [
+              340,
+              88
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "scarecrow-enlightenment-formation",
+      "items": [
+        {
+          "id": "chapter-10",
+          "text": "Reach Chapter 10",
+          "test": {
+            "chapter": 10
+          }
+        },
+        {
+          "id": "floor",
+          "text": "Clear the four second-floor formations",
+          "test": {
+            "flag": [
+              340,
+              3
+            ]
+          }
+        },
+        {
+          "id": "notice",
+          "text": "Hear about Kōetsu’s new formations in his basement",
+          "test": {
+            "flag": [
+              340,
+              89
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "scarecrow-two-heavens-formation",
+      "items": [
+        {
+          "id": "chapter-10",
+          "text": "Reach Chapter 10",
+          "test": {
+            "chapter": 10
+          }
+        },
+        {
+          "id": "floor",
+          "text": "Clear the four second-floor formations",
+          "test": {
+            "flag": [
+              340,
+              3
+            ]
+          }
+        },
+        {
+          "id": "notice",
+          "text": "Hear about Kōetsu’s new formations in his basement",
+          "test": {
+            "flag": [
+              340,
+              89
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "scarecrow-ultimate-formation",
+      "items": [
+        {
+          "id": "chapter-10",
+          "text": "Reach Chapter 10",
+          "test": {
+            "chapter": 10
+          }
+        },
+        {
+          "id": "floor",
+          "text": "Clear the four second-floor formations",
+          "test": {
+            "flag": [
+              340,
+              3
+            ]
+          }
+        },
+        {
+          "id": "notice",
+          "text": "Hear about Kōetsu’s new formations in his basement",
+          "test": {
+            "flag": [
+              340,
+              89
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "scarecrow-purgatory-formation",
+      "items": [
+        {
+          "id": "chapter-10",
+          "text": "Reach Chapter 10",
+          "test": {
+            "chapter": 10
+          }
+        },
+        {
+          "id": "floor",
+          "text": "Clear the four second-floor formations",
+          "test": {
+            "flag": [
+              340,
+              3
+            ]
+          }
+        },
+        {
+          "id": "notice",
+          "text": "Hear about Kōetsu’s new formations in his basement",
+          "test": {
+            "flag": [
+              340,
+              89
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "jiraiya-earth-chamber",
+      "items": [
+        {
+          "id": "first",
+          "text": "Pass [First Chamber](#training-jiraiya-first-chamber)",
+          "test": {
+            "jiraiyaCleared": [
+              0
+            ]
+          }
+        },
+        {
+          "id": "chapter-8",
+          "text": "Reach Chapter 8",
+          "test": {
+            "chapter": 8
+          }
+        }
+      ]
+    },
+    {
+      "key": "jiraiya-water-chamber",
+      "items": [
+        {
+          "id": "earth",
+          "text": "Pass [Earth Chamber](#training-jiraiya-earth-chamber)",
+          "test": {
+            "jiraiyaCleared": [
+              1
+            ]
+          }
+        },
+        {
+          "id": "chapter-9",
+          "text": "Reach Chapter 9",
+          "test": {
+            "chapter": 9
+          }
+        }
+      ]
+    },
+    {
+      "key": "jiraiya-fire-chamber",
+      "items": [
+        {
+          "id": "water",
+          "text": "Pass [Water Chamber](#training-jiraiya-water-chamber)",
+          "test": {
+            "jiraiyaCleared": [
+              2
+            ]
+          }
+        },
+        {
+          "id": "chapter-10",
+          "text": "Reach Chapter 10",
+          "test": {
+            "chapter": 10
+          }
+        }
+      ]
+    },
+    {
+      "key": "jiraiya-wind-chamber",
+      "items": [
+        {
+          "id": "water",
+          "text": "Pass [Water Chamber](#training-jiraiya-water-chamber)",
+          "test": {
+            "jiraiyaCleared": [
+              2
+            ]
+          }
+        },
+        {
+          "id": "chapter-10",
+          "text": "Reach Chapter 10",
+          "test": {
+            "chapter": 10
+          }
+        }
+      ]
+    },
+    {
+      "key": "jiraiya-heavenly-chamber",
+      "items": [
+        {
+          "id": "fire-wind",
+          "text": "Pass [Fire Chamber](#training-jiraiya-fire-chamber) and [Wind Chamber](#training-jiraiya-wind-chamber)",
+          "test": {
+            "jiraiyaCleared": [
+              3,
+              4
+            ]
+          }
+        },
+        {
+          "id": "chapter-11",
+          "text": "Reach Chapter 11",
+          "test": {
+            "chapter": 11
+          }
+        }
+      ]
+    },
+    {
+      "key": "jiraiya-ultimate-chamber",
+      "items": [
+        {
+          "id": "heavenly",
+          "text": "Pass [Heavenly Chamber](#training-jiraiya-heavenly-chamber)",
+          "test": {
+            "jiraiyaCleared": [
+              5
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "tengu-tengu-first",
+      "items": [
+        {
+          "id": "mask",
+          "text": "Buy Mysterious Small Tengu Mask, the peddler’s first offer",
+          "test": {
+            "flag": [
+              179,
+              0
+            ]
+          }
+        },
+        {
+          "note": "He waits at Rendai Field in the evening."
+        }
+      ]
+    },
+    {
+      "key": "tengu-tengu-second",
+      "items": [
+        {
+          "id": "previous",
+          "text": "Win the [First Encounter](#training-tengu-tengu-first)",
+          "test": {
+            "flag": [
+              179,
+              5
+            ]
+          }
+        },
+        {
+          "id": "mask",
+          "text": "Buy Mysterious Raven Tengu Mask, the peddler’s eighth offer",
+          "test": {
+            "flag": [
+              179,
+              6
+            ]
+          }
+        },
+        {
+          "note": "He waits at Rendai Field in the evening."
+        }
+      ]
+    },
+    {
+      "key": "tengu-tengu-third",
+      "items": [
+        {
+          "id": "previous",
+          "text": "Win the [Second Encounter](#training-tengu-tengu-second)",
+          "test": {
+            "flag": [
+              179,
+              11
+            ]
+          }
+        },
+        {
+          "id": "mask",
+          "text": "Buy Mysterious Tengu Mask, the peddler’s tenth offer",
+          "test": {
+            "flag": [
+              179,
+              12
+            ]
+          }
+        },
+        {
+          "note": "He waits at Rendai Field in the evening."
+        }
+      ]
+    },
+    {
+      "key": "tengu-tengu-final",
+      "items": [
+        {
+          "id": "previous",
+          "text": "Win the [Third Encounter](#training-tengu-tengu-third)",
+          "test": {
+            "flag": [
+              179,
+              17
+            ]
+          }
+        },
+        {
+          "id": "mask",
+          "text": "Buy Mysterious Great Tengu Mask, the peddler’s twelfth offer",
+          "test": {
+            "flag": [
+              179,
+              18
+            ]
+          }
+        },
+        {
+          "note": "He waits at Rendai Field in the evening."
+        }
+      ]
+    },
+    {
+      "key": "yabusame-advanced",
+      "items": [
+        {
+          "id": "earlier",
+          "text": "Clear [Beginner](#training-yabusame-beginner) and [Intermediate](#training-yabusame-intermediate)",
+          "test": {
+            "flag": [
+              326,
+              6
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "yabusame-expert",
+      "items": [
+        {
+          "id": "advanced",
+          "text": "Clear [Advanced](#training-yabusame-advanced)",
+          "test": {
+            "flag": [
+              326,
+              7
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "waterfall-white-spirit",
+      "items": [
+        {
+          "id": "previous",
+          "text": "Clear [Pleasurable Blows](#training-waterfall-red-spirit)",
+          "test": {
+            "flag": [
+              344,
+              30
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "waterfall-black-spirit",
+      "items": [
+        {
+          "id": "chapter-7",
+          "text": "Reach Chapter 7",
+          "test": {
+            "chapter": 7
+          }
+        },
+        {
+          "id": "previous",
+          "text": "Clear [Spiked Shiny Bondage](#training-waterfall-white-spirit)",
+          "test": {
+            "flag": [
+              344,
+              31
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "waterfall-blue-spirit",
+      "items": [
+        {
+          "id": "chapter-8",
+          "text": "Reach Chapter 8",
+          "test": {
+            "chapter": 8
+          }
+        },
+        {
+          "id": "previous",
+          "text": "Clear [Pure Romantic Kiss](#training-waterfall-black-spirit)",
+          "test": {
+            "flag": [
+              344,
+              32
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "waterfall-yellow-spirit",
+      "items": [
+        {
+          "id": "chapter-9",
+          "text": "Reach Chapter 9",
+          "test": {
+            "chapter": 9
+          }
+        },
+        {
+          "id": "previous",
+          "text": "Clear [Dreamland Between the Legs](#training-waterfall-blue-spirit)",
+          "test": {
+            "flag": [
+              344,
+              33
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "melon-applied",
+      "items": [
+        {
+          "id": "earlier",
+          "text": "Clear [Special Lecture - Boar Scroll](#training-melon-boar-scroll) and [Foundational Training](#training-melon-foundational)",
+          "test": {
+            "flags": [
+              [
+                328,
+                9
+              ],
+              [
+                328,
+                6
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "melon-advanced",
+      "items": [
+        {
+          "id": "applied",
+          "text": "Clear [Applied Training](#training-melon-applied)",
+          "test": {
+            "flag": [
+              328,
+              7
+            ]
+          }
+        },
+        {
+          "id": "chapter-10",
+          "text": "Reach Chapter 10",
+          "test": {
+            "chapter": 10
+          }
+        },
+        {
+          "note": "Return after the Chapter 10 tour."
+        }
+      ]
+    },
+    {
+      "key": "melon-snake-scroll",
+      "items": [
+        {
+          "id": "letter",
+          "text": "Receive En no Ozuma’s letter near Gion’s south gate on the way from Tsuruya to Tatsuya",
+          "test": {
+            "flag": [
+              328,
+              2
+            ]
+          }
+        },
+        {
+          "note": "If you miss it, the letter arrives when Chapter 11 starts."
+        }
+      ]
+    },
+    {
+      "key": "melon-asura-scroll",
+      "items": [
+        {
+          "id": "courses",
+          "text": "Clear the other five courses",
+          "test": {
+            "flags": [
+              [
+                328,
+                6
+              ],
+              [
+                328,
+                7
+              ],
+              [
+                328,
+                8
+              ],
+              [
+                328,
+                9
+              ],
+              [
+                328,
+                10
+              ]
+            ]
+          }
+        },
+        {
+          "id": "letter",
+          "text": "Collect En no Ozuma’s letter in Kawaramachi",
+          "test": {
+            "flag": [
+              328,
+              3
+            ]
+          }
+        },
+        {
+          "note": "The letter arrives after Kōetsu gives you the route to Ganryū Island. Collect it before boarding the boat."
+        }
+      ]
+    },
+    {
+      "key": "inventions-super-worms",
+      "items": [
+        {
+          "id": "bucket",
+          "text": "Start using the Turtle Bucket at Tatsuya",
+          "test": {
+            "flag": [
+              325,
+              13
+            ]
+          }
+        },
+        {
+          "id": "material-326",
+          "part": "materials",
+          "text": "Worms (Large)",
+          "test": {
+            "carried": [
+              326
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        },
+        {
+          "id": "material-208",
+          "part": "materials",
+          "text": "Dried Agar",
+          "test": {
+            "carried": [
+              208
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        },
+        {
+          "id": "material-206",
+          "part": "materials",
+          "text": "Horikawa Burdock",
+          "test": {
+            "carried": [
+              206
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        }
+      ]
+    },
+    {
+      "key": "inventions-back-pain-remedy",
+      "items": [
+        {
+          "id": "set",
+          "text": "Get the Togarashi Set from the father during [#36](#quest-36)",
+          "test": {
+            "flag": [
+              104,
+              6
+            ]
+          }
+        },
+        {
+          "id": "material-32840",
+          "part": "materials",
+          "text": "Togarashi Set",
+          "test": {
+            "keyItems": [
+              72
+            ]
+          },
+          "untilFinished": true
+        },
+        {
+          "id": "material-32920",
+          "part": "materials",
+          "text": "Washi",
+          "test": {
+            "keyItems": [
+              152
+            ]
+          },
+          "untilFinished": true
+        },
+        {
+          "id": "material-208",
+          "part": "materials",
+          "text": "Dried Agar",
+          "test": {
+            "carried": [
+              208
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        }
+      ]
+    },
+    {
+      "key": "inventions-ultra-all-purpose-medicine",
+      "items": [
+        {
+          "id": "chapter-7",
+          "text": "Reach Chapter 7",
+          "test": {
+            "chapter": 7
+          }
+        },
+        {
+          "id": "gion",
+          "text": "Return to Gion",
+          "test": {
+            "flag": [
+              14,
+              15
+            ]
+          }
+        },
+        {
+          "id": "material-23",
+          "part": "materials",
+          "text": "Special Vitality Pill",
+          "test": {
+            "carried": [
+              23
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        },
+        {
+          "id": "material-26",
+          "part": "materials",
+          "text": "Special Passion Pill",
+          "test": {
+            "carried": [
+              26
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        },
+        {
+          "id": "material-29",
+          "part": "materials",
+          "text": "Special All-Purpose Medicine",
+          "test": {
+            "carried": [
+              29
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        }
+      ]
+    },
+    {
+      "key": "inventions-silent-sandals",
+      "items": [
+        {
+          "id": "chapter-7",
+          "text": "Reach Chapter 7",
+          "test": {
+            "chapter": 7
+          }
+        },
+        {
+          "id": "gion",
+          "text": "Return to Gion",
+          "test": {
+            "flag": [
+              14,
+              15
+            ]
+          }
+        },
+        {
+          "id": "material-267",
+          "part": "materials",
+          "text": "Macho Binding",
+          "test": {
+            "carried": [
+              267
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        },
+        {
+          "id": "material-386",
+          "part": "materials",
+          "text": "Onryo Hair",
+          "test": {
+            "carried": [
+              386
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        }
+      ]
+    },
+    {
+      "key": "inventions-ass-quills",
+      "items": [
+        {
+          "id": "chapter-7",
+          "text": "Reach Chapter 7",
+          "test": {
+            "chapter": 7
+          }
+        },
+        {
+          "id": "gion",
+          "text": "Return to Gion",
+          "test": {
+            "flag": [
+              14,
+              15
+            ]
+          }
+        },
+        {
+          "id": "material-386",
+          "part": "materials",
+          "text": "Onryo Hair",
+          "test": {
+            "carried": [
+              386
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        },
+        {
+          "id": "material-597",
+          "part": "materials",
+          "text": "Crude Taiken",
+          "test": {
+            "carried": [
+              597
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        }
+      ]
+    },
+    {
+      "key": "inventions-bat",
+      "items": [
+        {
+          "id": "chapter-7",
+          "text": "Reach Chapter 7",
+          "test": {
+            "chapter": 7
+          }
+        },
+        {
+          "id": "gion",
+          "text": "Return to Gion",
+          "test": {
+            "flag": [
+              14,
+              15
+            ]
+          }
+        },
+        {
+          "id": "material-407",
+          "part": "materials",
+          "text": "Red Oak Bokuto",
+          "test": {
+            "carried": [
+              407
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        },
+        {
+          "id": "material-350",
+          "part": "materials",
+          "text": "Scrap Iron",
+          "test": {
+            "carried": [
+              350
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        },
+        {
+          "id": "material-375",
+          "part": "materials",
+          "text": "Chunk of Wood (Ash)",
+          "test": {
+            "carried": [
+              375
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        }
+      ]
+    },
+    {
+      "key": "inventions-hame-yumimaru",
+      "items": [
+        {
+          "id": "chapter-7",
+          "text": "Reach Chapter 7",
+          "test": {
+            "chapter": 7
+          }
+        },
+        {
+          "id": "gion",
+          "text": "Return to Gion",
+          "test": {
+            "flag": [
+              14,
+              15
+            ]
+          }
+        },
+        {
+          "id": "material-622",
+          "part": "materials",
+          "text": "Jutte",
+          "test": {
+            "carried": [
+              622
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        },
+        {
+          "id": "material-395",
+          "part": "materials",
+          "text": "Temari Stone",
+          "test": {
+            "carried": [
+              395
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        },
+        {
+          "id": "material-356",
+          "part": "materials",
+          "text": "Baleen",
+          "test": {
+            "carried": [
+              356
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        }
+      ]
+    },
+    {
+      "key": "inventions-red-bat",
+      "items": [
+        {
+          "id": "previous",
+          "text": "Invent [Bat](#training-inventions-bat) first",
+          "test": {
+            "flag": [
+              174,
+              6
+            ]
+          }
+        },
+        {
+          "id": "material-407",
+          "part": "materials",
+          "text": "Red Oak Bokuto",
+          "test": {
+            "carried": [
+              407
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        },
+        {
+          "id": "material-350",
+          "part": "materials",
+          "text": "Scrap Iron",
+          "test": {
+            "carried": [
+              350
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        },
+        {
+          "id": "material-376",
+          "part": "materials",
+          "text": "Chunk of Wood (Oak)",
+          "test": {
+            "carried": [
+              376
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        }
+      ]
+    },
+    {
+      "key": "inventions-sturdy-bat",
+      "items": [
+        {
+          "id": "previous",
+          "text": "Invent [Red Bat](#training-inventions-red-bat) first",
+          "test": {
+            "flag": [
+              174,
+              12
+            ]
+          }
+        },
+        {
+          "id": "material-407",
+          "part": "materials",
+          "text": "Red Oak Bokuto",
+          "test": {
+            "carried": [
+              407
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        },
+        {
+          "id": "material-350",
+          "part": "materials",
+          "text": "Scrap Iron",
+          "test": {
+            "carried": [
+              350
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        },
+        {
+          "id": "material-374",
+          "part": "materials",
+          "text": "Chunk of Wood (Sacred)",
+          "test": {
+            "carried": [
+              374
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        }
+      ]
+    },
+    {
+      "key": "inventions-raijin-hame-yumimaru",
+      "items": [
+        {
+          "id": "previous",
+          "text": "Invent [Hame Yumimaru](#training-inventions-hame-yumimaru) first",
+          "test": {
+            "flag": [
+              174,
+              7
+            ]
+          }
+        },
+        {
+          "id": "material-606",
+          "part": "materials",
+          "text": "[Hame Yumimaru](#training-inventions-hame-yumimaru)",
+          "test": {
+            "carried": [
+              606
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        },
+        {
+          "id": "material-389",
+          "part": "materials",
+          "text": "Thunder Stone",
+          "test": {
+            "carried": [
+              389
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        },
+        {
+          "id": "material-346",
+          "part": "materials",
+          "text": "Copper Ore",
+          "test": {
+            "carried": [
+              346
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        }
+      ]
+    },
+    {
+      "key": "inventions-four-five-six-die",
+      "items": [
+        {
+          "id": "chapter-8",
+          "text": "Reach Chapter 8",
+          "test": {
+            "chapter": 8
+          }
+        },
+        {
+          "id": "material-399",
+          "part": "materials",
+          "text": "Tengu Stone",
+          "test": {
+            "carried": [
+              399
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        },
+        {
+          "id": "material-364",
+          "part": "materials",
+          "text": "Steel",
+          "test": {
+            "carried": [
+              364
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        }
+      ]
+    },
+    {
+      "key": "inventions-one-one-one-die",
+      "items": [
+        {
+          "id": "chapter-8",
+          "text": "Reach Chapter 8",
+          "test": {
+            "chapter": 8
+          }
+        },
+        {
+          "id": "material-399",
+          "part": "materials",
+          "text": "Tengu Stone",
+          "test": {
+            "carried": [
+              399
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        },
+        {
+          "id": "material-350",
+          "part": "materials",
+          "text": "Scrap Iron",
+          "test": {
+            "carried": [
+              350
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        }
+      ]
+    },
+    {
+      "key": "inventions-one-two-three-kiseru",
+      "items": [
+        {
+          "id": "chapter-8",
+          "text": "Reach Chapter 8",
+          "test": {
+            "chapter": 8
+          }
+        },
+        {
+          "id": "material-191",
+          "part": "materials",
+          "text": "Glass Kiseru",
+          "test": {
+            "carried": [
+              191
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        },
+        {
+          "id": "material-370",
+          "part": "materials",
+          "text": "Lapis Lazuli",
+          "test": {
+            "carried": [
+              370
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        }
+      ]
+    },
+    {
+      "key": "inventions-trips-yokan",
+      "items": [
+        {
+          "id": "chapter-8",
+          "text": "Reach Chapter 8",
+          "test": {
+            "chapter": 8
+          }
+        },
+        {
+          "id": "material-33",
+          "part": "materials",
+          "text": "Manju",
+          "test": {
+            "carried": [
+              33
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        },
+        {
+          "id": "material-359",
+          "part": "materials",
+          "text": "Celestial Steel",
+          "test": {
+            "carried": [
+              359
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        }
+      ]
+    },
+    {
+      "key": "inventions-odd-jiros-amulet",
+      "items": [
+        {
+          "id": "chapter-8",
+          "text": "Reach Chapter 8",
+          "test": {
+            "chapter": 8
+          }
+        },
+        {
+          "id": "material-286",
+          "part": "materials",
+          "text": "Hariti's Amulet",
+          "test": {
+            "carried": [
+              286
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        },
+        {
+          "id": "material-81",
+          "part": "materials",
+          "text": "Matcha Dango",
+          "test": {
+            "carried": [
+              81
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        }
+      ]
+    },
+    {
+      "key": "inventions-even-goros-beads",
+      "items": [
+        {
+          "id": "chapter-8",
+          "text": "Reach Chapter 8",
+          "test": {
+            "chapter": 8
+          }
+        },
+        {
+          "id": "material-366",
+          "part": "materials",
+          "text": "Ninigi Spirit Pearl",
+          "test": {
+            "carried": [
+              366
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        },
+        {
+          "id": "material-367",
+          "part": "materials",
+          "text": "Futsumitama Spirit Pearl",
+          "test": {
+            "carried": [
+              367
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        },
+        {
+          "id": "material-365",
+          "part": "materials",
+          "text": "Susanoo Spirit Pearl",
+          "test": {
+            "carried": [
+              365
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        }
+      ]
+    },
+    {
+      "key": "inventions-snake-eyes-seal",
+      "items": [
+        {
+          "id": "chapter-8",
+          "text": "Reach Chapter 8",
+          "test": {
+            "chapter": 8
+          }
+        },
+        {
+          "id": "material-376",
+          "part": "materials",
+          "text": "Chunk of Wood (Oak)",
+          "test": {
+            "carried": [
+              376
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        },
+        {
+          "id": "material-374",
+          "part": "materials",
+          "text": "Chunk of Wood (Sacred)",
+          "test": {
+            "carried": [
+              374
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        }
+      ]
+    },
+    {
+      "key": "inventions-gamblers-kiseru",
+      "items": [
+        {
+          "id": "chapter-8",
+          "text": "Reach Chapter 8",
+          "test": {
+            "chapter": 8
+          }
+        },
+        {
+          "id": "material-193",
+          "part": "materials",
+          "text": "Polishing Cloth",
+          "test": {
+            "carried": [
+              193
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        },
+        {
+          "id": "material-198",
+          "part": "materials",
+          "text": "Sesame",
+          "test": {
+            "carried": [
+              198
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        }
+      ]
+    },
+    {
+      "key": "inventions-piss-mountain-stone",
+      "items": [
+        {
+          "id": "chapter-8",
+          "text": "Reach Chapter 8",
+          "test": {
+            "chapter": 8
+          }
+        },
+        {
+          "id": "material-398",
+          "part": "materials",
+          "text": "Dosojin Stone",
+          "test": {
+            "carried": [
+              398
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        },
+        {
+          "id": "material-32",
+          "part": "materials",
+          "text": "[Hunger Pill](#training-inventions-hunger-pill)",
+          "test": {
+            "carried": [
+              32
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        }
+      ]
+    },
+    {
+      "key": "inventions-mew-sandals-reward",
+      "items": [
+        {
+          "id": "inventions",
+          "text": "Complete all 21 inventions",
+          "test": {
+            "flags": [
+              [
+                174,
+                10
+              ],
+              [
+                174,
+                11
+              ],
+              [
+                174,
+                9
+              ],
+              [
+                174,
+                3
+              ],
+              [
+                174,
+                2
+              ],
+              [
+                174,
+                14
+              ],
+              [
+                174,
+                5
+              ],
+              [
+                174,
+                6
+              ],
+              [
+                174,
+                12
+              ],
+              [
+                174,
+                13
+              ],
+              [
+                174,
+                7
+              ],
+              [
+                174,
+                8
+              ],
+              [
+                174,
+                15
+              ],
+              [
+                174,
+                16
+              ],
+              [
+                174,
+                17
+              ],
+              [
+                174,
+                18
+              ],
+              [
+                174,
+                19
+              ],
+              [
+                174,
+                20
+              ],
+              [
+                174,
+                21
+              ],
+              [
+                174,
+                22
+              ],
+              [
+                174,
+                23
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "inventions-sober-pill",
+      "items": [
+        {
+          "id": "material-196",
+          "part": "materials",
+          "text": "Ginger",
+          "test": {
+            "carried": [
+              196
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        },
+        {
+          "id": "material-29",
+          "part": "materials",
+          "text": "Special All-Purpose Medicine",
+          "test": {
+            "carried": [
+              29
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        },
+        {
+          "id": "material-258",
+          "part": "materials",
+          "text": "Konpeito",
+          "test": {
+            "carried": [
+              258
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        }
+      ]
+    },
+    {
+      "key": "inventions-hunger-pill",
+      "items": [
+        {
+          "id": "material-337",
+          "part": "materials",
+          "text": "Eel Liver",
+          "test": {
+            "carried": [
+              337
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        },
+        {
+          "id": "material-342",
+          "part": "materials",
+          "text": "Crawfish",
+          "test": {
+            "carried": [
+              342
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        },
+        {
+          "id": "material-81",
+          "part": "materials",
+          "text": "Matcha Dango",
+          "test": {
+            "carried": [
+              81
+            ],
+            "storage": true
+          },
+          "untilFinished": true
+        }
+      ]
+    }
+  ]
+}

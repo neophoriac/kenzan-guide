@@ -109,7 +109,7 @@
         "name": "Gion Martial Arts - Swordless Justice",
         "window": "11-1",
         "requires": "Complete all ten Komaki lessons and all Zanki Dojo training. Speak to Komaki before Gion closes in 12-3.",
-        "steps": "Speak to Komaki and choose the top reply twice. Talk to the students outside Zanki Dojo, then watch the duel at Sanjusangendo. Return to the students outside Zanki Dojo for Komaki’s farewell.",
+        "steps": "Speak to Komaki and choose the top reply twice. At night, talk to the students outside Zanki Dojo, then watch the duel at Sanjusangendo. Return to the students outside Zanki Dojo for Komaki’s farewell.",
         "reward": "Gion Martial Arts - Swordless Justice. Seize an attacker’s sword and use it against them while your health is critically low.",
         "revelation": "swordless-justice",
         "links": [

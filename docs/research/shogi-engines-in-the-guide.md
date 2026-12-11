@@ -21,9 +21,9 @@ When you choose an engine yourself, the guide tries it first. If it can’t run 
 
 ## YaneuraOu with Suisho Petite
 
-[YaneuraOu](https://github.com/yaneurao/YaneuraOu) is an open-source shogi engine by yaneurao and contributors. Its search descends from the chess engine Stockfish. To judge a position it uses **Suisho Petite**, a small neural network that Tayayan released in November 2021. Both are free software under the GPLv3.
+[YaneuraOu](https://github.com/yaneurao/YaneuraOu) is an open-source shogi engine by yaneurao and contributors. Its search descends from the chess engine Stockfish. To judge a position it uses **Suisho Petite**, a small neural network that Tayayan released in November 2021. Both are free software under the GPLv3, a common free-software licence.
 
-The guide has two builds. The **Lishogi** build is the one the free shogi site [Lishogi](https://lishogi.org) uses, and it searches with several threads at once. That needs a browser feature that only works when the guide is served over HTTPS or from the same computer. The **9.96git** build runs the same evaluator on a newer YaneuraOu with a single thread, so it also works on a plain home-network address or a phone.
+The guide has two builds. The **Lishogi** build is the one the free shogi site [Lishogi](https://lishogi.org) uses, and it searches with several **threads** at once: parallel streams of work on different processor cores. That needs a browser feature that only works when the guide is served over HTTPS or from the same computer. The **9.96git** build runs the same evaluator, the part that judges positions, on a newer YaneuraOu with a single thread, so it also works on a plain home-network address or a phone.
 
 ## Fairy-Stockfish
 
@@ -31,11 +31,11 @@ The guide has two builds. The **Lishogi** build is the one the free shogi site [
 
 ## Kenzan CPU
 
-This is the program that runs every opponent in Kenzan’s shogi minigame. The guide doesn’t imitate it. It runs the game’s original code, translated from the PS3’s processor into WebAssembly, so it makes the moves the game would make. It is slower than the other engines, and a deep search can take a while. When it drives General CPU or suggestions, the guide waits up to 62 seconds before handing the move to another engine. The Kenzan CPU tab explains how it chooses a move and what each setting does.
+This is the program that runs every opponent in Kenzan’s shogi minigame. The guide doesn’t imitate it. It runs the game’s original code, translated from the PS3’s processor into WebAssembly, a program format browsers can run, so it makes the moves the game would make. It is slower than the other engines, and a deep search can take a while. When it drives General CPU or suggestions, the guide waits up to 62 seconds before handing the move to another engine. The Kenzan CPU tab explains how it chooses a move and what each setting does.
 
 ## Lesserpyon v3
 
-Lesserpyon is a shogi engine by Yasuhiro Ike, the programmer Kenzan’s staff roll credits for program cooperation. He released version 3 in 2007 as a simpler engine for people learning to program shogi, and it is the closest public relative of Kenzan’s CPU. It uses the same board layout and move tables, but it has its own piece values and search and no playing profiles, so it doesn’t play like Kenzan’s opponents. The guide compiles the [public source](https://usapyon.game.coocan.jp/lesserpyon/) to WebAssembly. General CPU difficulty sets how far it searches, from one to five half-moves ahead, and suggestions use five. It plays only games where captured pieces go to hand. The public archive doesn’t include its opening book, so it thinks from the first move. Ike’s terms allow free noncommercial distribution.
+Lesserpyon is a shogi engine by Yasuhiro Ike, the programmer Kenzan’s staff roll credits for program cooperation. He released version 3 in 2007 as a simpler engine for people learning to program shogi, and it is the closest public relative of Kenzan’s CPU. It uses the same board layout and move tables, but it has its own piece values and search and no playing profiles, so it doesn’t play like Kenzan’s opponents. The guide compiles the [public source](https://usapyon.game.coocan.jp/lesserpyon/) to WebAssembly. General CPU difficulty sets how far it searches, from one to five half-moves ahead, and suggestions use five. It plays only games where captured pieces go to hand. The public archive doesn’t include its opening book, its file of prepared opening moves, so it thinks from the first move. Ike’s terms allow free noncommercial distribution.
 
 ## Built-in search
 

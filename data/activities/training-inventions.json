@@ -173,7 +173,7 @@
         "id": "piss-mountain-stone",
         "name": "Piss Mountain Stone",
         "window": "8-1",
-        "requires": "Reach Chapter 8 and obtain a Hunger Pill.",
+        "requires": "Reach Chapter 8.",
         "materials": ["Dosojin Stone", "Hunger Pill"],
         "steps": "You can complete it from 11-2. Get Dosojin Stone from #98. From 11-1, the Peerless Tournament at Hozoin Coliseum can also award it as a random prize. After inventing Hunger Pill you can buy another from Tenguya Drugs or Etchuya Drugs.",
         "reward": "Makes your opponents miss the pot in Cee-Lo.",
@@ -228,7 +228,7 @@
         "name": "Claim the Mew Sandals",
         "window": "11-2",
         "requires": "Complete all 21 inventions.",
-        "steps": "Speak to Gyotensai again to accept his completion reward. The save records this claim separately from the 21 recipes, and save sync can mark it done.",
+        "steps": "Speak to Gyotensai again to accept his completion reward. Your save records this reward separately from the 21 recipes, so syncing your save can mark it done.",
         "reward": "Mew Sandals."
       }
     ]

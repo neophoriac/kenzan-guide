@@ -35,6 +35,12 @@
     ? require('./save-training-records.js').readTrainingRecords : window.readKenzanTrainingRecords;
   const readShogiRank = typeof module === 'object' && module.exports
     ? require('./save-shogi-rank.js').readShogiRank : window.readKenzanShogiRank;
+  const readMinigameStats = typeof module === 'object' && module.exports
+    ? require('./save-minigame-stats.js').readMinigameStats : window.readKenzanMinigameStats;
+  const readUltimateRecords = typeof module === 'object' && module.exports
+    ? require('./save-ultimate-records.js').readUltimateRecords : window.readKenzanUltimateRecords;
+  const minigameResultText = typeof module === 'object' && module.exports
+    ? require('../activities/minigame-records.js').minigameResultText : window.kenzanMinigameResultText;
   // Chapter and the three chapter flags tested by each native rescue actor, in KAME flag order.
   const turtleRescueWindows = [
     { chapter: 1, opens: 32, closes: 36, completes: 59 },
@@ -58,10 +64,15 @@
     return Boolean(type && (!expectedType || type === expectedType));
   }
 
-  function readSaveDetails(buffer, groups, storyWindows, weaponCatalogue, questMilestoneRegistry) {
+  function readSaveDetails(buffer, groups, storyWindows, weaponCatalogue, questMilestoneRegistry, missableRegistry, requirementRegistries) {
     const data = new DataView(buffer);
     const type = saveType(data, data.byteLength);
-    if (type === 'system') return { progress: readSystem(data) };
+    if (type === 'system') {
+      const readSystemChecks = typeof module === 'object' && module.exports
+        ? require('./save-requirement-checks.js').readRequirementChecks : window.readKenzanRequirementChecks;
+      return { progress: readSystem(data), system: true, ultimate: readUltimateRecords(data),
+        ...(requirementRegistries ? { requirementChecks: readSystemChecks?.(data, requirementRegistries, { save: 'system' }) } : {}) };
+    }
     if (type !== 'gameplay') {
       throw new Error('This file is not a supported Kenzan save. Choose USERDATA from your RPCS3 save slot.');
     }
@@ -74,24 +85,38 @@
       ? require('./save-crafting.js').readCrafting : window.kenzanCrafting?.readCrafting;
     const readQuestMilestones = typeof module === 'object' && module.exports
       ? require('./save-quest-milestones.js').readQuestMilestones : window.kenzanQuestMilestones?.readQuestMilestones;
+    const readMissables = typeof module === 'object' && module.exports
+      ? require('./save-missables.js').readMissables : window.readKenzanMissables;
+    const readRequirementChecks = typeof module === 'object' && module.exports
+      ? require('./save-requirement-checks.js').readRequirementChecks : window.readKenzanRequirementChecks;
     const story = storyWindows ? readStory(data, storyWindows) : undefined;
     const turtleProgress = readTurtleProgress(data, story);
     const turtleRaceResults = readTurtleRaceResults(data);
     const progress = readGameplay(data, groups, turtleRaceResults, turtleProgress.eternalLetterClaimed);
     const substories = new Set(progress.find(group => group.label === 'Substories')?.keys);
+    const yujo = readYujo(data, substories);
+    const playerLevel = readPlayerLevel(data);
+    const questMilestones = questMilestoneRegistry ? readQuestMilestones?.(data, questMilestoneRegistry, { existingProgress: progress }) : undefined;
+    const crafting = weaponCatalogue ? readCrafting?.(data, weaponCatalogue) : undefined;
+    // Requirement checklists reuse the values the other readers own.
+    const requirementContext = {
+      done: new Set(progress.flatMap(group => group.keys)), mon: crafting?.mon ?? null,
+      level: playerLevel?.level ?? null, yujo, questMilestones,
+    };
     return {
-      yabusame: readYabusameScores(data),
       waterfall: readWaterfallRecords(data),
       trainingRecords: readTrainingRecords(data),
-      progress, yujo: readYujo(data, substories), guidebook: readGuidebook(data, substories),
+      progress, yujo, guidebook: readGuidebook(data, substories),
       story,
       minigames: readMinigameSummary(data, progress),
-      playerLevel: readPlayerLevel(data),
+      playerLevel,
       turtles: readTurtles(data),
       turtleProgress,
       turtleRaceResults,
-      ...(questMilestoneRegistry ? { questMilestones: readQuestMilestones?.(data, questMilestoneRegistry, { existingProgress: progress }) } : {}),
-      ...(weaponCatalogue ? { weapons: readWeapons?.(data, weaponCatalogue), crafting: readCrafting?.(data, weaponCatalogue) } : {}),
+      ...(questMilestoneRegistry ? { questMilestones } : {}),
+      ...(missableRegistry ? { missables: readMissables?.(data, missableRegistry) } : {}),
+      ...(requirementRegistries ? { requirementChecks: readRequirementChecks?.(data, requirementRegistries, requirementContext) } : {}),
+      ...(weaponCatalogue ? { weapons: readWeapons?.(data, weaponCatalogue), crafting } : {}),
     };
   }
 
@@ -304,6 +329,7 @@
     return {
       attempted: Object.fromEntries(minigameIds.map((id, index) => [id, scenarioFlag(data, 0x153, index)])),
       scores: Object.fromEntries(minigameScoreGoals.map(([id, offset, , signed]) => [id, readMinigameScore(data, offset, signed)])),
+      stats: readMinigameStats(data),
       turtleRacesWon: keys('Turtle Racing wins').length,
       shogiChallengesWon: count(shogi, 'shogi-challenge-'),
       shogiKing: shogi.includes('shogi-rank-21'),
@@ -313,11 +339,6 @@
       mastered: Object.fromEntries(['yabusame', 'melon', 'waterfall', 'scarecrow', 'jiraiya']
         .map(id => [id, count(mastery, 'mastery-' + id + '-')])),
     };
-  }
-
-  function readYabusameScores(data) {
-    // Four big-endian best scores follow the packed ranks in the Yabusame record.
-    return Object.fromEntries(yabusameCourses.map((course, index) => [course, data.getUint16(0x8bac + 2 * index)]));
   }
 
   function supportedKeys(groups) {
@@ -361,7 +382,7 @@
     }
   }
 
-  function createSaveSync(groups, storyWindows, weaponCatalogue, questMilestoneRegistry) {
+  function createSaveSync(groups, storyWindows, weaponCatalogue, questMilestoneRegistry, missableRegistry, requirementRegistries) {
     // Only the subscription references the guide. Unmounting it leaves auto-sync running.
     const stories = new Map();
     let lastSync = readLastSync();
@@ -369,10 +390,18 @@
     // Personal weapon data stays in this tab. Disconnecting the watched folder
     // keeps its last dated snapshot available until another gameplay save is read.
     let weaponLatest;
+    // The last system save read in this tab: its requirement checks, Ultimate Match records, source and time.
+    let systemLatest;
     let render;
 
     function updateView() {
-      if (render) render({ latest: [...stories.values()].at(-1), weaponLatest, lastSync, folderConnection });
+      if (render) render({ latest: [...stories.values()].at(-1), weaponLatest, systemLatest, lastSync, folderConnection });
+    }
+
+    function showSystem(source, snapshot) {
+      if (!snapshot?.system) return;
+      systemLatest = { requirementChecks: snapshot.requirementChecks, ultimate: snapshot.ultimate, source, observedAt: new Date().toISOString() };
+      updateView();
     }
 
     function recordSync() {
@@ -387,15 +416,16 @@
 
     function showStory(key, source, snapshot) {
       stories.delete(key);
-      const observedAt = snapshot?.story || snapshot?.weapons || snapshot?.crafting || snapshot?.questMilestones ? new Date().toISOString() : undefined;
-      if (snapshot?.weapons || snapshot?.crafting || snapshot?.questMilestones) weaponLatest = {
-        weapons: snapshot.weapons, crafting: snapshot.crafting, questMilestones: snapshot.questMilestones, source, observedAt,
+      const observedAt = snapshot?.story || snapshot?.weapons || snapshot?.crafting || snapshot?.questMilestones || snapshot?.missables
+        ? new Date().toISOString() : undefined;
+      if (snapshot?.weapons || snapshot?.crafting || snapshot?.questMilestones || snapshot?.missables) weaponLatest = {
+        weapons: snapshot.weapons, crafting: snapshot.crafting, questMilestones: snapshot.questMilestones,
+        missables: snapshot.missables, source, observedAt,
       };
       if (snapshot?.story) {
         const acquired = new Set(snapshot.progress.find(group => group.label === 'Weapons acquired')?.keys);
         stories.set(key, {
           story: snapshot.story, yujo: snapshot.yujo, guidebook: snapshot.guidebook, source, kind: key, observedAt, acquired,
-          yabusame: snapshot.yabusame,
           waterfall: snapshot.waterfall,
           trainingRecords: snapshot.trainingRecords,
           minigames: snapshot.minigames,
@@ -406,6 +436,7 @@
           weapons: snapshot.weapons,
           crafting: snapshot.crafting,
           questMilestones: snapshot.questMilestones,
+          requirementChecks: snapshot.requirementChecks,
         });
         window.kenzanStoryFollow.observe(snapshot.story, key);
       } else if (!snapshot) {
@@ -414,9 +445,10 @@
       updateView();
     }
 
-    const parse = buffer => readSaveDetails(buffer, groups, storyWindows, weaponCatalogue, questMilestoneRegistry);
+    const parse = buffer => readSaveDetails(buffer, groups, storyWindows, weaponCatalogue, questMilestoneRegistry, missableRegistry, requirementRegistries);
     const folder = window.initSaveFolderSync({ parse, hasSaveHeader, add: addCheckmarks,
       showStory: (source, snapshot) => showStory('folder', source, snapshot),
+      showSystem: snapshot => showSystem('System save', snapshot),
       showFolderConnection(connection) {
         if (folderConnection === connection) return;
         folderConnection = connection;
@@ -432,7 +464,7 @@
       lastSync = readLastSync();
       updateView();
     });
-    return { folder, parse, showStory, recordSync,
+    return { folder, parse, showStory, showSystem, recordSync,
       subscribe(listener) {
         render = listener;
         updateView();
@@ -508,31 +540,7 @@
       for (const cell of wins) {
         cell.textContent = record ? victories.has(cell.dataset.minigameVictory) ? 'Victory' : 'No victory' : '—';
       }
-      const entries = {};
-      if (record) {
-        const { scores, attempted, mastered } = record;
-        const points = value => value.toLocaleString('en') + ' points';
-        const earnings = scores['kabuki-1000'];
-        const mon = Math.abs(earnings) % 10000;
-        const payout = `${earnings < 0 ? '−' : ''}${Math.floor(Math.abs(earnings) / 10000).toLocaleString('en')} ryō`
-          + (mon ? ` ${mon.toLocaleString('en')} mon` : '');
-        Object.assign(entries, {
-          'turtle-racing': `${record.turtleRacesWon} of 63 races won`,
-          shogi: `${record.shogiChallengesWon} of 11 challenges won · ${record.shogiKing ? 'Shogi King' : 'Seio victory pending'}`,
-          mahjong: attempted.mahjong ? points(scores['mahjong-50000']) : '—',
-          'koi-koi': attempted['koi-koi'] ? [3, 6, 9, 12].map(rounds =>
-            `${rounds} rounds · ${points(scores['koi-koi-' + rounds])}`).join(' / ') : '—',
-          'cho-han': attempted['cho-han'] ? points(scores['cho-han-200000']) : '—',
-          'cee-lo': attempted['cee-lo'] ? points(scores['cee-lo-200000']) : '—',
-          kabuki: attempted.kabuki ? payout : '—',
-        });
-        for (const [game, total] of [['yabusame', 4], ['melon', 6], ['waterfall', 5], ['scarecrow', 12], ['jiraiya', 7]]) {
-          entries[game] = `${mastered[game]} of ${total} mastery targets met`;
-        }
-        for (const game of ['tokkuri', 'konpira', 'karuta', 'tosenkyo']) {
-          entries[game] = `${record.victories.filter(key => key.startsWith('minigame-' + game + '-')).length} of 4 opponents beaten`;
-        }
-      }
+      const entries = minigameResultText(record);
       for (const cell of results) cell.textContent = entries[cell.dataset.minigameResult] ?? '—';
     };
   }
@@ -879,10 +887,14 @@
     const weaponCatalogue = weaponData ? JSON.parse(weaponData.textContent) : undefined;
     const questMilestoneData = document.querySelector('#quest-milestones-data');
     const questMilestoneRegistry = questMilestoneData ? JSON.parse(questMilestoneData.textContent) : undefined;
+    const missableData = document.querySelector('#missable-save-data');
+    const missableRegistry = missableData ? JSON.parse(missableData.textContent) : undefined;
+    const requirementData = document.querySelector('#requirement-registries');
+    const requirementRegistries = requirementData ? JSON.parse(requirementData.textContent) : undefined;
     const follower = window.kenzanStoryFollow;
     follower.configure(JSON.parse(document.querySelector('#story-data').textContent).checkpoints);
-    service ??= createSaveSync(groups, storyWindows, weaponCatalogue, questMilestoneRegistry);
-    const { parse, showStory, recordSync } = service;
+    service ??= createSaveSync(groups, storyWindows, weaponCatalogue, questMilestoneRegistry, missableRegistry, requirementRegistries);
+    const { parse, showStory, showSystem, recordSync } = service;
     const checkpoints = JSON.parse(document.querySelector('#story-data').textContent).checkpoints;
     const objective = document.querySelector('#story-objective');
     const storyBadge = document.querySelector('#save-story-badge');
@@ -920,10 +932,10 @@
     const status = section.querySelector('#save-sync-status');
     const preview = section.querySelector('#save-sync-preview');
     // Keep references when closed checklist tables detach their bodies.
-    const yabusameScoreHelp = document.querySelector('[data-yabusame-score-help]');
-    const yabusameScores = [...document.querySelectorAll('[data-yabusame-score]')];
     const updateWaterfall = window.mountKenzanWaterfallScores();
     const updateTrainingRecords = window.mountKenzanTrainingRecords();
+    const updateRequirementChecklists = window.mountKenzanRequirementChecklists();
+    const updateUltimateRecords = window.mountKenzanUltimateRecords();
     const updateShogiRank = window.mountKenzanShogiRank();
     const updateYujo = yujoProgressView();
     const updateGuidebook = guidebookProgressView();
@@ -1043,9 +1055,9 @@
         pending.push(row);
         const evidence = row.querySelector('[data-review-evidence]');
         const text = reviewAcquiredKey ? latest.acquired.has(reviewAcquiredKey)
-          ? 'Acquired · location unknown.'
+          ? 'You have this item, but your save doesn’t show where you got it.'
           : 'Not acquired.'
-          : 'Pickup at this location is unconfirmed.';
+          : 'Your save doesn’t show whether you picked this up.';
         if (evidence.textContent !== text) evidence.textContent = text;
       }
       const shown = session.showAllPickupReviews ? pending.length : Math.min(5, pending.length);
@@ -1195,6 +1207,7 @@
         session.reviewed = reviewed = parsed.progress;
         session.needsSync = kind === 'rpcs3';
         if (parsed.story || parsed.weapons || parsed.crafting) showStory('manual', 'Imported save', parsed);
+        if (parsed.system) showSystem('Imported system save', parsed);
         renderPreview();
       } catch (error) {
         if (!live()) return;
@@ -1337,14 +1350,10 @@
       updateStoryBadge(shown, state);
       updatePlayerStats(shown);
       updateStoryPanelSync(state.lastSync);
-      const scores = state.latest?.yabusame;
-      yabusameScoreHelp.hidden = Boolean(scores);
-      for (const cell of yabusameScores) {
-        const score = scores?.[cell.dataset.yabusameScore];
-        cell.textContent = score ? score.toLocaleString() : '—';
-      }
       updateWaterfall(state.latest);
       updateTrainingRecords(state.latest);
+      updateRequirementChecklists({ gameplay: state.latest, system: state.systemLatest });
+      updateUltimateRecords(state.systemLatest);
       // A manual import remains usable if the remembered folder needs reconnecting.
       updateYujo(state.latest);
       updateGuidebook(state.latest);

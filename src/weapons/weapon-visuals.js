@@ -3,14 +3,19 @@
 const weaponVisualEscape = value => String(value ?? '').replace(/[&<>"']/g, character =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
 
+const weaponEffectAsset = /^assets\/weapon-effects\/[a-z0-9_-]+(?:\.[a-f0-9]{16})?\.webp$/;
+const weaponEffectColor = /^#[\da-f]{6}$/i;
+
+// A layer draws one baked preview sprite, which already carries the native
+// atlas cell, emitter colour and second texture, blended the way the game
+// does. A plain image needs no colour fill or mask image, so a missing or
+// late image shows nothing rather than a coloured box.
 function weaponEffectMarkup(visual) {
   if (!visual?.layers?.length) return '';
   const motions = new Set(['petals', 'aura', 'mist', 'flame', 'arcs', 'rays', 'sweep', 'sparks']);
+  const blends = new Set(['additive', 'alpha']);
   for (const layer of visual.layers) {
-    if (!/^assets\/weapon-effects\/[a-z0-9_-]+(?:\.[a-f0-9]{16})?\.webp$/.test(layer.src) || !motions.has(layer.motion)
-      || layer.color && !/^#[\da-f]{6}(?:[\da-f]{2})?$/i.test(layer.color)
-      || layer.columns !== undefined && (!Number.isInteger(layer.columns) || layer.columns < 1 || layer.columns > 16)
-      || layer.rows !== undefined && (!Number.isInteger(layer.rows) || layer.rows < 1 || layer.rows > 16)) {
+    if (!weaponEffectAsset.test(layer.src) || !motions.has(layer.motion) || layer.blend !== undefined && !blends.has(layer.blend)) {
       throw new Error('Invalid weapon visual presentation');
     }
     if (layer.aspect !== undefined && (!Number.isFinite(layer.aspect) || layer.aspect < 1 / 16 || layer.aspect > 16)) {
@@ -18,12 +23,22 @@ function weaponEffectMarkup(visual) {
     }
   }
   return `<span class="weapon-fx" aria-hidden="true">${visual.layers.slice(0, 4).map(layer =>
-    `<span class="weapon-fx-layer weapon-fx-${weaponVisualEscape(layer.motion)}" style="--weapon-fx-texture:url('${weaponVisualEscape(layer.src)}')${layer.color ? `;--weapon-fx-color:${layer.color}` : ''};--weapon-fx-columns:${layer.columns ?? 1};--weapon-fx-rows:${layer.rows ?? 1};--weapon-fx-aspect:${layer.aspect ?? 1}"></span>`).join('')}</span>`;
+    `<span class="weapon-fx-layer weapon-fx-${layer.motion} weapon-fx-${layer.blend ?? 'additive'}" style="--weapon-fx-sprite:url('${weaponVisualEscape(layer.src)}');--weapon-fx-aspect:${layer.aspect ?? 1}"></span>`).join('')}</span>`;
+}
+
+// The blade glow colour, validated before it reaches a style attribute.
+function weaponVisualGlow(visual) {
+  if (!visual?.glow) return '';
+  if (!weaponEffectColor.test(visual.glow)) throw new Error('Invalid weapon visual glow');
+  return visual.glow;
 }
 
 // Either a full tree button or a compact portrait can be the single effect host.
-function weaponVisualAttributes(weapon) {
-  return `data-weapon-artwork="${weaponVisualEscape(weapon.id)}"${weapon.visual?.still ? ' data-weapon-fx-still' : ''}${weapon.visual?.caption ? ` title="${weaponVisualEscape(weapon.visual.caption)}"` : ''}`;
+// A caller that positions the host passes its own declarations to merge.
+function weaponVisualAttributes(weapon, style = '') {
+  const glow = weaponVisualGlow(weapon.visual);
+  const declarations = [style, glow && `--weapon-fx-glow:${glow}`].filter(Boolean).join(';');
+  return `data-weapon-artwork="${weaponVisualEscape(weapon.id)}"${weapon.visual?.still ? ' data-weapon-fx-still' : ''}${glow ? ' data-weapon-fx-glow' : ''}${weapon.visual?.caption ? ` title="${weaponVisualEscape(weapon.visual.caption)}"` : ''}${declarations ? ` style="${weaponVisualEscape(declarations)}"` : ''}`;
 }
 
 function renderWeaponImage(weapon, { size = 128, lazy = true, marker } = {}) {
@@ -108,6 +123,10 @@ class WeaponVisualController {
     this.release(node);
     node.dataset.weaponArtwork = weapon.id;
     node.toggleAttribute('data-weapon-fx-still', !!weapon.visual?.still);
+    const glow = weaponVisualGlow(weapon.visual);
+    node.toggleAttribute('data-weapon-fx-glow', !!glow);
+    if (glow) node.style.setProperty('--weapon-fx-glow', glow);
+    else node.style.removeProperty('--weapon-fx-glow');
     if (weapon.visual?.caption) node.title = weapon.visual.caption;
     else node.removeAttribute('title');
     const old = node.querySelector('.weapon-fx');

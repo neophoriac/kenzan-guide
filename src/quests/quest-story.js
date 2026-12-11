@@ -29,7 +29,7 @@ function questMapFilter(story, ids, completed, objective, hideCompleted, missabl
     const timing = questStoryAvailability(story, id, checkpoint);
     if ((!unfinishedOnly || !done) && (!missableOnly || story.quests[id].missable) && timing !== null) eligible.add(id);
     const prerequisiteWarning = !done && questPrerequisiteWarning(story, id, completed);
-    const text = [timing, prerequisiteWarning && 'Prerequisite completion is unconfirmed. See Requires.'].filter(Boolean).join(' ');
+    const text = [timing, prerequisiteWarning && 'A request it requires isn’t checked off yet. See Requires.'].filter(Boolean).join(' ');
     if (text) notes[id] = { text, prerequisiteWarning };
   }
   return { eligible, completed, notes, objective, checkpoint, hideCompleted, missableOnly, locked: Boolean(checkpoint && !checkpoint.clock) };

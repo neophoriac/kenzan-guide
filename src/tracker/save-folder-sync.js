@@ -6,6 +6,18 @@
   const interval = 5000;
   const publicGuidePath = '/kenzan-guide/';
   const publicGuideOrigin = 'https://neophoriac.github.io';
+  const loopbackHosts = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+  // Pure: whether this page may offer folder sync. The browser ties folder access to
+  // the page's address, so only the guide's own places qualify: the downloaded file,
+  // the public page, and a preview server on this computer (loopback addresses only).
+  // `page` is shaped like `location`; `framed` means the page runs inside a frame.
+  function folderSyncAllowed(page, { secure, framed }) {
+    if (!secure || framed) return false;
+    if (page.protocol === 'file:') return !page.hostname;
+    if (page.origin === publicGuideOrigin) return [publicGuidePath, publicGuidePath + 'index.html'].includes(page.pathname);
+    return ['http:', 'https:'].includes(page.protocol) && loopbackHosts.has(page.hostname);
+  }
 
   function isSaveFolder(folder) {
     return folder?.kind === 'directory' && folder.name === 'savedata' && typeof folder.resolve === 'function';
@@ -145,11 +157,9 @@
     });
   }
 
-  function initSaveFolderSync({ parse, hasSaveHeader, add, showStory, showFolderConnection, recordSync }) {
-    const localGuide = location.protocol === 'file:' && !location.hostname;
-    const publicGuide = location.origin === publicGuideOrigin
-      && [publicGuidePath, publicGuidePath + 'index.html'].includes(location.pathname);
-    const unsupportedLocation = !window.isSecureContext || window.top !== window.self || (!localGuide && !publicGuide);
+  function initSaveFolderSync({ parse, hasSaveHeader, add, showStory, showSystem, showFolderConnection, recordSync }) {
+    const unsupportedLocation = !folderSyncAllowed(location,
+      { secure: window.isSecureContext, framed: window.top !== window.self });
     const pickerAvailable = typeof window.showDirectoryPicker === 'function';
     const dropAvailable = !pickerAvailable && typeof window.DataTransferItem?.prototype.webkitGetAsEntry === 'function';
     if (unsupportedLocation || (!pickerAvailable && !dropAvailable)) return { unsupportedLocation };
@@ -174,7 +184,8 @@
     let latestTime = -1;
     let storySlot;
     const seen = new Map();
-    const storageKey = publicGuide ? publicGuidePath : location.pathname;
+    // Both public page paths share one key; folderSyncAllowed admitted only those two there.
+    const storageKey = location.origin === publicGuideOrigin ? publicGuidePath : location.pathname;
     const dropPreferenceKey = 'kenzan-guide:dropped-save-folder:' + storageKey;
     // A preference can survive a reload. The dropped entry stays in this tab's memory.
     let dropPreference = null;
@@ -346,6 +357,8 @@
         } else if (current?.slot !== storySlot || mode !== 'auto') {
           clearStory();
         }
+        const systemResult = pending.find(({ slot }) => slot === systemSlot);
+        if (systemResult) showSystem?.(systemResult.parsed);
         if (mode === 'inspect') {
           message(prefix + nextStep + source + (retry ? ' The story position could not be read yet.'
             : current ? '' : ' No Kenzan gameplay save was found.'));
@@ -697,7 +710,7 @@
     return { focusControl: focusFolderControl };
   }
 
-  if (typeof module === 'object' && module.exports) module.exports = { scanSaveFolder, selectSaves };
+  if (typeof module === 'object' && module.exports) module.exports = { folderSyncAllowed, scanSaveFolder, selectSaves };
   else {
     window.initSaveFolderSync = initSaveFolderSync;
     window.mountKenzanSaveFolderView = mountSaveFolderView;

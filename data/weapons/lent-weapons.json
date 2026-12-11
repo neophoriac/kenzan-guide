@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "scope": "Weapons the game supplies for one activity and takes back. They are outside the 227-entry completion list and every blacksmith recipe, so they have no checklist entry, save-sync key or upgrade link.",
+  "sources": {
+    "item": {
+      "file": "bin/pausepar/pause.par/item.bin",
+      "sha256": "7e236ee42a3c8e9982d94bb93a3f61a058c9ba21af461f29d2c2e7160e29c294"
+    },
+    "completion": {
+      "file": "bin/pausepar/pause.par/complete_arms.bin",
+      "sha256": "5f2cca1fa6948f4253f8702168bb59a2aa5a4410c6dc60da840a0b1dfdb27522"
+    },
+    "blacksmith": {
+      "file": "bin/item/shop/blacksmith.bin",
+      "sha256": "705991d277860a3ddc51c0884f373f1100319a0702a91c22b3f786f9b086b097"
+    },
+    "lendingNotes": "Reviewed guide prose based on the item.bin descriptions and the guide’s Coliseum, Scarecrow Formations and Ultimate Match checklists."
+  },
+  "notLent": "Goshu Katana, Raging Dragon Tanegashima and Bomb are also outside the completion list, but nothing shows the game lending them for an activity the player chooses.",
+  "activities": {
+    "coliseum": {
+      "label": "Hozoin Coliseum tournaments",
+      "href": "#arena-and-completion"
+    },
+    "scarecrow": {
+      "label": "Scarecrow Formations",
+      "href": "#training-scarecrow"
+    },
+    "ultimate": {
+      "label": "Ultimate Match",
+      "href": "#ultimate-match"
+    }
+  },
+  "weapons": [
+    {
+      "id": "weori9850",
+      "itemId": 637,
+      "name": "Hozoin Tachi",
+      "activity": "coliseum",
+      "description": "A sword provided by the Hozoin for tournament use.\nIt will be returned once the fight is over.",
+      "lentHtml": "The Hozoin lends it at the Coliseum for the <a href=\"#coliseum-tournament-L\">Hozoin Training</a>, <a href=\"#coliseum-tournament-C\">Master Ranking</a> and <a href=\"#coliseum-tournament-B\">Sword Saint Ranking</a> tournaments, which supply equipment for the style you choose. It goes back after each fight. <a href=\"#quest-map\" data-map-place=\"st_hozoin:Hozoin Coliseum\">Show on map</a>.",
+      "native": {
+        "model": "WEORI9850"
+      }
+    },
+    {
+      "id": "weori9851",
+      "itemId": 638,
+      "name": "Hozoin Wakizashi",
+      "activity": "coliseum",
+      "description": "A wakizashi provided by the Hozoin for tournament use.\nIt will be returned once the fight is over.",
+      "lentHtml": "The Hozoin lends it at the Coliseum for the <a href=\"#coliseum-tournament-L\">Hozoin Training</a>, <a href=\"#coliseum-tournament-C\">Master Ranking</a> and <a href=\"#coliseum-tournament-B\">Sword Saint Ranking</a> tournaments, which supply equipment for the style you choose. It goes back after each fight. <a href=\"#quest-map\" data-map-place=\"st_hozoin:Hozoin Coliseum\">Show on map</a>.",
+      "native": {
+        "model": "WEORI9851"
+      }
+    },
+    {
+      "id": "weori9852",
+      "itemId": 639,
+      "name": "Hozoin Odachi",
+      "activity": "coliseum",
+      "description": "A greatsword provided by the Hozoin for tournament use.\nIt will be returned once the fight is over.",
+      "lentHtml": "The Hozoin lends it at the Coliseum for the <a href=\"#coliseum-tournament-L\">Hozoin Training</a>, <a href=\"#coliseum-tournament-C\">Master Ranking</a> and <a href=\"#coliseum-tournament-B\">Sword Saint Ranking</a> tournaments, which supply equipment for the style you choose. It goes back after each fight. <a href=\"#quest-map\" data-map-place=\"st_hozoin:Hozoin Coliseum\">Show on map</a>.",
+      "native": {
+        "model": "WEORI9852"
+      }
+    },
+    {
+      "id": "weori6500",
+      "itemId": 628,
+      "name": "Koetsu's Tachi",
+      "activity": "scarecrow",
+      "description": "A sword for scarecrow formations.",
+      "lentHtml": "Kōetsu supplies it for his <a href=\"#training-scarecrow\">Scarecrow Formations</a> in his Kawaramachi basement; each formation gives you its own weapon. You can’t keep it. <a href=\"#quest-map\" data-map-place=\"st_kaido_rakunai:Koetsu’s Mansion\">Show on map</a>.",
+      "native": {
+        "model": "WEORI6500"
+      }
+    },
+    {
+      "id": "weori6501",
+      "itemId": 629,
+      "name": "Koetsu's Kodachi",
+      "activity": "scarecrow",
+      "description": "A shortsword for scarecrow formations.",
+      "lentHtml": "Kōetsu supplies it for his <a href=\"#training-scarecrow\">Scarecrow Formations</a> in his Kawaramachi basement; each formation gives you its own weapon. You can’t keep it. <a href=\"#quest-map\" data-map-place=\"st_kaido_rakunai:Koetsu’s Mansion\">Show on map</a>.",
+      "native": {
+        "model": "WEORI6501"
+      }
+    },
+    {
+      "id": "weori6502",
+      "itemId": 630,
+      "name": "Koetsu's Odachi",
+      "activity": "scarecrow",
+      "description": "A greatsword for scarecrow formations.",
+      "lentHtml": "Kōetsu supplies it for his <a href=\"#training-scarecrow\">Scarecrow Formations</a> in his Kawaramachi basement; each formation gives you its own weapon. You can’t keep it. <a href=\"#quest-map\" data-map-place=\"st_kaido_rakunai:Koetsu’s Mansion\">Show on map</a>.",
+      "native": {
+        "model": "WEORI6502"
+      }
+    },
+    {
+      "id": "weori9800",
+      "itemId": 559,
+      "name": "Shennong's Hoe",
+      "activity": "ultimate",
+      "description": "The hoe is named after an ancestral god from the Ming continent.",
+      "lentHtml": "Ultimate Match supplies it for <a href=\"#ultimate-duel-1\">Duel 1</a> and <a href=\"#ultimate-challenge-5\">Challenge 5</a>, from the title screen after your first story clear. You can’t keep it.",
+      "native": {
+        "model": "WEORI9800"
+      }
+    }
+  ],
+  "audit": "docs/research/weapons/lent-weapons-audit.md"
+}

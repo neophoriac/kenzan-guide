@@ -69,9 +69,9 @@ function mountQuestMilestones(signal, viewState = {}) {
   function ownershipText(owned, used) {
     if (!owned) return '';
     if (owned.kind === 'key') {
-      if (owned.held === null) return 'Quest-item possession unknown';
+      if (owned.held === null) return 'Your save doesn’t show whether you have it';
       if (used === true && !owned.held) return 'Quest item already used';
-      return owned.held ? 'Quest item held now' : 'Quest item not held now';
+      return owned.held ? 'You have the quest item' : 'You don’t have the quest item';
     }
     const player = Number.isFinite(owned.onPlayer) ? owned.onPlayer : 'unknown';
     const storage = Number.isFinite(owned.storage) ? owned.storage : 'unknown';
@@ -279,7 +279,7 @@ function mountQuestMilestones(signal, viewState = {}) {
     bar.hidden = value === null;
     if (value === null) bar.removeAttribute('value');
     else bar.value = Math.min(target, Math.max(0, value));
-    bar.setAttribute('aria-valuetext', `${label}. ${text}${state === 'event' ? ' from a recorded completion event; the current counter may have reset.' : ''}`);
+    bar.setAttribute('aria-valuetext', `${label}. ${text}${state === 'event' ? ' (from when you finished it; the game may have reset this count since).' : ''}`);
   }
   function renderSnapshot(element, hasRecord) {
     const fragment = document.createDocumentFragment();
@@ -297,9 +297,9 @@ function mountQuestMilestones(signal, viewState = {}) {
         time.dateTime = stamp;
         time.textContent = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(stamp));
         fragment.append('read ', time, '. ');
-      } else fragment.append('read time unavailable. ');
-      if (connection === 'disconnected') fragment.append('Folder disconnected; showing the last read. ');
-      else fragment.append('Snapshot updates after the next successful read. ');
+      } else fragment.append('read time unknown. ');
+      if (connection === 'disconnected') fragment.append('Save folder disconnected; showing what was last read. ');
+      else fragment.append('This updates the next time your save is read. ');
       link.textContent = 'Sync or import';
       fragment.append(link, '.');
     }
@@ -346,8 +346,8 @@ function mountQuestMilestones(signal, viewState = {}) {
         setText(owned, ownedText);
         const guide = evidence?.querySelector('[data-milestone-guide]');
         let guideText = '';
-        if (rowDefinition.reuseKey) guideText = `Existing guide check: ${check(rowDefinition.reuseKey) ? 'checked' : 'unchecked'}`;
-        if (counterDefinition?.type === 'existingProgress') guideText = `Existing guide checks: ${guideCount(counterDefinition)} / ${counterDefinition.target}`;
+        if (rowDefinition.reuseKey) guideText = `Checked in your guide: ${check(rowDefinition.reuseKey) ? 'yes' : 'no'}`;
+        if (counterDefinition?.type === 'existingProgress') guideText = `Checked in your guide: ${guideCount(counterDefinition)} / ${counterDefinition.target}`;
         if (guide) guide.hidden = !guideText;
         setText(guide, guideText);
         const input = rowElement.querySelector('[data-milestone-manual-key]');

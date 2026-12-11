@@ -126,13 +126,13 @@ tr[data-story-revealed] img { filter: grayscale(.7); opacity: .75; }
 .chapter-quest-status { color: var(--guide-nav-muted); fill: none; }
 .chapter-quest-status circle { stroke: currentColor; stroke-width: 1.35; }
 .chapter-quest-status path { display: none; stroke: var(--guide-nav-field); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-[data-chapter-index-complete] .chapter-quest-status { color: var(--guide-nav-accent); fill: currentColor; }
-[data-chapter-index-complete] .chapter-quest-status path { display: inline; }
+:is([data-chapter-index-complete], [data-missable-finished]) .chapter-quest-status { color: var(--guide-nav-accent); fill: currentColor; }
+:is([data-chapter-index-complete], [data-missable-finished]) .chapter-quest-status path { display: inline; }
 .chapter-quest-missable { color: var(--accent); }
 :root[data-guide-theme='dark'] .chapter-quest-missable { color: var(--guide-warning); }
 @media (forced-colors: active) {
-  [data-chapter-index-complete] .chapter-quest-status { forced-color-adjust: none; color: Highlight; }
-  [data-chapter-index-complete] .chapter-quest-status path { stroke: HighlightText; fill: none; }
+  :is([data-chapter-index-complete], [data-missable-finished]) .chapter-quest-status { forced-color-adjust: none; color: Highlight; }
+  :is([data-chapter-index-complete], [data-missable-finished]) .chapter-quest-status path { stroke: HighlightText; fill: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .guide-topic:not([hidden]) > .guide-topic-header { animation: guide-topic-swap .22s cubic-bezier(.16,1,.3,1); }
@@ -498,6 +498,25 @@ p { margin: .55rem 0 1rem; }
 .revelation-entry dt { font-weight: 650; }
 .revelation-entry dd { margin: 0; }
 .revelation-meta { font-size: .88rem; color: var(--muted); }
+/* Missable page: one entry per thing to do, under its story deadline. The circle is the
+   chapter index's status glyph; missable-checklist.js fills it from the owning checklists. */
+.missable-window { margin-right: .4em; color: var(--accent); font-variant-numeric: tabular-nums; }
+.missable-list { margin: .5rem 0 1.5rem; padding: 0; list-style: none; }
+.missable-entry { display: grid; grid-template-columns: 1rem minmax(0, 1fr); column-gap: .65rem; padding: .7rem 0 .8rem; }
+.missable-entry + .missable-entry { border-top: 1px solid var(--line); }
+.missable-entry > svg { margin-top: .22rem; }
+.missable-entry h4 { margin: 0 0 .2rem; font-size: 1.05rem; line-height: 1.35; }
+.missable-entry h4 a:not(.missable-sync) { color: inherit; }
+.missable-sync { margin-left: .35rem; font-size: .85rem; font-weight: 400; white-space: nowrap; }
+.missable-entry p { margin: 0; }
+.missable-count, .missable-source { margin-left: .35rem; color: var(--muted); font-size: .85rem; font-weight: 400; font-variant-numeric: tabular-nums; white-space: nowrap; }
+[data-missable-finished] h4 { color: var(--muted); }
+/* Stores and sellers: one entry per map-pin catalogue, each stock list collapsed under its label. */
+.store-entry { margin-block-start: 1.75rem; }
+.store-entry h4 { margin: 0 0 .35rem; font-size: 1.15rem; line-height: 1.35; }
+.store-entry > p { margin: 0 0 .5rem; }
+.store-stock td small { display: block; margin-block-start: .15rem; color: var(--muted); font-size: .8125rem; line-height: 1.4; }
+.missable-empty { margin: -.75rem 0 1.5rem; color: var(--muted); }
 .revelation-entry ol { margin: 0 0 .45rem; padding-left: 1.45rem; }
 .revelation-entry li + li { margin-top: .2rem; }
 .layout .revelation-entry a.revelation-step-letter[href^="#quest-map"] { min-width: 1.4rem; padding: .1rem .25rem; border-radius: 999px; }
@@ -512,9 +531,9 @@ p { margin: .55rem 0 1rem; }
 .quest-walkthrough-photo button.atlas-pickup-thumb { width: min(100%, 24rem); }
 .quest-full-content > :last-child { margin-bottom: 0; }
 .table-wrap { overflow-x: auto; margin: .65rem 0 1rem; }
-.collectible-group { margin: .55rem 0; border-radius: .35rem; }
-.collectible-group > summary { padding: .55rem .75rem; color: var(--accent); background: var(--sidebar); cursor: pointer; font-weight: 650; }
-.collectible-group > summary > span { color: var(--muted); font-size: .875rem; font-weight: 400; }
+.collectible-group, .store-stock-group { margin: .55rem 0; border-radius: .35rem; }
+:is(.collectible-group, .store-stock-group) > summary { padding: .55rem .75rem; color: var(--accent); background: var(--sidebar); cursor: pointer; font-weight: 650; }
+:is(.collectible-group, .store-stock-group) > summary > span { color: var(--muted); font-size: .875rem; font-weight: 400; }
 .collectible-intro { padding: 0 .75rem; }
 /* Minigames › Shogi: the optional RPCS3 patches that bring the guide's board to the game. */
 .shogi-patches {
@@ -702,7 +721,7 @@ p { margin: .55rem 0 1rem; }
      Highlight; opting out keeps these system colours readable. */
   #guide a.quest-check[data-finished] { forced-color-adjust: none; background: Highlight; color: HighlightText; outline-color: Highlight; }
 }
-.collectible-group > .table-wrap { margin: 0; }
+:is(.collectible-group, .store-stock-group) > .table-wrap { margin: 0; }
 .turtle-race-progress { margin-block: 1rem; padding-block-start: .7rem; border-block-start: 1px solid var(--line); }
 .turtle-race-progress h5 { margin: 0 0 .4rem; font-size: 1rem; }
 .turtle-race-genbu h6 { margin: .65rem 0 .3rem; font-size: .95rem; }

@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "source": {
+    "save": "Gameplay save scenario flag UDON:0 (group 183, state 0), set when #69 finishes.",
+    "text": "Each entry keeps the Requirement cell it replaces (\"cell\"); the build checks that it still matches."
+  },
+  "entries": [
+    {
+      "key": "ultimate-fried-udon",
+      "cell": "<a href=\"#quest-69\" data-prerequisite>Finish #69 Soul of the Udon Restaurant</a>",
+      "items": [
+        {
+          "id": "request-69",
+          "text": "Finish [#69 Soul of the Udon Restaurant](#quest-69)",
+          "test": {
+            "flag": [
+              183,
+              0
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

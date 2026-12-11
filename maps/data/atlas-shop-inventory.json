@@ -190,32 +190,34 @@
           },
           {
             "name": "Old Taiken",
-            "price": 15600
+            "price": 15600,
+            "note": "From Chapter 6"
           },
           {
             "name": "Antique Taiken",
             "price": 12500,
-            "note": "Stock unlock required"
+            "note": "From Chapter 6; only one"
           },
           {
             "name": "Rusted Old Taiken",
             "price": 18000,
-            "note": "Stock unlock required"
+            "note": "From Chapter 6; only one"
           },
           {
             "name": "Crude Taiken",
-            "price": 2500
+            "price": 2500,
+            "note": "From Chapter 6"
           },
           {
             "name": "Bassarimaru",
             "price": 34000,
-            "note": "Stock unlock required"
+            "note": "From Chapter 6, after Request #19; only one"
           }
         ]
       }
     ],
     "source": "bin/item/shop/ (shop0009.bin, shop0008.bin, shop0006.bin, shop0007.bin); bin/wdr_par/wdr.par uid007c006c.msg; bin/pausepar/pause.par item.bin",
-    "note": "The pawnshop buys items. Its equipment stock changes with story and item unlocks."
+    "note": "The pawnshop buys items. Before Chapter 6 its equipment menu sells only Binding."
   },
   "tenguya-drugs": {
     "name": "Tenguya Drugs",

@@ -19,7 +19,7 @@
       "reward": 41,
       "shop": 144
     },
-    "reportedNameLevelRoutes": 28
+    "reportedNameLevelRoutes": 21
   },
   "reportedSources": [
     {
@@ -33,7 +33,7 @@
       "label": "Gion · Outdoor Shogi",
       "mapPlace": "st_gion:Outdoor Shogi",
       "text": "Win Challenge 1. Reported prize: Grilled Dango.",
-      "note": "Guide-reported prize; the award and its exact inventory variant have not been confirmed in this version. Two inventory items share this name; this report does not identify which variant is awarded. Gion’s challenges close at 12-3.",
+      "note": "KHHSubs lists this prize; it hasn’t been checked in the game. Two items share this name, and KHHSubs doesn’t say which one you get. Gion’s challenges close at 12-3.",
       "links": [
         {
           "label": "Shogi instructions",
@@ -61,7 +61,7 @@
       "label": "Gion · Outdoor Shogi",
       "mapPlace": "st_gion:Outdoor Shogi",
       "text": "Win Challenge 2. Reported prize: Ohagi.",
-      "note": "Guide-reported prize; the award and its exact inventory variant have not been confirmed in this version. Two inventory items share this name; this report does not identify which variant is awarded. Gion’s challenges close at 12-3.",
+      "note": "KHHSubs lists this prize; it hasn’t been checked in the game. Two items share this name, and KHHSubs doesn’t say which one you get. Gion’s challenges close at 12-3.",
       "links": [
         {
           "label": "Shogi instructions",
@@ -88,34 +88,7 @@
       "label": "Gion · Outdoor Shogi",
       "mapPlace": "st_gion:Outdoor Shogi",
       "text": "Win Challenge 3. Reported prize: Passion Pill.",
-      "note": "Guide-reported prize; the award and its exact inventory variant have not been confirmed in this version. Gion’s challenges close at 12-3.",
-      "links": [
-        {
-          "label": "Shogi instructions",
-          "href": "#minigame-shogi-challenges"
-        },
-        {
-          "label": "KHHSubs prize reference",
-          "href": "https://www.khhsubs.com/kenzan/playspots/"
-        }
-      ],
-      "verification": {
-        "status": "reported-name-only",
-        "source": "https://www.khhsubs.com/kenzan/playspots/",
-        "nativeBoundary": "critic-shogi-boundary.json; encrypted SPRX award code; no item-ID inference from name alone."
-      }
-    },
-    {
-      "sourceId": "reported-shogi-challenge-4",
-      "type": "reported",
-      "candidateItemIds": [
-        87
-      ],
-      "sourceRewardName": "Satsuma Shochu",
-      "label": "Gion · Outdoor Shogi",
-      "mapPlace": "st_gion:Outdoor Shogi",
-      "text": "Win Challenge 4. Reported prize: Satsuma Sweet Potato Shochu.",
-      "note": "Guide-reported prize; the award and its exact inventory variant have not been confirmed in this version. Gion’s challenges close at 12-3.",
+      "note": "KHHSubs lists this prize; it hasn’t been checked in the game. Gion’s challenges close at 12-3.",
       "links": [
         {
           "label": "Shogi instructions",
@@ -142,7 +115,7 @@
       "label": "Gion · Outdoor Shogi",
       "mapPlace": "st_gion:Outdoor Shogi",
       "text": "Win Challenge 5. Reported prize: Deluxe Passion Pill.",
-      "note": "Guide-reported prize; the award and its exact inventory variant have not been confirmed in this version. Gion’s challenges close at 12-3.",
+      "note": "KHHSubs lists this prize; it hasn’t been checked in the game. Gion’s challenges close at 12-3.",
       "links": [
         {
           "label": "Shogi instructions",
@@ -169,7 +142,7 @@
       "label": "Gion · Outdoor Shogi",
       "mapPlace": "st_gion:Outdoor Shogi",
       "text": "Win Challenge 6. Reported prize: Special Passion Pill.",
-      "note": "Guide-reported prize; the award and its exact inventory variant have not been confirmed in this version. Gion’s challenges close at 12-3.",
+      "note": "KHHSubs lists this prize; it hasn’t been checked in the game. Gion’s challenges close at 12-3.",
       "links": [
         {
           "label": "Shogi instructions",
@@ -196,7 +169,7 @@
       "label": "Gion · Outdoor Shogi",
       "mapPlace": "st_gion:Outdoor Shogi",
       "text": "Win Challenge 7. Reported prize: Special All-Purpose Medicine.",
-      "note": "Guide-reported prize; the award and its exact inventory variant have not been confirmed in this version. Gion’s challenges close at 12-3.",
+      "note": "KHHSubs lists this prize; it hasn’t been checked in the game. Gion’s challenges close at 12-3.",
       "links": [
         {
           "label": "Shogi instructions",
@@ -223,7 +196,7 @@
       "label": "Rakugai · Shogi Narikin",
       "mapPlace": "st_rakugaicho:Shogi Narikin",
       "text": "Win against a 9th Dan opponent. Reported prize: Castella.",
-      "note": "Guide-reported prize; the award and its exact inventory variant have not been confirmed in this version.",
+      "note": "KHHSubs lists this prize; it hasn’t been checked in the game.",
       "links": [
         {
           "label": "Shogi instructions",
@@ -250,7 +223,7 @@
       "label": "Rakugai · Shogi Narikin",
       "mapPlace": "st_rakugaicho:Shogi Narikin",
       "text": "Win against a 8th Dan opponent. Reported prize: Konpeito.",
-      "note": "Guide-reported prize; the award and its exact inventory variant have not been confirmed in this version.",
+      "note": "KHHSubs lists this prize; it hasn’t been checked in the game.",
       "links": [
         {
           "label": "Shogi instructions",
@@ -277,7 +250,7 @@
       "label": "Rakugai · Shogi Narikin",
       "mapPlace": "st_rakugaicho:Shogi Narikin",
       "text": "Win against a 7th Dan opponent. Reported prize: Deluxe All-Purpose Medicine.",
-      "note": "Guide-reported prize; the award and its exact inventory variant have not been confirmed in this version.",
+      "note": "KHHSubs lists this prize; it hasn’t been checked in the game.",
       "links": [
         {
           "label": "Shogi instructions",
@@ -304,7 +277,7 @@
       "label": "Rakugai · Shogi Narikin",
       "mapPlace": "st_rakugaicho:Shogi Narikin",
       "text": "Win against a 5th Dan opponent. Reported prize: Horse Meat.",
-      "note": "Guide-reported prize; the award and its exact inventory variant have not been confirmed in this version.",
+      "note": "KHHSubs lists this prize; it hasn’t been checked in the game.",
       "links": [
         {
           "label": "Shogi instructions",
@@ -331,7 +304,7 @@
       "label": "Rakugai · Shogi Narikin",
       "mapPlace": "st_rakugaicho:Shogi Narikin",
       "text": "Win against a 4th Dan opponent. Reported prize: Deluxe Vitality Pill.",
-      "note": "Guide-reported prize; the award and its exact inventory variant have not been confirmed in this version.",
+      "note": "KHHSubs lists this prize; it hasn’t been checked in the game.",
       "links": [
         {
           "label": "Shogi instructions",
@@ -358,7 +331,7 @@
       "label": "Rakugai · Shogi Narikin",
       "mapPlace": "st_rakugaicho:Shogi Narikin",
       "text": "Win against a 3rd Dan opponent. Reported prize: Deluxe Passion Pill.",
-      "note": "Guide-reported prize; the award and its exact inventory variant have not been confirmed in this version.",
+      "note": "KHHSubs lists this prize; it hasn’t been checked in the game.",
       "links": [
         {
           "label": "Shogi instructions",
@@ -385,7 +358,7 @@
       "label": "Rakugai · Shogi Narikin",
       "mapPlace": "st_rakugaicho:Shogi Narikin",
       "text": "Win against a 2nd Dan opponent. Reported prize: Vitality Pill.",
-      "note": "Guide-reported prize; the award and its exact inventory variant have not been confirmed in this version.",
+      "note": "KHHSubs lists this prize; it hasn’t been checked in the game.",
       "links": [
         {
           "label": "Shogi instructions",
@@ -412,34 +385,7 @@
       "label": "Rakugai · Shogi Narikin",
       "mapPlace": "st_rakugaicho:Shogi Narikin",
       "text": "Win against a 1st Dan opponent. Reported prize: Scallop.",
-      "note": "Guide-reported prize; the award and its exact inventory variant have not been confirmed in this version.",
-      "links": [
-        {
-          "label": "Shogi instructions",
-          "href": "#minigame-shogi-ranked"
-        },
-        {
-          "label": "KHHSubs prize reference",
-          "href": "https://www.khhsubs.com/kenzan/playspots/"
-        }
-      ],
-      "verification": {
-        "status": "reported-name-only",
-        "source": "https://www.khhsubs.com/kenzan/playspots/",
-        "nativeBoundary": "critic-shogi-boundary.json; encrypted SPRX award code; no item-ID inference from name alone."
-      }
-    },
-    {
-      "sourceId": "reported-shogi-ranked-1st-Kyū",
-      "type": "reported",
-      "candidateItemIds": [
-        86
-      ],
-      "sourceRewardName": "Nada Refined Sake",
-      "label": "Rakugai · Shogi Narikin",
-      "mapPlace": "st_rakugaicho:Shogi Narikin",
-      "text": "Win against a 1st Kyū opponent. Reported prize: Nada Sake.",
-      "note": "Guide-reported prize; the award and its exact inventory variant have not been confirmed in this version.",
+      "note": "KHHSubs lists this prize; it hasn’t been checked in the game.",
       "links": [
         {
           "label": "Shogi instructions",
@@ -466,34 +412,7 @@
       "label": "Rakugai · Shogi Narikin",
       "mapPlace": "st_rakugaicho:Shogi Narikin",
       "text": "Win against a 2nd Kyū opponent. Reported prize: Worms (Medium).",
-      "note": "Guide-reported prize; the award and its exact inventory variant have not been confirmed in this version.",
-      "links": [
-        {
-          "label": "Shogi instructions",
-          "href": "#minigame-shogi-ranked"
-        },
-        {
-          "label": "KHHSubs prize reference",
-          "href": "https://www.khhsubs.com/kenzan/playspots/"
-        }
-      ],
-      "verification": {
-        "status": "reported-name-only",
-        "source": "https://www.khhsubs.com/kenzan/playspots/",
-        "nativeBoundary": "critic-shogi-boundary.json; encrypted SPRX award code; no item-ID inference from name alone."
-      }
-    },
-    {
-      "sourceId": "reported-shogi-ranked-3rd-Kyū",
-      "type": "reported",
-      "candidateItemIds": [
-        85
-      ],
-      "sourceRewardName": "Unrefined Sake",
-      "label": "Rakugai · Shogi Narikin",
-      "mapPlace": "st_rakugaicho:Shogi Narikin",
-      "text": "Win against a 3rd Kyū opponent. Reported prize: Cloudy Sake.",
-      "note": "Guide-reported prize; the award and its exact inventory variant have not been confirmed in this version.",
+      "note": "KHHSubs lists this prize; it hasn’t been checked in the game.",
       "links": [
         {
           "label": "Shogi instructions",
@@ -520,7 +439,7 @@
       "label": "Rakugai · Shogi Narikin",
       "mapPlace": "st_rakugaicho:Shogi Narikin",
       "text": "Win against a 4th Kyū opponent. Reported prize: Snail.",
-      "note": "Guide-reported prize; the award and its exact inventory variant have not been confirmed in this version.",
+      "note": "KHHSubs lists this prize; it hasn’t been checked in the game.",
       "links": [
         {
           "label": "Shogi instructions",
@@ -547,7 +466,7 @@
       "label": "Rakugai · Shogi Narikin",
       "mapPlace": "st_rakugaicho:Shogi Narikin",
       "text": "Win against a 5th Kyū opponent. Reported prize: Ginger.",
-      "note": "Guide-reported prize; the award and its exact inventory variant have not been confirmed in this version.",
+      "note": "KHHSubs lists this prize; it hasn’t been checked in the game.",
       "links": [
         {
           "label": "Shogi instructions",
@@ -574,7 +493,7 @@
       "label": "Rakugai · Shogi Narikin",
       "mapPlace": "st_rakugaicho:Shogi Narikin",
       "text": "Win against a 6th Kyū opponent. Reported prize: Togarashi.",
-      "note": "Guide-reported prize; the award and its exact inventory variant have not been confirmed in this version.",
+      "note": "KHHSubs lists this prize; it hasn’t been checked in the game.",
       "links": [
         {
           "label": "Shogi instructions",
@@ -602,34 +521,7 @@
       "label": "Rakugai · Shogi Narikin",
       "mapPlace": "st_rakugaicho:Shogi Narikin",
       "text": "Win against a 7th Kyū opponent. Reported prize: Onigiri.",
-      "note": "Guide-reported prize; the award and its exact inventory variant have not been confirmed in this version. Two inventory items share this name; this report does not identify which variant is awarded.",
-      "links": [
-        {
-          "label": "Shogi instructions",
-          "href": "#minigame-shogi-ranked"
-        },
-        {
-          "label": "KHHSubs prize reference",
-          "href": "https://www.khhsubs.com/kenzan/playspots/"
-        }
-      ],
-      "verification": {
-        "status": "reported-name-only",
-        "source": "https://www.khhsubs.com/kenzan/playspots/",
-        "nativeBoundary": "critic-shogi-boundary.json; encrypted SPRX award code; no item-ID inference from name alone."
-      }
-    },
-    {
-      "sourceId": "reported-shogi-ranked-8th-Kyū",
-      "type": "reported",
-      "candidateItemIds": [
-        82
-      ],
-      "sourceRewardName": "Tri-Colour Dango",
-      "label": "Rakugai · Shogi Narikin",
-      "mapPlace": "st_rakugaicho:Shogi Narikin",
-      "text": "Win against a 8th Kyū opponent. Reported prize: Three Color Dango.",
-      "note": "Guide-reported prize; the award and its exact inventory variant have not been confirmed in this version.",
+      "note": "KHHSubs lists this prize; it hasn’t been checked in the game. Two items share this name, and KHHSubs doesn’t say which one you get.",
       "links": [
         {
           "label": "Shogi instructions",
@@ -656,7 +548,7 @@
       "label": "Rakugai · Shogi Narikin",
       "mapPlace": "st_rakugaicho:Shogi Narikin",
       "text": "Win against a 9th Kyū opponent. Reported prize: Kujo Negi.",
-      "note": "Guide-reported prize; the award and its exact inventory variant have not been confirmed in this version.",
+      "note": "KHHSubs lists this prize; it hasn’t been checked in the game.",
       "links": [
         {
           "label": "Shogi instructions",
@@ -683,7 +575,7 @@
       "label": "Rakugai · Shogi Narikin",
       "mapPlace": "st_rakugaicho:Shogi Narikin",
       "text": "Win against a 10th Kyū opponent. Reported prize: Manju.",
-      "note": "Guide-reported prize; the award and its exact inventory variant have not been confirmed in this version.",
+      "note": "KHHSubs lists this prize; it hasn’t been checked in the game.",
       "links": [
         {
           "label": "Shogi instructions",
@@ -698,88 +590,6 @@
         "status": "reported-name-only",
         "source": "https://www.khhsubs.com/kenzan/playspots/",
         "nativeBoundary": "critic-shogi-boundary.json; encrypted SPRX award code; no item-ID inference from name alone."
-      }
-    },
-    {
-      "sourceId": "reported-melon-applied",
-      "type": "reported",
-      "candidateItemIds": [
-        25
-      ],
-      "label": "Riverside Path · Iaigiri Spirit Tempering",
-      "text": "Applied Training: clear it again after learning its first-clear Heat Action. Reported prize: Deluxe Passion Pill.",
-      "note": "Guide-reported prize; the award and its exact inventory variant have not been confirmed in this version.",
-      "mapArea": "st_kaido_kawa",
-      "links": [
-        {
-          "label": "Course requirements",
-          "href": "#training-melon-applied"
-        },
-        {
-          "label": "KHHSubs prize reference",
-          "href": "https://www.khhsubs.com/kenzan/playspots/"
-        }
-      ],
-      "verification": {
-        "status": "reported-name-only",
-        "source": "https://www.khhsubs.com/kenzan/playspots/",
-        "nativeBoundary": "Published reward retained separately pending exact native award verification."
-      }
-    },
-    {
-      "sourceId": "reported-melon-boar",
-      "type": "reported",
-      "candidateItemIds": [
-        24
-      ],
-      "label": "Iaigiri Spirit Tempering · Special Lecture - Boar Scroll",
-      "text": "Clear Special Lecture - Boar Scroll again after learning its first-clear Heat Action. Reported prize: Passion Pill.",
-      "note": "Guide-reported prize; the award and its exact inventory variant have not been confirmed in this version. En no Ozuma starts this course at Hozoin during the Chapter 8 tournament, then trains on Riverside Path from 9-1.",
-      "mapArea": "st_kaido_kawa",
-      "links": [
-        {
-          "label": "Course requirements",
-          "href": "#training-melon-boar-scroll"
-        },
-        {
-          "label": "KHHSubs prize reference",
-          "href": "https://www.khhsubs.com/kenzan/playspots/"
-        },
-        {
-          "label": "First lesson at Hozoin Temple",
-          "mapArea": "st_hozoin"
-        }
-      ],
-      "verification": {
-        "status": "reported-name-only",
-        "source": "https://www.khhsubs.com/kenzan/playspots/",
-        "nativeBoundary": "Published reward retained separately pending exact native award verification."
-      }
-    },
-    {
-      "sourceId": "reported-melon-snake",
-      "type": "reported",
-      "candidateItemIds": [
-        26
-      ],
-      "label": "Riverside Path · Iaigiri Spirit Tempering",
-      "text": "Special Lecture - Snake Scroll: clear it again after learning its first-clear Heat Action. Reported prize: Special Passion Pill.",
-      "note": "Guide-reported prize; the award and its exact inventory variant have not been confirmed in this version.",
-      "mapArea": "st_kaido_kawa",
-      "links": [
-        {
-          "label": "Course requirements",
-          "href": "#training-melon-snake-scroll"
-        },
-        {
-          "label": "KHHSubs prize reference",
-          "href": "https://www.khhsubs.com/kenzan/playspots/"
-        }
-      ],
-      "verification": {
-        "status": "reported-name-only",
-        "source": "https://www.khhsubs.com/kenzan/playspots/",
-        "nativeBoundary": "Published reward retained separately pending exact native award verification."
       }
     }
   ],
@@ -3690,7 +3500,7 @@
       "itemId": 632,
       "name": "Battle Pills",
       "sources": [],
-      "sourceNote": "No carried-item source has been verified for this entry. The feeding menu accepts it, but it may not be obtainable in normal play."
+      "sourceNote": "No known way to get this item. The feeding menu accepts it, but it may not be obtainable in normal play."
     },
     {
       "itemId": 140,
@@ -6579,8 +6389,8 @@
         {
           "type": "reward",
           "label": "Kōetsu’s basement · Scarecrow Formations",
-          "text": "Scarecrow Formations has prize-selection branches that award Deluxe Passion Pill.",
-          "note": "The formation and selected prize branch determine the reward. The exact prize-selection rule is not yet verified; this item is not guaranteed for every clear.",
+          "text": "Repeat clears award Deluxe Passion Pill when your in-game clear time falls in its window: Single 1:10.03–1:20.00, Twin 1:40.03–1:50.00, Oni and Shinobi 1:30.03–1:40.00, Great Strength 2:05.03–2:15.00, Enduring Strength, Two Heavens and Purgatory 2:35.03–2:45.00, Enlightenment and Ultimate 2:15.03–2:25.00.",
+          "note": "Repeat prizes go by your in-game clear time, not your leaderboard place. First-clear rewards are separate.",
           "mapArea": "st_koetsu_chika",
           "href": "#training-scarecrow",
           "quantity": 1,
@@ -7640,7 +7450,7 @@
           "type": "reward",
           "label": "Gion · Opening debt collection",
           "text": "Collect Tenguya Drugs’ debt during the opening collection round; the owner gives a Deluxe Vitality Pill as an apology.",
-          "note": "Opening Tatsuya sequence. The native actor is restricted by the opening chapter’s collection progress.",
+          "note": "Opening Tatsuya sequence. The owner is only there while that opening collection round is under way.",
           "mapPlace": "st_gion:Tenguya Drugs",
           "quantity": 1,
           "native": {
@@ -8370,8 +8180,8 @@
         {
           "type": "reward",
           "label": "Kōetsu’s basement · Scarecrow Formations",
-          "text": "Scarecrow Formations has prize-selection branches that award Deluxe Vitality Pill.",
-          "note": "The formation and selected prize branch determine the reward. The exact prize-selection rule is not yet verified; this item is not guaranteed for every clear.",
+          "text": "Repeat clears award Deluxe Vitality Pill when your in-game clear time falls in its window: Single Strength 2:20.03–2:30.00, Twin Strength, Enlightenment and Ultimate 2:25.03–2:35.00, Great Strength 2:15.03–2:25.00, Enduring Strength, Two Heavens and Purgatory 2:45.03–2:55.00.",
+          "note": "Repeat prizes go by your in-game clear time, not your leaderboard place. First-clear rewards are separate.",
           "mapArea": "st_koetsu_chika",
           "href": "#training-scarecrow",
           "quantity": 1,
@@ -12286,7 +12096,7 @@
           "label": "Forest Path · Horse Archery Grounds",
           "mapPlace": "st_kaido_rindo:Horse Archery Grounds",
           "text": "Intermediate: aim for at least 465 points (KHHSubs).",
-          "note": "The prize item is confirmed in this version. The exact displayed-score cutoff has not yet been checked in the game data.",
+          "note": "The prize is confirmed. The score you need comes from KHHSubs and hasn’t been checked in the game.",
           "quantity": 1,
           "links": [
             {
@@ -13375,7 +13185,7 @@
       "itemId": 47,
       "name": "Kusa Dango",
       "sources": [],
-      "sourceNote": "No carried-item source has been verified for this entry. The feeding menu accepts it, but it may not be obtainable in normal play."
+      "sourceNote": "No known way to get this item. The feeding menu accepts it, but it may not be obtainable in normal play."
     },
     {
       "itemId": 83,
@@ -13551,13 +13361,13 @@
       "itemId": 97,
       "name": "Large Grilled Dango",
       "sources": [],
-      "sourceNote": "No carried-item source has been verified for this entry. The feeding menu accepts it, but it may not be obtainable in normal play."
+      "sourceNote": "No known way to get this item. The feeding menu accepts it, but it may not be obtainable in normal play."
     },
     {
       "itemId": 98,
       "name": "Large Kusa Dango",
       "sources": [],
-      "sourceNote": "No carried-item source has been verified for this entry. The feeding menu accepts it, but it may not be obtainable in normal play."
+      "sourceNote": "No known way to get this item. The feeding menu accepts it, but it may not be obtainable in normal play."
     },
     {
       "itemId": 188,
@@ -14576,7 +14386,7 @@
           "label": "Forest Path · Horse Archery Grounds",
           "mapPlace": "st_kaido_rindo:Horse Archery Grounds",
           "text": "Beginner: aim for at least 530 points (KHHSubs).",
-          "note": "The prize item is confirmed in this version. The exact displayed-score cutoff has not yet been checked in the game data.",
+          "note": "The prize is confirmed. The score you need comes from KHHSubs and hasn’t been checked in the game.",
           "quantity": 1,
           "links": [
             {
@@ -14901,7 +14711,7 @@
       "itemId": 84,
       "name": "Ohagi",
       "sources": [],
-      "sourceNote": "No carried-item source has been verified for this entry. The feeding menu accepts it, but it may not be obtainable in normal play."
+      "sourceNote": "No known way to get this item. The feeding menu accepts it, but it may not be obtainable in normal play."
     },
     {
       "itemId": 40,
@@ -15768,7 +15578,7 @@
           "type": "reward",
           "label": "Rakugai · Etchuya Drugs customer gift",
           "text": "Receive Passion Pill from the apprentice as thanks for repeated purchases.",
-          "note": "The native dialogue confirms the gift; the exact purchase-count threshold is not yet verified.",
+          "note": "The apprentice’s dialogue confirms the gift, but how many purchases it takes is unknown.",
           "mapPlace": "st_rakugaicho:Etchuya Drugs",
           "quantity": 1,
           "native": {
@@ -16364,8 +16174,8 @@
         {
           "type": "reward",
           "label": "Kōetsu’s basement · Scarecrow Formations",
-          "text": "Scarecrow Formations has prize-selection branches that award Passion Pill.",
-          "note": "The formation and selected prize branch determine the reward. The exact prize-selection rule is not yet verified; this item is not guaranteed for every clear.",
+          "text": "Repeat clears award Passion Pill when your in-game clear time falls in its window: Single 1:20.03–1:30.00, Twin 1:50.03–2:00.00, Oni and Shinobi 1:40.03–1:50.00, Single Strength 2:10.03–2:20.00, Twin Strength 2:15.03–2:25.00.",
+          "note": "Repeat prizes go by your in-game clear time, not your leaderboard place. First-clear rewards are separate.",
           "mapArea": "st_koetsu_chika",
           "href": "#training-scarecrow",
           "quantity": 1,
@@ -17649,7 +17459,7 @@
           "label": "Forest Path · Horse Archery Grounds",
           "mapPlace": "st_kaido_rindo:Horse Archery Grounds",
           "text": "Advanced: aim for at least 435 points (KHHSubs).",
-          "note": "The prize item is confirmed in this version. The exact displayed-score cutoff has not yet been checked in the game data.",
+          "note": "The prize is confirmed. The score you need comes from KHHSubs and hasn’t been checked in the game.",
           "quantity": 1,
           "links": [
             {
@@ -17766,7 +17576,7 @@
       "itemId": 345,
       "name": "Rubbish",
       "sources": [],
-      "sourceNote": "No carried-item source has been verified for this entry. The feeding menu accepts it, but it may not be obtainable in normal play."
+      "sourceNote": "No known way to get this item. The feeding menu accepts it, but it may not be obtainable in normal play."
     },
     {
       "itemId": 331,
@@ -19483,7 +19293,7 @@
           "type": "reward",
           "label": "Rakugai · Etchuya Drugs customer gift",
           "text": "Receive Special All-Purpose Medicine from the apprentice as thanks for repeated purchases.",
-          "note": "The native dialogue confirms the gift; the exact purchase-count threshold is not yet verified.",
+          "note": "The apprentice’s dialogue confirms the gift, but how many purchases it takes is unknown.",
           "mapPlace": "st_rakugaicho:Etchuya Drugs",
           "quantity": 1,
           "native": {
@@ -22999,8 +22809,8 @@
         {
           "type": "reward",
           "label": "Kōetsu’s basement · Scarecrow Formations",
-          "text": "Scarecrow Formations has prize-selection branches that award Special Vitality Pill.",
-          "note": "The formation and selected prize branch determine the reward. The exact prize-selection rule is not yet verified; this item is not guaranteed for every clear.",
+          "text": "Some repeat clears award Special Vitality Pill; the clear time it needs hasn’t been found.",
+          "note": "Repeat prizes go by your in-game clear time, not your leaderboard place. First-clear rewards are separate.",
           "mapArea": "st_koetsu_chika",
           "href": "#training-scarecrow",
           "quantity": 1,
@@ -25653,8 +25463,8 @@
         {
           "type": "reward",
           "label": "Kōetsu’s basement · Scarecrow Formations",
-          "text": "Scarecrow Formations has prize-selection branches that award Vitality Pill.",
-          "note": "The formation and selected prize branch determine the reward. The exact prize-selection rule is not yet verified; this item is not guaranteed for every clear.",
+          "text": "Repeat clears award Vitality Pill when your in-game clear time falls in its window: Single 1:30.03–1:40.00, Twin 2:00.03–2:10.00, Oni and Shinobi 1:50.03–2:00.00.",
+          "note": "Repeat prizes go by your in-game clear time, not your leaderboard place. First-clear rewards are separate.",
           "mapArea": "st_koetsu_chika",
           "href": "#training-scarecrow",
           "quantity": 1,
@@ -27226,7 +27036,7 @@
           "label": "Forest Path · Horse Archery Grounds",
           "mapPlace": "st_kaido_rindo:Horse Archery Grounds",
           "text": "Expert: aim for at least 520 points (KHHSubs).",
-          "note": "The prize item is confirmed in this version. The exact displayed-score cutoff has not yet been checked in the game data.",
+          "note": "The prize is confirmed. The score you need comes from KHHSubs and hasn’t been checked in the game.",
           "quantity": 1,
           "links": [
             {

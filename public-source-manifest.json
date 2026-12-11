@@ -1,5 +1,5 @@
 {
-  "version": "0.3.8",
+  "version": "0.3.9",
   "scope": "readable-guide-source",
   "files": [
     {
@@ -49,13 +49,18 @@
     },
     {
       "file": "atlas/search-relevance.js",
-      "bytes": 4419,
-      "sha256": "66264bf451198dc682b90a36140480f73f23c3ee1fec72e942242109ecc798f3"
+      "bytes": 4747,
+      "sha256": "78559929049df2d6cbf66901e2b05cb6fa6c080756f2c85c2cc50dc1e3369ecb"
     },
     {
       "file": "data/activities/coliseum-portraits.json",
       "bytes": 3809,
       "sha256": "ed108bf3744c8d50564d9ba52e3f4808e34c8b4f367ef0a1042ec0b7f73aef1b"
+    },
+    {
+      "file": "data/activities/coliseum-requirements.json",
+      "bytes": 13242,
+      "sha256": "1a29c81a2c287677064cc08ccb1befa3f3a148227c7a0f13af1091b27cae54de"
     },
     {
       "file": "data/activities/locker-key-directions.json",
@@ -69,23 +74,23 @@
     },
     {
       "file": "data/activities/revelation-training.json",
-      "bytes": 9190,
-      "sha256": "a507abd656d667f85bfa60a3aac66a9157d1776f4957504c1d56c30e9643fe40"
+      "bytes": 9454,
+      "sha256": "3b44efd689e8ae7c3c447c415cf11d06ceabd2a68db4227e4a2242a6c826d0cc"
     },
     {
       "file": "data/activities/revelations.json",
-      "bytes": 14889,
-      "sha256": "b63f408e5ed316e1af31f059a8bd9a759ac9a5284ec342d8ba09b6c35fe86e46"
+      "bytes": 14862,
+      "sha256": "967527ffe29b189bc7d43a59cf34e085b422ec72cefc29342198fe9976f864ab"
     },
     {
       "file": "data/activities/training-inventions.json",
-      "bytes": 13237,
-      "sha256": "24932933cda065010768ef3279eea2c0eab2205636f23dece66160f28f95bae6"
+      "bytes": 13221,
+      "sha256": "b5acf79277195d0c449adcae8d760b47470a7a3975a93268d870e958515b83b1"
     },
     {
       "file": "data/activities/training-komaki.json",
-      "bytes": 6693,
-      "sha256": "8f763811e07ea51b6388188ff0bb1c650e64f81c5123b206f2b72bbe6a171c13"
+      "bytes": 6703,
+      "sha256": "91c07b51c16c352afe9c537c4d4410691bb0efeaf982a1fdafb07c009e03ec5b"
     },
     {
       "file": "data/activities/training-mastery.json",
@@ -94,8 +99,8 @@
     },
     {
       "file": "data/activities/training-other.json",
-      "bytes": 13938,
-      "sha256": "4411042d9336de00681a5fcabcc8905d20c0765341402a5053edbf6a679c3a30"
+      "bytes": 13804,
+      "sha256": "9e18a3fc92a16e4fdee859f7edfe2b4392ec884dee79355d1235ab5b1ad00398"
     },
     {
       "file": "data/activities/training-outdoor.json",
@@ -119,8 +124,8 @@
     },
     {
       "file": "data/equipment/equipment-effects.json",
-      "bytes": 59155,
-      "sha256": "1d2c85e63a06b273f6306afabf9e8f8128164ee7761cd0a01c04eb5bdf36b250"
+      "bytes": 58868,
+      "sha256": "f6abc2ccd730667e60d3269cfb41d1e1df737eeed0ae7b27543923c8bcf14575"
     },
     {
       "file": "data/equipment/equipment-reference.json",
@@ -129,28 +134,63 @@
     },
     {
       "file": "data/equipment/equipment-sources.json",
-      "bytes": 63895,
-      "sha256": "13c6182e1a803ab1be2c0b5bd550108c385a410b45a421fab9174ef2040cd8e4"
+      "bytes": 63664,
+      "sha256": "3a8ae4a96268049f51e8ab032dbca8c0205c20f8bf399b24f45d0ffa57bf51e9"
     },
     {
       "file": "data/inventory/inventory-context.json",
-      "bytes": 9322,
-      "sha256": "f9605f96b0e59cd5039af1b6eb9575f36a95dac2ecd0fd17290d253d63c1698e"
+      "bytes": 8834,
+      "sha256": "4bc89c97fa3b01c637075e6c334e8614154976f3965adfa65f39af08ee327187"
     },
     {
       "file": "data/inventory/inventory-reference.json",
-      "bytes": 1279357,
-      "sha256": "3a86cf2ae2bcede722876f66a4f17f5ad8ce380d1fb76dab7a86adf43b674a21"
+      "bytes": 1336223,
+      "sha256": "b22baad9a7e168467322619e36ce9a6cb518fa69d86ae9932d71ab552151a22a"
     },
     {
       "file": "data/inventory/restaurant-items.json",
       "bytes": 436725,
-      "sha256": "a3c9af5a935865891c9ebea7dfd190338d69bafd917b7385b0f0cd604ce86751"
+      "sha256": "327bc3a16db4d653df668dc3fa39803dade5c75e2a483c03640fadfc1f5c29dd"
     },
     {
       "file": "data/quests/quest-milestones-data.json",
       "bytes": 69556,
       "sha256": "3118438a3b375acec1eec642b7b1ff4a383df84dc1ddc89aadadea23783ed456"
+    },
+    {
+      "file": "data/requirements/restaurant.json",
+      "bytes": 668,
+      "sha256": "949992400c9f8d4cbf68ee2b6cb25a5e8be1477e38c4600e872c910429e53179"
+    },
+    {
+      "file": "data/requirements/revelations.json",
+      "bytes": 10750,
+      "sha256": "154fda15d788f315ad115e8c3c56ca79f6106c2b826783d34f849dd1eecb77e0"
+    },
+    {
+      "file": "data/requirements/sideshows.json",
+      "bytes": 4234,
+      "sha256": "9fc0bc5ed5fda5e2eef0f2044bd986d38d5af7ea4437244f7599a3354e26e5bb"
+    },
+    {
+      "file": "data/requirements/substories.json",
+      "bytes": 39062,
+      "sha256": "f439a1a85ea3322eeb559d275f9f7e84b758790278623548e06071d8d2a4ac2c"
+    },
+    {
+      "file": "data/requirements/training.json",
+      "bytes": 50733,
+      "sha256": "8fa03235c17bf954b1f81b5bdcdee2850e960394c7eb29b1ebb9b8e1a116c106"
+    },
+    {
+      "file": "data/requirements/ultimate.json",
+      "bytes": 10645,
+      "sha256": "0b5708e94d01098a11f02630f3542cbf4ebb19db1b208870e6f01d0fcb756da1"
+    },
+    {
+      "file": "data/requirements/weapon-stock.json",
+      "bytes": 4853,
+      "sha256": "32c2bce31a9fcc04b28b112ef484ce00c390b189745a1a57c4bc7f16b89dfcb4"
     },
     {
       "file": "data/shogi/artwork-sets.json",
@@ -194,8 +234,8 @@
     },
     {
       "file": "data/turtles/turtle-food-sources.json",
-      "bytes": 957938,
-      "sha256": "d05d33026597ebd62379a793afad879d2893c3e0d88cdbc7e6a24bc9dc916b1f"
+      "bytes": 950009,
+      "sha256": "f8d6ca99e9bb3d0c22c96cd6c6225fcf2883e6f3bca1cccd4b870dd89aed0efc"
     },
     {
       "file": "data/turtles/turtle-foods.json",
@@ -206,6 +246,11 @@
       "file": "data/turtles/turtle-native-data.json",
       "bytes": 152410,
       "sha256": "29bc6c13894f3317529796a358fb3e639f7a428419205a9bf8ea6becdd37b8a7"
+    },
+    {
+      "file": "data/weapons/lent-weapons.json",
+      "bytes": 5802,
+      "sha256": "c92d759c88f1f23abd46a59a463b7054d8c1d718d190681ae089b6354fcb6ba6"
     },
     {
       "file": "data/weapons/weapon-artwork.json",
@@ -224,8 +269,8 @@
     },
     {
       "file": "data/weapons/weapon-materials.json",
-      "bytes": 298251,
-      "sha256": "4c445850a6d4e4899f2438884f3b25fd24cbaf8512b19ae8997775a0c482b5af"
+      "bytes": 298420,
+      "sha256": "46887f885bc0c676fb8d686b2bf17ed612f14d3b866b6ab195da5d457d9bdc0f"
     },
     {
       "file": "data/weapons/weapon-pairs.json",
@@ -249,8 +294,8 @@
     },
     {
       "file": "data/weapons/weapon-visual-effects.json",
-      "bytes": 235629,
-      "sha256": "8b2c5920122fcc0c6ab5576f76c5fcfea136127008f6530aa0801364b49211b2"
+      "bytes": 656874,
+      "sha256": "5a71e04e300ae8bc1d7502c23dd3c04f72951ee58ee84a552d389c810a4d3bd7"
     },
     {
       "file": "docs/research/save-import-ps3.md",
@@ -264,18 +309,18 @@
     },
     {
       "file": "docs/research/shogi-engines-in-the-guide.md",
-      "bytes": 5062,
-      "sha256": "db46fe2b30600ce4e10b2bbdb0a6c7767b8caf938531230c63a86dd1b0733ea8"
+      "bytes": 5257,
+      "sha256": "f68ca887291ca69648cf86de4d222865808f63f55db114770375c1154015b391"
     },
     {
       "file": "docs/research/shogi-finding-winning-routes.md",
-      "bytes": 12492,
-      "sha256": "37754321284c7ae5fd41f40c5a1a08a02a51a348ffe405ba1ac3deecc69b6bc0"
+      "bytes": 12981,
+      "sha256": "e7b82af21c24f151cebed869c488be2daf22d71948756fd1c93a5ace898f6c70"
     },
     {
       "file": "docs/research/shogi-how-kenzan-chooses-a-move.md",
-      "bytes": 26839,
-      "sha256": "78a1e4a8840e73d88bd0c18af49248586ca01b256072e36ef1a228ac81396bac"
+      "bytes": 28941,
+      "sha256": "fbe2517d11b71a8eb19fae5f4cc448500e1dd6862da1b5dfbc51123adb56a991"
     },
     {
       "file": "docs/research/shogi-native.md",
@@ -319,18 +364,18 @@
     },
     {
       "file": "maps/data/atlas-shop-inventory.json",
-      "bytes": 52548,
-      "sha256": "2ca6c3f09e32ccac419002334ad29efa6eb5d7209947edc4e59eddcb5648cf9e"
+      "bytes": 52653,
+      "sha256": "8f57d3b8bae6a08c34048281bb8be8c4294b26126294e47be345d7c1fb11f1f7"
     },
     {
       "file": "maps/data/atlas-steps-commissions-bounties.json",
       "bytes": 12586,
-      "sha256": "931ee5915bea09e1d5e75af3c5136952260186f3ad0b8b525996bf4e98c7efbc"
+      "sha256": "e1ac8e2e35d076b09c8b35bea68899e445ffe972bc83cb1925c8f48f1abb9c22"
     },
     {
       "file": "maps/data/atlas-steps-requests.json",
-      "bytes": 41924,
-      "sha256": "91af4b02612b53c3d73898bf030f330974030c9caaed4b1ba4ac3f3320dc4f51"
+      "bytes": 41950,
+      "sha256": "784605e5dceaeab887086cc96cd49dfbf83b9174985d5570d191b37750595384"
     },
     {
       "file": "maps/data/atlas-streets.json",
@@ -344,8 +389,8 @@
     },
     {
       "file": "maps/data/collectible-rewards.json",
-      "bytes": 26195,
-      "sha256": "2e43fcdd21a28450d4618f45abafd5cb7222dde0e2832dd77292d4088fb48d1c"
+      "bytes": 26168,
+      "sha256": "74a9709995077fa0da5009241a2db33874685c30a8727e17ac15fab8e7dcad67"
     },
     {
       "file": "maps/data/native/pins.json",
@@ -369,8 +414,8 @@
     },
     {
       "file": "README.public.md",
-      "bytes": 9039,
-      "sha256": "f8e5999401ed7e7a4bff49a1fff5c37efcb8daaeea5325cfe0301f1b1880ae49"
+      "bytes": 9201,
+      "sha256": "6543e846708a3d720dced64453b7e2683834dc0d7d7aa13d766cdb20a5446b53"
     },
     {
       "file": "simulation/turtle-racing/race-actor-geometry.cjs",
@@ -498,6 +543,16 @@
       "sha256": "cce94f5a1ec5d3b1f4fa50e785427d1570a02d9d4c4d133a8395fe01e797df5d"
     },
     {
+      "file": "src/activities/coliseum-requirements.cjs",
+      "bytes": 5461,
+      "sha256": "34df8db99c6526e77a438e684f2cb23693b953197735cc6e58b9fa389c2bc049"
+    },
+    {
+      "file": "src/activities/coliseum-requirements.css",
+      "bytes": 204,
+      "sha256": "a69f65f888ac5e885dbce97e2b8c7ddeda8e3d0afd276c20ac4541af98690e06"
+    },
+    {
       "file": "src/activities/collectible-guide.cjs",
       "bytes": 5544,
       "sha256": "2e1ca8604a27fac4ba048ab51c19e7332e1f88186b87956aaf26b71e2d9b36e4"
@@ -508,9 +563,19 @@
       "sha256": "5a8ab3d9c1b67a9e4ccb48210e5d5a2c54f1d9087d44efe4900c36a401449e47"
     },
     {
+      "file": "src/activities/minigame-records.js",
+      "bytes": 3042,
+      "sha256": "f69834b09e43b72193f8906045aa83098815bd42bafd311bf02334c3dd5b8415"
+    },
+    {
+      "file": "src/activities/restaurant-requirements.cjs",
+      "bytes": 1381,
+      "sha256": "45ab865a6d5db4bb821988ea45cd2d5a9b0adca22dbc367ee9b9d0837a93f7a5"
+    },
+    {
       "file": "src/activities/revelation-guide.cjs",
-      "bytes": 11825,
-      "sha256": "9de82a1ac199226a5bf20a54b136630fdd4f08fe4aaadd59a8142ad45eba28e0"
+      "bytes": 13465,
+      "sha256": "00c452371986552841f0aa5cdeb0d530ccd4f49448a334a5dc3c1b9694e0f607"
     },
     {
       "file": "src/activities/shogi-rank.js",
@@ -518,14 +583,34 @@
       "sha256": "6af06839ddbb00773b94b5db5c37fc1c83e583f78c6d69740e826cad44314dae"
     },
     {
+      "file": "src/activities/sideshow-requirements.cjs",
+      "bytes": 1538,
+      "sha256": "29fe574a0ec36ac9bf128ed547be90bfa759003aa85ec229fdd52f6ac03ecdf9"
+    },
+    {
       "file": "src/activities/training-guide.cjs",
-      "bytes": 15227,
-      "sha256": "3453ea8fb0763650f8a75f5493c0c91f078da4b458cd9110b5b57488f3172cfe"
+      "bytes": 16692,
+      "sha256": "2e14ea649846794ec59e1a1aced7303c256ee73e1762ac230cf33d9855c20acc"
     },
     {
       "file": "src/activities/training-records.js",
-      "bytes": 3238,
-      "sha256": "107f047d024157db73d34c9e8bdf12d1dc03d183b7ab6cfda194af17782f1979"
+      "bytes": 3261,
+      "sha256": "d3367bd6534c52c19a5ffbe972b11d48d910f6231a6837e1090c522ea0072f7d"
+    },
+    {
+      "file": "src/activities/training-requirements.cjs",
+      "bytes": 1214,
+      "sha256": "deaa0df4a9de22c33a54751e9eb4a175d4299629d508bd6f5dfa23ac7a770a4f"
+    },
+    {
+      "file": "src/activities/ultimate-records.js",
+      "bytes": 2102,
+      "sha256": "81f383dcef86e2050b4189ed13c51cdeeaf5d53e6752a186ca68f178d9e1df6e"
+    },
+    {
+      "file": "src/activities/ultimate-requirements.cjs",
+      "bytes": 1790,
+      "sha256": "e339bc3f4bab0fc03507dea05d1c144072d294dd64d566e660428ee415197af5"
     },
     {
       "file": "src/activities/waterfall-scores.js",
@@ -619,13 +704,13 @@
     },
     {
       "file": "src/guide/guide-sidebar.cjs",
-      "bytes": 4191,
-      "sha256": "20ed0f2558bcc7152e840f12113ba252bffcd35cc2caa6207d9628c76e615a62"
+      "bytes": 4329,
+      "sha256": "3412409e8eb669acb2cec831733743c9167e267bc49cd7b0104eebec4daeba24"
     },
     {
       "file": "src/guide/guide-sidebar.css",
-      "bytes": 13077,
-      "sha256": "8e95fd0e4ff9486365f52a0fb6eb3006c5a3783390bb6ebd01c66df818e2d72c"
+      "bytes": 13722,
+      "sha256": "a7934ba548997f95e4b531e261b3aae8d4b107b9153190feb8b68d635106ce3f"
     },
     {
       "file": "src/guide/guide-sidebar.js",
@@ -649,13 +734,13 @@
     },
     {
       "file": "src/guide/guide.css",
-      "bytes": 65141,
-      "sha256": "56a2b6890eaa187d95bf4f7e99264ef4e27c79bf7b71edf049911dca80289422"
+      "bytes": 66922,
+      "sha256": "b676ef007913a112700c9774de9c80adfd1bc641812ed2e5584fae4b5555eb99"
     },
     {
       "file": "src/guide/guide.js",
-      "bytes": 25925,
-      "sha256": "463406b8033770080c278e2b855ac7fd68d4e33eda6a4deabd6abc375c59f0bc"
+      "bytes": 27160,
+      "sha256": "510c7b5cafc227c771f83ad7018d3dc6937251a9daa6572db36664784f115a5b"
     },
     {
       "file": "src/guide/lazy-details.cjs",
@@ -679,8 +764,8 @@
     },
     {
       "file": "src/guide/public-source.cjs",
-      "bytes": 6673,
-      "sha256": "a3db447edb6a16646eeab9a3d67812c80a54d52110359b932b8b70bd4aa2ddc7"
+      "bytes": 7028,
+      "sha256": "2a5250de6e3da5f5267813d8f101eaf6421a0ca533f1974c32f598768462cc65"
     },
     {
       "file": "src/guide/render-appearance.cjs",
@@ -704,13 +789,13 @@
     },
     {
       "file": "src/guide/search-data.cjs",
-      "bytes": 9183,
-      "sha256": "afbba9abef4c98c7819e68620d2075b68d9a91e9a683a6f3b21b7086bac2af6d"
+      "bytes": 9243,
+      "sha256": "7e0d6a63e121c7cfe7b0f11d59fc5371b1a9e3733d825dad2d97e7ea89533cc7"
     },
     {
       "file": "src/guide/search-index.js",
-      "bytes": 4240,
-      "sha256": "b3163df235d49820a835dee8b703a0aa2b829ecdc424fdcf9ea0dd6347474722"
+      "bytes": 4261,
+      "sha256": "da56ea444ae26bcfd4a479d371064302f2922c4a9ec9a263c0e121dbca2426a5"
     },
     {
       "file": "src/guide/search-worker-client.js",
@@ -759,8 +844,8 @@
     },
     {
       "file": "src/guide/topics.cjs",
-      "bytes": 8999,
-      "sha256": "07bb398ca715df9069a97ee2998d79118218decc84669fd78e800ad369ddf1e0"
+      "bytes": 9765,
+      "sha256": "d1d7c4d9cc210cc877990829c0e25cac16ecd282a53e046f6c1998951670f4c6"
     },
     {
       "file": "src/guide/view-assets.cjs",
@@ -774,8 +859,8 @@
     },
     {
       "file": "src/inventory/inventory-reference.cjs",
-      "bytes": 11795,
-      "sha256": "b33994d780d95df16627bd9eaf5257a2f5bbee526b4bf030771e17ca91f46fc4"
+      "bytes": 11708,
+      "sha256": "badb7527973e698527e9e42552bec35cf412568811c7d7510dac9bd83b0ad4d4"
     },
     {
       "file": "src/inventory/inventory-reference.css",
@@ -789,8 +874,8 @@
     },
     {
       "file": "src/inventory/item-sources.cjs",
-      "bytes": 4195,
-      "sha256": "fa0c62cee4c4d774d1f6de8d80f986b5558b8f99d4e57ded80f17a7dda954790"
+      "bytes": 4149,
+      "sha256": "d0acdcb935bf2b984519e01b5a581c92f2bfa7c90faff1d8391b225c8b6afad5"
     },
     {
       "file": "src/inventory/restaurant-guide.cjs",
@@ -798,9 +883,14 @@
       "sha256": "e7464228523b0967f57db1683714cdec917d5dca5264dc495d684b5d290cba65"
     },
     {
+      "file": "src/inventory/stores-guide.cjs",
+      "bytes": 4109,
+      "sha256": "b24b42fd517bb04bd88360b0cd6876f65f8dc096e51f3cbcda50afabf99d426f"
+    },
+    {
       "file": "src/map/atlas-facts.cjs",
-      "bytes": 310472,
-      "sha256": "50b3d837411df5f816c2eed55f15dc28540bb30a2e2dd810203b46dc0a6ad806"
+      "bytes": 310920,
+      "sha256": "d57bed4ba8eaa88ff4460b7703951a7d167d32cd5e66e4352ff4e011dcb1170a"
     },
     {
       "file": "src/map/atlas-previews.cjs",
@@ -838,9 +928,19 @@
       "sha256": "dfe96ac6a2198185e81169cae36d4666de263d21fc7560e757437affa13bcdf2"
     },
     {
+      "file": "src/quests/missable-checklist.js",
+      "bytes": 3268,
+      "sha256": "3271e688be28da540a43112fc7c37fd8f166a930503746b6eb2aaf5e8fd1c4fe"
+    },
+    {
+      "file": "src/quests/missables-guide.cjs",
+      "bytes": 6819,
+      "sha256": "66adf2a302fe1e12800706ccb6be407e8bed454cad2e276b53ca81444118f710"
+    },
+    {
       "file": "src/quests/quest-milestones.cjs",
-      "bytes": 12145,
-      "sha256": "dcab0bf51322a867deeadfdcf35fa7b1597128908d1e44e4649394dc4e097088"
+      "bytes": 12402,
+      "sha256": "bf4d53db2dfee14e8902407c7f615bbb51ae33f1e7897fb9b6418c092c77a337"
     },
     {
       "file": "src/quests/quest-milestones.css",
@@ -849,13 +949,13 @@
     },
     {
       "file": "src/quests/quest-milestones.js",
-      "bytes": 23185,
-      "sha256": "7d366abe0b80d89e4429d980a5d7ac594ab72784801a5f9c8931b57a0b2700d2"
+      "bytes": 23206,
+      "sha256": "4528032b78aa5b0086f7f6ccefcf8844495f39d8e2f0569315f4d471dc70d35c"
     },
     {
       "file": "src/quests/quest-story.js",
-      "bytes": 1821,
-      "sha256": "b032f89ebdcaed44ef823b3b187fda9a32aa9df7631fb139546562533e3839d0"
+      "bytes": 1828,
+      "sha256": "9a4eaa55555a011f690da125d919da1fd31aa1d0a710c3106e19c29d754e519a"
     },
     {
       "file": "src/quests/quest-walkthroughs.js",
@@ -864,8 +964,8 @@
     },
     {
       "file": "src/quests/story-availability.cjs",
-      "bytes": 7486,
-      "sha256": "e0b77c634a7b92810f8192c2bbfa8a3ecaf06cd3511a3eb986810415ed49b3e3"
+      "bytes": 7391,
+      "sha256": "3600e06de75266a1b5cd2dc315b10c91760aaf9bd6e5dc1b918e46c063103693"
     },
     {
       "file": "src/quests/story-follow.js",
@@ -876,6 +976,36 @@
       "file": "src/quests/story-visibility.js",
       "bytes": 5069,
       "sha256": "1183e51dd6100be34ea03d52f4e28f16fe95229905b8e94f49acf13b29cfdccc"
+    },
+    {
+      "file": "src/quests/substory-requirements.cjs",
+      "bytes": 3165,
+      "sha256": "901f0aa7d8b071ed4c21e8b807891f1dbf754b01d82d3ecb6561e7184c49a591"
+    },
+    {
+      "file": "src/requirements/checklist-marks.js",
+      "bytes": 5856,
+      "sha256": "070f211cfa48c5d0f84e47e6a2e0a18475de19243f92461ce26ebf23896093dd"
+    },
+    {
+      "file": "src/requirements/checklist-markup.cjs",
+      "bytes": 3603,
+      "sha256": "298a2c2818fb43d26a9fba2d2a966ee5d07542900f4a25769122bd315dfb7f09"
+    },
+    {
+      "file": "src/requirements/checklist.css",
+      "bytes": 2644,
+      "sha256": "2aa550288fbb6071e74ec0c2bebbdc21bc730a4629ec058b0c12df792588a449"
+    },
+    {
+      "file": "src/requirements/entry-requirements.cjs",
+      "bytes": 2423,
+      "sha256": "972299bb8e46be5a679d6c87bf0336f78847f763b531e807f55610107897379b"
+    },
+    {
+      "file": "src/requirements/registries.cjs",
+      "bytes": 1015,
+      "sha256": "7192a0dd73170125ba15ee36cc8fabd5c1e27d01eca4ff7c17fcdb126ceb500b"
     },
     {
       "file": "src/shogi-game/about-view.mjs",
@@ -1994,13 +2124,13 @@
     },
     {
       "file": "src/tracker/completion-guide-theme.css",
-      "bytes": 18680,
-      "sha256": "a504c126337e23164627473fef79825e7bbd474427b3063fcbfc5182ca890e6f"
+      "bytes": 19064,
+      "sha256": "4d9f9847d2a9279f17339647321c92f37ac65437b4d306aac30a225b3ea939c2"
     },
     {
       "file": "src/tracker/completion-kenzan-themes.css",
-      "bytes": 15994,
-      "sha256": "dd1de6f249e02ea91436af33f1e25f45fc38a5af2c212d23bc4c6954dc62a3f2"
+      "bytes": 16497,
+      "sha256": "ae9ff0998dffcad9a7cdde4ee149b52d9a0247f97e7c2ee207f31c942c281daf"
     },
     {
       "file": "src/tracker/completion-stamps.css",
@@ -2019,18 +2149,23 @@
     },
     {
       "file": "src/tracker/completion-themes.css",
-      "bytes": 11504,
-      "sha256": "0070403f238308c58e492e1812aa95fba0bca140d92cfe51333ec5fceb667e91"
+      "bytes": 13992,
+      "sha256": "bbdb7d3bcdf173e4e054a6e779c27f0ea4fe4e5b7008362319ba5b79f7ff419c"
     },
     {
       "file": "src/tracker/completion-tracker.js",
-      "bytes": 19763,
-      "sha256": "34a65f4ec8678500ce38cc3740ba6ffef1254c57347af2368386886a7e2e0471"
+      "bytes": 22009,
+      "sha256": "948b9202b8ae5b81de4fa5c9b81191c32e7b6d24d9bc592b459106743d798301"
     },
     {
       "file": "src/tracker/player-stats.js",
       "bytes": 2949,
       "sha256": "b435fd529be729c95c11c3b8be9a093579a346c958bb00fc0fdc90e9a7c0930d"
+    },
+    {
+      "file": "src/tracker/save-coliseum-requirements.js",
+      "bytes": 7202,
+      "sha256": "145adbfe399511c2c9c265ea717bd7538d0a276412c72e318d59eb57bae0d0af"
     },
     {
       "file": "src/tracker/save-crafting.js",
@@ -2039,8 +2174,18 @@
     },
     {
       "file": "src/tracker/save-folder-sync.js",
-      "bytes": 29097,
-      "sha256": "949e1e0a53f8d5ec07b983da991bb2ce20b61b20a5c9ad0054479222e850d68d"
+      "bytes": 29972,
+      "sha256": "0389cb9e54b37d1e44b14642cac021cf50b06594b2bdea43ff9445d3afa4234e"
+    },
+    {
+      "file": "src/tracker/save-minigame-stats.js",
+      "bytes": 1732,
+      "sha256": "2ed6451171565777e65a3ef8e7cbbde57d1f4825e30020a3bb9feda118853fa4"
+    },
+    {
+      "file": "src/tracker/save-missables.js",
+      "bytes": 1312,
+      "sha256": "73511857b1332ad2873296c936d58253d41e05260edb7fac7e801947e525206c"
     },
     {
       "file": "src/tracker/save-ps3-crypto.js",
@@ -2058,6 +2203,11 @@
       "sha256": "c4eac267870804c3ef9d02038bca305f93fa0f9a01a9dfbec87d682089335e44"
     },
     {
+      "file": "src/tracker/save-requirement-checks.js",
+      "bytes": 8830,
+      "sha256": "4ac97a7e060d388bfb2ecaff0b54cc1eb5c73c87b6df8380243bd0b9b441d024"
+    },
+    {
       "file": "src/tracker/save-shogi-rank.js",
       "bytes": 2280,
       "sha256": "bbf18580bc2cd106c8cf96b6f07aaa4750bf6914c2630fe22f6f2fc32fc56b62"
@@ -2069,13 +2219,13 @@
     },
     {
       "file": "src/tracker/save-sync.js",
-      "bytes": 73528,
-      "sha256": "e4bbb96de64377b4d94ac7f6ac73510a8d3dd9f1e020300a154ff4e7413d79c5"
+      "bytes": 74716,
+      "sha256": "89ce2d4c560af0dfc7d741abc2d309c69ecacfd2d6cfa950e0379fea7f98d75b"
     },
     {
       "file": "src/tracker/save-training-records.js",
-      "bytes": 5762,
-      "sha256": "a3929032a9f21e11934777a3893f2ecf7fd24aa1a895b713224fcc7244c29ea3"
+      "bytes": 6858,
+      "sha256": "ce1bc8f3db5912c972ca62102d1e7d785cf9e69d9c8567ee9e134174bbcede8a"
     },
     {
       "file": "src/tracker/save-turtle-bucket.js",
@@ -2086,6 +2236,11 @@
       "file": "src/tracker/save-turtle-races.js",
       "bytes": 5103,
       "sha256": "9fca7c2b896b6bb53b6bf09001e9a7e92ea627adc7677d25df1ad89cf1d1776e"
+    },
+    {
+      "file": "src/tracker/save-ultimate-records.js",
+      "bytes": 2450,
+      "sha256": "745802c02378331f4d60b82b0414bb830f2306245e4bd57ef0ffcbf7650d8201"
     },
     {
       "file": "src/tracker/save-waterfall.js",
@@ -2104,13 +2259,13 @@
     },
     {
       "file": "src/turtles/turtle-card-tips.js",
-      "bytes": 14198,
-      "sha256": "b250bdb08573dc3ded03642de76d33908527df3b90e3f55fa028cf1b4ec9a70c"
+      "bytes": 14194,
+      "sha256": "e320a42d401e7259aba5c9afd653707a877ea6bdef1413e37e28ef09655b66df"
     },
     {
       "file": "src/turtles/turtle-foods.cjs",
-      "bytes": 13843,
-      "sha256": "d461aee7cbd6a055ab54d92a62e0079cc3167c394cd716ea02fd7f0e5f86bb89"
+      "bytes": 13858,
+      "sha256": "ed71f77a24bc038e9d37a71dc41d37f922aee1c2292557f037806ac0388df5ef"
     },
     {
       "file": "src/turtles/turtle-foods.css",
@@ -2143,9 +2298,19 @@
       "sha256": "0ef1fed9aaf8a4d1c4a40c655dab525f09b09e606a95253d78d3528e2af08e1f"
     },
     {
+      "file": "src/weapons/forging-checklist.cjs",
+      "bytes": 4975,
+      "sha256": "efa789d335daba957f7bedf0a57308204839dd995ab2ced9a03966ce512e80a8"
+    },
+    {
+      "file": "src/weapons/lent-weapons.cjs",
+      "bytes": 2211,
+      "sha256": "d191fbc476317f440c6ee35ebc1285c103a43a9349c7f7e3426fa7392f5db098"
+    },
+    {
       "file": "src/weapons/save-weapons.js",
-      "bytes": 6796,
-      "sha256": "fac52d7aea21b1106a5c7e8aa348cb50323e61b0618cc471e3763481e76f7fa7"
+      "bytes": 6943,
+      "sha256": "aee78be8bad09f51f3728743769f99d22819c88c4bb45a4c793059156f71f3a4"
     },
     {
       "file": "src/weapons/weapon-force.js",
@@ -2184,8 +2349,8 @@
     },
     {
       "file": "src/weapons/weapon-tree.cjs",
-      "bytes": 13847,
-      "sha256": "cbdca82a7a4e53e325df1449dbe1c3d5038a2aa405ca20fa317eb0bdc90199a2"
+      "bytes": 15817,
+      "sha256": "0711d348d6081db5291687c174acc2c663dc185a2b996114262a6ab3654e793a"
     },
     {
       "file": "src/weapons/weapon-tree.css",
@@ -2194,23 +2359,23 @@
     },
     {
       "file": "src/weapons/weapon-tree.js",
-      "bytes": 62369,
-      "sha256": "e4b504dca7b507598161499204f16fe85f5a782001d2ec225c0adf3d92878d49"
+      "bytes": 63463,
+      "sha256": "17902d678e7f4b34a6d123ac44af820317ab3a97f9a79d3961c2468bbc8d890c"
     },
     {
       "file": "src/weapons/weapon-visuals.cjs",
-      "bytes": 6394,
-      "sha256": "bd5597d6395e037b5dc13cf7d0b69b6d165066f0c7817bc2f66571b9a66183f7"
+      "bytes": 9015,
+      "sha256": "217075edd33739f46c4b575418196b12ea90045702772ba2d43bd98033822ecb"
     },
     {
       "file": "src/weapons/weapon-visuals.css",
-      "bytes": 5286,
-      "sha256": "ffcc29f2dc0453330bdcef939bb0d80467254ee966c3f9ca247615e0717d42bc"
+      "bytes": 5988,
+      "sha256": "93f814b97fa38b05b382b5c8d895c088484c197f7665e9ad83f3831dea0dcacd"
     },
     {
       "file": "src/weapons/weapon-visuals.js",
-      "bytes": 7259,
-      "sha256": "8a18443411e8b1dd30ccc0a31d39c33d2121e093c714736e8c7c2cab992d2edf"
+      "bytes": 8139,
+      "sha256": "00a7d6c39df963c1e093a79e573ea8229bf3e2dfd2b48a9b7618d5534f09a8ca"
     },
     {
       "file": "tools/check-references.cjs",
@@ -2220,7 +2385,7 @@
     {
       "file": "VERSION",
       "bytes": 6,
-      "sha256": "ad5adcac95aff5c3ad7deea82369f78901765729dbc12933056cad1483e27f39"
+      "sha256": "6fe6f0c68d9a83ebbdb529c1782664c4934fb9f5a63215ab5ad29250d72fe5ed"
     }
   ]
 }

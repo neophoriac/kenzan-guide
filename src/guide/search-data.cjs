@@ -105,6 +105,7 @@ function kindOf(id) {
   if (id.startsWith('collectible-')) return 'Collectible';
   if (id.startsWith('revelation-')) return 'Revelation';
   if (id.startsWith('forging-')) return 'Forging material';
+  if (id.startsWith('forged-')) return 'Blacksmith recipe';
   if (id.startsWith('turtle-food-')) return 'Turtle food';
   if (id.startsWith('inventory-item-')) return 'Item';
   if (id.startsWith('equipment-item-')) return 'Equipment';

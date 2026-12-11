@@ -766,7 +766,7 @@
           "label": "Random encounters",
           "text": "Possible ordinary random-encounter reward at player levels 11–20. Not every win awards a material; the item is chosen from that level bracket’s pool.",
           "href": "#quest-map",
-          "note": "Look for ordinary encounters in Gion, Riverside Path, Kawaramachi, Forest Path, Countryside Path, Cliffside Path, Mountain Path and Rakugai. Open the map’s Enemy encounters layer for possible sites; these are spawn candidates, not guaranteed fights or drops.",
+          "note": "Look for ordinary encounters in Gion, Riverside Path, Kawaramachi, Forest Path, Countryside Path, Cliffside Path, Mountain Path and Rakugai. Open the map’s Enemy encounters layer for possible sites; these are places where fights can start, not guaranteed fights or drops.",
           "regions": [
             "st_gion",
             "st_kaido_kawa",
@@ -1070,7 +1070,7 @@
           "label": "Random encounters",
           "text": "Possible ordinary random-encounter reward at player levels 21–30, 31–40, 41–50. Not every win awards a material; the item is chosen from that level bracket’s pool.",
           "href": "#quest-map",
-          "note": "Look for ordinary encounters in Gion, Riverside Path, Kawaramachi, Forest Path, Countryside Path, Cliffside Path, Mountain Path and Rakugai. Open the map’s Enemy encounters layer for possible sites; these are spawn candidates, not guaranteed fights or drops.",
+          "note": "Look for ordinary encounters in Gion, Riverside Path, Kawaramachi, Forest Path, Countryside Path, Cliffside Path, Mountain Path and Rakugai. Open the map’s Enemy encounters layer for possible sites; these are places where fights can start, not guaranteed fights or drops.",
           "regions": [
             "st_gion",
             "st_kaido_kawa",
@@ -1712,7 +1712,7 @@
           "label": "Random encounters",
           "text": "Possible ordinary random-encounter reward at player levels 31–40, 41–50. Not every win awards a material; the item is chosen from that level bracket’s pool.",
           "href": "#quest-map",
-          "note": "Look for ordinary encounters in Gion, Riverside Path, Kawaramachi, Forest Path, Countryside Path, Cliffside Path, Mountain Path and Rakugai. Open the map’s Enemy encounters layer for possible sites; these are spawn candidates, not guaranteed fights or drops.",
+          "note": "Look for ordinary encounters in Gion, Riverside Path, Kawaramachi, Forest Path, Countryside Path, Cliffside Path, Mountain Path and Rakugai. Open the map’s Enemy encounters layer for possible sites; these are places where fights can start, not guaranteed fights or drops.",
           "regions": [
             "st_gion",
             "st_kaido_kawa",
@@ -1941,7 +1941,7 @@
           "label": "Random encounters",
           "text": "Possible ordinary random-encounter reward at player levels 1–10, 11–20, 21–30, 31–40, 41–50. Not every win awards a material; the item is chosen from that level bracket’s pool.",
           "href": "#quest-map",
-          "note": "Look for ordinary encounters in Gion, Riverside Path, Kawaramachi, Forest Path, Countryside Path, Cliffside Path, Mountain Path and Rakugai. Open the map’s Enemy encounters layer for possible sites; these are spawn candidates, not guaranteed fights or drops.",
+          "note": "Look for ordinary encounters in Gion, Riverside Path, Kawaramachi, Forest Path, Countryside Path, Cliffside Path, Mountain Path and Rakugai. Open the map’s Enemy encounters layer for possible sites; these are places where fights can start, not guaranteed fights or drops.",
           "regions": [
             "st_gion",
             "st_kaido_kawa",
@@ -2787,7 +2787,7 @@
           "label": "Random encounters",
           "text": "Possible ordinary random-encounter reward at player levels 1–10, 11–20, 21–30. Not every win awards a material; the item is chosen from that level bracket’s pool.",
           "href": "#quest-map",
-          "note": "Look for ordinary encounters in Gion, Riverside Path, Kawaramachi, Forest Path, Countryside Path, Cliffside Path, Mountain Path and Rakugai. Open the map’s Enemy encounters layer for possible sites; these are spawn candidates, not guaranteed fights or drops.",
+          "note": "Look for ordinary encounters in Gion, Riverside Path, Kawaramachi, Forest Path, Countryside Path, Cliffside Path, Mountain Path and Rakugai. Open the map’s Enemy encounters layer for possible sites; these are places where fights can start, not guaranteed fights or drops.",
           "regions": [
             "st_gion",
             "st_kaido_kawa",
@@ -3324,7 +3324,7 @@
           "label": "Random encounters",
           "text": "Possible ordinary random-encounter reward at player levels 21–30, 31–40, 41–50. Not every win awards a material; the item is chosen from that level bracket’s pool.",
           "href": "#quest-map",
-          "note": "Look for ordinary encounters in Gion, Riverside Path, Kawaramachi, Forest Path, Countryside Path, Cliffside Path, Mountain Path and Rakugai. Open the map’s Enemy encounters layer for possible sites; these are spawn candidates, not guaranteed fights or drops.",
+          "note": "Look for ordinary encounters in Gion, Riverside Path, Kawaramachi, Forest Path, Countryside Path, Cliffside Path, Mountain Path and Rakugai. Open the map’s Enemy encounters layer for possible sites; these are places where fights can start, not guaranteed fights or drops.",
           "regions": [
             "st_gion",
             "st_kaido_kawa",
@@ -3472,7 +3472,7 @@
           "label": "Random encounters",
           "text": "Possible ordinary random-encounter reward at player levels 31–40, 41–50. Not every win awards a material; the item is chosen from that level bracket’s pool.",
           "href": "#quest-map",
-          "note": "Look for ordinary encounters in Gion, Riverside Path, Kawaramachi, Forest Path, Countryside Path, Cliffside Path, Mountain Path and Rakugai. Open the map’s Enemy encounters layer for possible sites; these are spawn candidates, not guaranteed fights or drops.",
+          "note": "Look for ordinary encounters in Gion, Riverside Path, Kawaramachi, Forest Path, Countryside Path, Cliffside Path, Mountain Path and Rakugai. Open the map’s Enemy encounters layer for possible sites; these are places where fights can start, not guaranteed fights or drops.",
           "regions": [
             "st_gion",
             "st_kaido_kawa",
@@ -3963,7 +3963,7 @@
           "label": "Random encounters",
           "text": "Possible ordinary random-encounter reward at player levels 31–40, 41–50. Not every win awards a material; the item is chosen from that level bracket’s pool.",
           "href": "#quest-map",
-          "note": "Look for ordinary encounters in Gion, Riverside Path, Kawaramachi, Forest Path, Countryside Path, Cliffside Path, Mountain Path and Rakugai. Open the map’s Enemy encounters layer for possible sites; these are spawn candidates, not guaranteed fights or drops.",
+          "note": "Look for ordinary encounters in Gion, Riverside Path, Kawaramachi, Forest Path, Countryside Path, Cliffside Path, Mountain Path and Rakugai. Open the map’s Enemy encounters layer for possible sites; these are places where fights can start, not guaranteed fights or drops.",
           "regions": [
             "st_gion",
             "st_kaido_kawa",
@@ -4106,7 +4106,7 @@
           "label": "Random encounters",
           "text": "Possible ordinary random-encounter reward at player levels 21–30, 41–50. Not every win awards a material; the item is chosen from that level bracket’s pool.",
           "href": "#quest-map",
-          "note": "Look for ordinary encounters in Gion, Riverside Path, Kawaramachi, Forest Path, Countryside Path, Cliffside Path, Mountain Path and Rakugai. Open the map’s Enemy encounters layer for possible sites; these are spawn candidates, not guaranteed fights or drops.",
+          "note": "Look for ordinary encounters in Gion, Riverside Path, Kawaramachi, Forest Path, Countryside Path, Cliffside Path, Mountain Path and Rakugai. Open the map’s Enemy encounters layer for possible sites; these are places where fights can start, not guaranteed fights or drops.",
           "regions": [
             "st_gion",
             "st_kaido_kawa",
@@ -4223,7 +4223,7 @@
           "label": "Random encounters",
           "text": "Possible ordinary random-encounter reward at player levels 31–40, 41–50. Not every win awards a material; the item is chosen from that level bracket’s pool.",
           "href": "#quest-map",
-          "note": "Look for ordinary encounters in Gion, Riverside Path, Kawaramachi, Forest Path, Countryside Path, Cliffside Path, Mountain Path and Rakugai. Open the map’s Enemy encounters layer for possible sites; these are spawn candidates, not guaranteed fights or drops.",
+          "note": "Look for ordinary encounters in Gion, Riverside Path, Kawaramachi, Forest Path, Countryside Path, Cliffside Path, Mountain Path and Rakugai. Open the map’s Enemy encounters layer for possible sites; these are places where fights can start, not guaranteed fights or drops.",
           "regions": [
             "st_gion",
             "st_kaido_kawa",
@@ -4617,7 +4617,7 @@
           "label": "Random encounters",
           "text": "Possible ordinary random-encounter reward at player levels 41–50. Not every win awards a material; the item is chosen from that level bracket’s pool.",
           "href": "#quest-map",
-          "note": "Look for ordinary encounters in Gion, Riverside Path, Kawaramachi, Forest Path, Countryside Path, Cliffside Path, Mountain Path and Rakugai. Open the map’s Enemy encounters layer for possible sites; these are spawn candidates, not guaranteed fights or drops.",
+          "note": "Look for ordinary encounters in Gion, Riverside Path, Kawaramachi, Forest Path, Countryside Path, Cliffside Path, Mountain Path and Rakugai. Open the map’s Enemy encounters layer for possible sites; these are places where fights can start, not guaranteed fights or drops.",
           "regions": [
             "st_gion",
             "st_kaido_kawa",
@@ -4818,7 +4818,7 @@
           "label": "Random encounters",
           "text": "Possible ordinary random-encounter reward at player levels 21–30, 31–40. Not every win awards a material; the item is chosen from that level bracket’s pool.",
           "href": "#quest-map",
-          "note": "Look for ordinary encounters in Gion, Riverside Path, Kawaramachi, Forest Path, Countryside Path, Cliffside Path, Mountain Path and Rakugai. Open the map’s Enemy encounters layer for possible sites; these are spawn candidates, not guaranteed fights or drops.",
+          "note": "Look for ordinary encounters in Gion, Riverside Path, Kawaramachi, Forest Path, Countryside Path, Cliffside Path, Mountain Path and Rakugai. Open the map’s Enemy encounters layer for possible sites; these are places where fights can start, not guaranteed fights or drops.",
           "regions": [
             "st_gion",
             "st_kaido_kawa",
@@ -5489,7 +5489,7 @@
           "label": "Random encounters",
           "text": "Possible ordinary random-encounter reward at player levels 11–20. Not every win awards a material; the item is chosen from that level bracket’s pool.",
           "href": "#quest-map",
-          "note": "Look for ordinary encounters in Gion, Riverside Path, Kawaramachi, Forest Path, Countryside Path, Cliffside Path, Mountain Path and Rakugai. Open the map’s Enemy encounters layer for possible sites; these are spawn candidates, not guaranteed fights or drops.",
+          "note": "Look for ordinary encounters in Gion, Riverside Path, Kawaramachi, Forest Path, Countryside Path, Cliffside Path, Mountain Path and Rakugai. Open the map’s Enemy encounters layer for possible sites; these are places where fights can start, not guaranteed fights or drops.",
           "regions": [
             "st_gion",
             "st_kaido_kawa",

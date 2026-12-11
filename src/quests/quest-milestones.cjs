@@ -7,36 +7,36 @@ const escape = value => String(value ?? '').replace(/[&<>"']/g, char =>
 // scenario names. The registry remains the authority for rows and saved facts.
 const notes = {
   20: ['The usual five-blade route is below. Five accepted swords finish the request; duplicates can count.',
-    'Acquired blades and accepted swords are separate. The initial Beckoning Sword loan does not establish its permanent reward.'],
-  31: ['Unlock prerequisite: take 30 palanquin rides.',
-    'The saved ride count and your guide check are separate. Confirm readiness in game when save facts are unavailable.'],
+    'Only blades you hand in count toward the five; carrying one isn’t enough. The Beckoning Sword you’re first lent doesn’t count as yours yet.'],
+  31: ['To unlock it, take 30 palanquin rides.',
+    'The ride count comes from your save, and your own check here doesn’t change it. Without a synced save, keep count yourself.'],
   36: ['Gather the ingredients, make the remedy, then deliver the poultice.',
-    'Ingredients already used for a recorded remedy stay satisfied. This Washi bundle is separate from the flying-machine material.'],
+    'Once the remedy is made, its ingredients stay checked even though they’re used up. This Washi is separate from the Washi for #97’s flying machine.'],
   44: ['Give the pill first, then Kusa Dango.',
-    'The initial pill handover has no reliable separate receipt before acceptance. Owning a pill does not prove it was given.'],
+    'Your save can’t show the pill handover until you’ve accepted the request, and carrying a pill doesn’t mean you’ve given it.'],
   58: ['Return at least one cat to open the next request. Further returns are optional rewards.',
-    'These are returned cats. Temporary captures can be lost during the chase and do not count as returns.'],
+    'Only cats you bring back count. A cat you’ve caught can still get away before you return it.'],
   61: ['Track the six ingredient handovers independently.',
-    'Owned copies and recorded deliveries are separate. Giving an ingredient can consume your last copy.'],
+    'Carrying an ingredient isn’t the same as handing it over. Handing one over uses up that copy.'],
   62: ['7-Blend is required. Give 3-Blend and 5-Blend first if you also want their optional payments.',
-    'The 7-Blend handover alone advances the request. Unrecorded optional deliveries do not block it.'],
+    'Only the 7-Blend is needed to finish. Skipping the 3-Blend and 5-Blend only skips their payments.'],
   65: ['Feed the dog three times, then dig up the reward.',
-    'Three Raw Chicken is the recommended route for Jomon Pottery. Recorded meals do not identify the food used or guarantee that reward.'],
+    'Feed it three Raw Chicken for Jomon Pottery. Your save counts the meals but not which food you gave, so it can’t tell which reward you’ll get.'],
   69: ['Taste at least five experimental dishes, then order Ultimate Fried Udon.',
-    'Individual dishes are not durable tasting checks. The tasting counter resets at completion, so the recorded final order takes precedence over a reset count.'],
+    'Your save doesn’t keep a list of the dishes you’ve tasted. The tasting count resets when you finish, so after that the guide goes by your Ultimate Fried Udon order.'],
   86: ['Collect the four quest ingredients, then return them together.',
-    'These are quest ingredients, separate from ordinary foods with similar names. Acquisition is recorded individually; handover is one group event.'],
+    'These are special quest items, not the ordinary foods with similar names. Your save records each one as you get it, then all four at once when you hand them over.'],
   87: ['Offer Ohagi twice, in order.', 'These are two offerings of the same food.'],
   97: ['Hand over Rake, Bamboo Sticks and Washi in that order, then test the machine.',
-    'Material acquisition does not prove handover. The prerequisite inventions reuse their existing checks; this Washi is separate from the remedy bundle.'],
-  100: ['Readiness reuses the existing request, commission, bounty and fighter records.',
-    'Save counts describe the dated gameplay save. Guide counts reflect your existing completion checks; neither creates another set of goals.'],
+    'Carrying a material isn’t the same as handing it over. The inventions this needs use their checks from the Inventions list. This Washi is separate from the one for #36’s remedy.'],
+  100: ['To unlock this, finish requests #1–99, commissions #101–120 and bounties #121–140, and defeat every Coliseum fighter at least once.',
+    'Save counts come from the last save you synced or imported. Guide counts come from your checks elsewhere in this guide; there’s nothing extra to tick here.'],
   103: ['Offer suitable food twice.',
-    'Two different foods are not required. Recorded offers are separate from food currently owned.'],
+    'The two foods can be the same. Food you’re carrying doesn’t count until you offer it.'],
   113: ['Finish the three letter/customer rounds, then read the final reward letter.',
-    'Round milestones do not add a separate goal for each dialogue choice.'],
-  138: ['Unlock prerequisite: 80 ordinary street encounters.',
-    'Story, quest and arena fights do not qualify. The saved count and your guide check stay separate.'],
+    'Any reply finishes a round; the steps don’t track which answer you chose.'],
+  138: ['To unlock it, fight 80 random street battles.',
+    'Story, quest and Coliseum fights don’t count. The count comes from your save, and your own check here doesn’t change it.'],
 };
 
 function linkMarkup(link, fallback) {
@@ -111,7 +111,7 @@ function renderRow(quest, row, prerequisite = false) {
 function renderEvidence(row, prerequisite = false) {
   return `<li data-milestone-evidence-row="${escape(row.id ?? row.reuseKey)}"${prerequisite ? ' data-milestone-evidence-prerequisite' : ''}>
       <strong>${escape(row.label)}</strong>
-      <span data-milestone-evidence-fact>No gameplay save read.</span>
+      <span data-milestone-evidence-fact>No save synced yet.</span>
       <small data-milestone-owned hidden></small><small data-milestone-guide hidden></small>
     </li>`;
 }
@@ -119,15 +119,15 @@ function renderEvidence(row, prerequisite = false) {
 function renderQuestMilestones(id) {
   const quest = registry.quests.find(quest => quest.id === Number(id));
   if (!quest) return '';
-  const title = quest.mode === 'prerequisite' ? 'Unlock readiness' : 'Milestones';
-  const copy = notes[quest.id] ?? ['Track the meaningful steps in this request.', 'Owned items do not by themselves prove handover.'];
+  const title = quest.mode === 'prerequisite' ? 'Before it unlocks' : 'Milestones';
+  const copy = notes[quest.id] ?? ['Track the main steps of this request.', 'Carrying an item isn’t the same as handing it over.'];
   const rowCounters = new Set(quest.milestones.map(row => row.counterId).filter(Boolean));
   const counters = Object.entries(quest.counters ?? {}).filter(([key]) => !rowCounters.has(key) && !(quest.id === 20 && key === 'accepted-swords'));
   const manual = quest.milestones.some(row => !row.reuseKey && row.manualKey);
   const list = (rows, prerequisite = false) => `<ul class="guidebook-milestones quest-milestones-rows" role="list">${rows.map(row => renderRow(quest, row, prerequisite)).join('')}</ul>`;
   const milestones = quest.id === 36
-    ? `<h6>Ingredient readiness</h6>${list(quest.milestones.filter(row => row.kind === 'ingredient'))}<h6>Make and deliver</h6>${list(quest.milestones.filter(row => row.kind !== 'ingredient'))}`
-    : `${quest.id === 20 ? '<h6>Usual acquisition route</h6>' : ''}${list(quest.milestones)}`;
+    ? `<h6>Ingredients</h6>${list(quest.milestones.filter(row => row.kind === 'ingredient'))}<h6>Make and deliver</h6>${list(quest.milestones.filter(row => row.kind !== 'ingredient'))}`
+    : `${quest.id === 20 ? '<h6>Usual way to get the five blades</h6>' : ''}${list(quest.milestones)}`;
   return `<section class="guidebook-progress quest-milestones" id="quest-${quest.id}-milestones" data-quest-milestones="${quest.id}" aria-labelledby="quest-title-${quest.id} quest-${quest.id}-milestones-title">
     <h5 id="quest-${quest.id}-milestones-title">${title}</h5><p class="quest-milestones-complete" data-milestone-quest-complete hidden>Request complete in save</p>
     <p class="quest-milestones-context">${escape(copy[0])}</p>
@@ -138,8 +138,8 @@ function renderQuestMilestones(id) {
     ${milestones}
     <details class="quest-milestones-help"><summary>About this progress</summary>
       <p>${escape(copy[1])}</p>
-      <p>Statuses come from the last gameplay save read. “Unknown” means the guide couldn’t verify that step. Your guide checkmarks are kept separately.</p>
-      ${manual ? '<p class="quest-milestones-manual-note" data-milestone-manual-note>My check is a guide note. It does not change saved facts or mark the request Done. Action hints follow the last gameplay save read.</p>' : ''}
+      <p>Statuses come from the last save you synced or imported. “Unknown” means your save doesn’t show that step. Your own checkmarks in this guide are kept separately.</p>
+      ${manual ? '<p class="quest-milestones-manual-note" data-milestone-manual-note>“My check” is only your own note. It doesn’t change your save or mark the request Done. Hints follow the last save you synced or imported.</p>' : ''}
       <ul class="quest-milestones-evidence" role="list">${(quest.prerequisites ?? []).map(row => renderEvidence(row, true)).join('')}${quest.milestones.map(row => renderEvidence(row)).join('')}</ul>
     </details>
   </section>`;

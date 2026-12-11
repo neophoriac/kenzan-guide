@@ -5,6 +5,8 @@ const weaponStats = require('../../data/weapons/weapon-stats.json');
 const weaponExtra = require('../../data/weapons/weapon-extra-data.json');
 const weaponVisualData = require('../../data/weapons/weapon-visual-effects.json');
 const { buildWeaponVisuals, weaponVisualNote } = require('./weapon-visuals.cjs');
+const lentData = require('../../data/weapons/lent-weapons.json');
+const { buildLentWeapons } = require('./lent-weapons.cjs');
 const shopInventory = require('../../maps/data/atlas-shop-inventory.json');
 const weaponPairs = require('../../data/weapons/weapon-pairs.json');
 const weaponForce = require('../../data/weapons/weapon-force.json');
@@ -13,6 +15,10 @@ const forgingItems = require('../../data/weapons/weapon-materials.json').items;
 const turtleFoods = require('../../data/turtles/turtle-foods.json').items;
 const { renderShareDialog } = require('../../atlas/render.cjs');
 const { withGuideMapURLs } = require('../guide/guide-map-urls.js');
+const { entryRequirements } = require('../requirements/entry-requirements.cjs');
+const { requirementSnapshot } = require('../requirements/checklist-markup.cjs');
+// Each conditional offer's stock unlock, keyed <weapon id>-<merchant id> (source "weapon-stock").
+const stockRequirements = entryRequirements('weapon-stock', require('../../data/requirements/weapon-stock.json'));
 
 const escape = value => String(value).replace(/[&<>"']/g, char =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
@@ -34,6 +40,8 @@ function weaponSaveCatalogue() {
   };
 }
 
+const stockKeys = new Set();
+
 function buyingData(weapon, extra) {
   const sourceLines = weapon.acquisitionHtml.split(/<br\s*\/?>/i);
   const matchedLines = new Set();
@@ -51,7 +59,12 @@ function buyingData(weapon, extra) {
       const access = sourceLine?.match(/ for [\d,]+ mon(?: ([^<]*?))?\.\s*(?:<a|$)/i)?.[1]?.trim() ?? '';
       if (sourceLine) matchedLines.add(sourceLine);
       const area = shop.area === 'st_gion' ? 'Gion' : shop.area === 'st_rakugaicho' ? 'Rakugai' : null;
-      return { id: merchant.id, name: merchant.name, area, mapPlace, access };
+      // A conditional offer's checklist replaces its access text, which only restates the unlock.
+      const requirements = offer.unlock
+        ? stockRequirements.render(`${weapon.id}-${merchant.id}`, `${weapon.name} stock at ${merchant.name}${area ? ` in ${area}` : ''}`) : undefined;
+      assert(!offer.unlock || requirements, `Missing weapon stock requirements: ${weapon.id}-${merchant.id}`);
+      if (requirements) stockKeys.add(`${weapon.id}-${merchant.id}`);
+      return { id: merchant.id, name: merchant.name, area, mapPlace, access: requirements ? '' : access, requirements };
     }),
   }));
   // Retain every other reviewed acquisition source and all unmatched prose.
@@ -90,6 +103,12 @@ function renderWeaponTrees() {
   const families = data.components.map(group => ({ id: group.root, name: group.name,
     category: group.category, ids: group.weaponIds }));
   assert(weapons.length === 227 && recipes.size === 175 && families.length === 52, 'Unexpected weapon tree coverage');
+  assert.deepEqual([...stockKeys].sort(), [...stockRequirements.keys].sort(), 'Weapon stock requirements must match the conditional offers');
+  // Lent weapons join the tree and its search only; the other tools, completion keys and save sync keep the 227.
+  const lent = buildLentWeapons({ lent: lentData, artwork, stats: weaponStats, pairs: weaponPairs, force: weaponForce,
+    linkHTML: withGuideMapURLs });
+  assert(lent.weapons.length === 7 && lent.weapons.every(weapon => !recipes.has(weapon.id)
+    && !weapons.some(other => other.id === weapon.id)), 'Unexpected lent weapon coverage');
   const featured = families.find(group => group.name === 'Nameless Kodachi') ?? families.find(group => group.ids.length > 1);
   const featuredIds = new Set(featured.ids);
   const defaultWeapon = weapons.filter(weapon => featuredIds.has(weapon.id))
@@ -104,22 +123,25 @@ function renderWeaponTrees() {
   const forceData = { rules: weaponForce.rules, styles: weaponForce.styles,
     classes: weaponForce.classes.map(({ id, label }) => ({ id, label })),
     members: forceClassMembers(weaponForce, weapons) };
-  const payload = JSON.stringify({ weapons, families, pairs: pairData, force: forceData, defaultId: defaultWeapon.id }).replaceAll('<', '\\u003c');
-  const categories = [...new Set(families.map(group => group.category))];
+  const payload = JSON.stringify({ weapons, families, lentWeapons: lent.weapons, lentFamilies: lent.families,
+    pairs: pairData, force: forceData, defaultId: defaultWeapon.id,
+    stockSnapshot: requirementSnapshot('weapon-stock', 'these stock unlocks', { className: 'weapon-stock-note' }) }).replaceAll('<', '\\u003c');
+  const treeFamilies = [...families, ...lent.families];
+  const categories = [...new Set(treeFamilies.map(group => group.category))];
   return `<div class="weapon-tools-workspace" id="weapon-tools" data-weapon-tools>
     <div class="weapon-tool-tabs" role="tablist" aria-label="Weapon tools">${[['tree', 'Upgrade trees'], ['owned', 'My weapons'], ['compare', 'Compare weapons'], ['dual', 'Dual-sword stance']].map(([id, label]) => `<button type="button" role="tab" id="weapon-tab-${id}" data-weapon-tab="${id}" aria-controls="weapon-pane-${id}" aria-selected="${id === 'tree'}" tabindex="${id === 'tree' ? 0 : -1}">${label}</button>`).join('')}</div>
     <div id="weapon-pane-tree" role="tabpanel" aria-labelledby="weapon-tab-tree" data-weapon-pane="tree">
     <section class="weapon-browser" id="weapon-upgrade-trees" aria-labelledby="weapon-tree-title">
-    <div class="weapon-tree-heading"><h3 id="weapon-tree-title">Weapon upgrade trees</h3><span>17 trees · 35 standalone weapons</span></div>
+    <div class="weapon-tree-heading"><h3 id="weapon-tree-title">Weapon upgrade trees</h3><span>17 trees · 35 standalone weapons · ${lent.weapons.length} lent</span></div>
     <p class="weapon-tree-intro">Choose a family or find a weapon. Follow the lines to see what it becomes, then select it for the recipe. Gold lines trace your selected weapon’s path; green checks mean you have acquired it. Pictures show base Attack, Force and Speed. Force decides guard breaks and clashes, not damage; special effects and paired setups can change combat results.</p>
     ${weaponVisualNote}
     <div class="weapon-tree-controls">
       <div class="weapon-tree-search"><label for="weapon-tree-search">Find a weapon</label>
-        <div class="weapon-search-field"><input type="search" id="weapon-tree-search" name="weapon-tree-search" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false" placeholder="Search all 227 weapons…" autocomplete="off" spellcheck="false" aria-controls="weapon-search-results"><button type="button" data-weapon-clear aria-label="Clear weapon search" title="Clear search" hidden>${icon('m6 6 12 12M18 6 6 18')}</button></div>
+        <div class="weapon-search-field"><input type="search" id="weapon-tree-search" name="weapon-tree-search" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false" placeholder="Search all ${weapons.length + lent.weapons.length} weapons…" autocomplete="off" spellcheck="false" aria-controls="weapon-search-results"><button type="button" data-weapon-clear aria-label="Clear weapon search" title="Clear search" hidden>${icon('m6 6 12 12M18 6 6 18')}</button></div>
         <ul id="weapon-search-results" role="listbox" aria-label="Matching weapons" hidden></ul>
         <p class="sr-only" data-weapon-search-status role="status"></p>
       </div>
-      <label class="weapon-family-field" for="weapon-family">Weapon family<select id="weapon-family" name="weapon-family">${categories.map(category => `<optgroup label="${escape(category)}">${families.filter(group => group.category === category).map(group => `<option value="${escape(group.id)}">${escape(group.name)}${group.ids.length > 1 ? ` · ${group.ids.length} weapons` : ' · standalone'}</option>`).join('')}</optgroup>`).join('')}</select></label>
+      <label class="weapon-family-field" for="weapon-family">Weapon family<select id="weapon-family" name="weapon-family">${categories.map(category => `<optgroup label="${escape(category)}">${treeFamilies.filter(group => group.category === category).map(group => `<option value="${escape(group.id)}">${escape(group.name)}${group.ids.length > 1 ? ` · ${group.ids.length} weapons` : group.lent ? ' · lent' : ' · standalone'}</option>`).join('')}</optgroup>`).join('')}</select></label>
     </div>
     <div class="weapon-tree-toolbar"><p data-weapon-family-summary></p><div class="weapon-tree-zoom" role="group" aria-label="Tree view">
       <button type="button" data-weapon-zoom="-1" aria-label="Zoom out weapon tree" title="Zoom out">${icon('M5 12h14')}</button><output data-weapon-zoom-level aria-label="Tree zoom">100%</output><button type="button" data-weapon-zoom="1" aria-label="Zoom in weapon tree" title="Zoom in">${icon('M5 12h14M12 5v14')}</button><button type="button" data-weapon-center aria-label="Center selected weapon" title="Center selection">${icon('M12 3v3m0 12v3M3 12h3m12 0h3M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0Z')}</button><button type="button" data-weapon-expand aria-label="Expand weapon tree" aria-haspopup="dialog" aria-expanded="false" aria-controls="weapon-tree-expanded" title="Expand tree">${icon('M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5')}</button>

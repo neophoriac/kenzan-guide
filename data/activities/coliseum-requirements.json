@@ -1,0 +1,224 @@
+{
+  "version": 1,
+  "source": {
+    "executable": "kenzan_english.elf sha256 aa11d061b53b081f04f728a3da6e3b8cf9ec8ab13430e754d3b450366757d781",
+    "eligibility": "0x12d654(tournament, fighter); returns true for every fighter while COLOSSEUM:13 is set",
+    "evidence": "research/kenzan60/coliseum-unbeaten-20261210/FINDINGS.md and appearance_rules.py",
+    "note": "Tournaments are native indices 0-11 (guide letters A-L). Fighters are guide numbers 1-50. A fighter's other listed tournaments are unconditional. {A}-{L} in item text links that tournament.",
+    "unlock": "0x12c654(tournament) lists a tournament when COLOSSEUM:12 is set, or when its chapter has started (or COMMON:3, the cleared flag, is set; only the Kyoto Adventure start routine 0x109540 sets it) and its listed wins are held"
+  },
+  "allFightersFlag": [
+    321,
+    13
+  ],
+  "allTournamentsFlag": [
+    321,
+    12
+  ],
+  "tournaments": [
+    "Peerless",
+    "Sword Saint Ranking",
+    "Master Ranking",
+    "Great Phoenix Ranking",
+    "Powerhouse Ranking",
+    "Fist God Ranking",
+    "Sheer Cliff",
+    "Scorching Flames",
+    "Frigid Icicle",
+    "Kenzan Hell",
+    "Phoenix Ranking",
+    "Hozoin Training"
+  ],
+  "unlocks": [
+    { "tournament": 11, "items": [
+      {"id": "chapter", "text": "Reach Chapter 9, or play Kyoto Adventure", "test": {"anyFlag": [[16, 0], [1, 3]]}, "code": "0x12c7a0, 0x12c7d4"}
+    ] },
+    { "tournament": 10, "items": [
+      {"id": "chapter", "text": "Reach Chapter 9, or play Kyoto Adventure", "test": {"anyFlag": [[16, 0], [1, 3]]}, "code": "0x12c7a0, 0x12c7d4"}
+    ] },
+    { "tournament": 9, "items": [
+      {"id": "chapter", "text": "Reach Chapter 9, or play Kyoto Adventure", "test": {"anyFlag": [[16, 0], [1, 3]]}, "code": "0x12c6e4, 0x12cc4c"},
+      {"id": "won-L", "text": "Win {L} twice", "test": {"won": 11, "atLeast": 2}, "code": "0x12c714"},
+      {"id": "won-K", "text": "Win {K} twice", "test": {"won": 10, "atLeast": 2}, "code": "0x12c708"}
+    ] },
+    { "tournament": 8, "items": [
+      {"id": "chapter", "text": "Reach Chapter 9, or play Kyoto Adventure", "test": {"anyFlag": [[16, 0], [1, 3]]}, "code": "0x12c9b0, 0x12cc88"},
+      {"id": "won-J", "text": "Win {J} three times", "test": {"won": 9, "atLeast": 3}, "code": "0x12c9d4"}
+    ] },
+    { "tournament": 5, "items": [
+      {"id": "chapter", "text": "Reach Chapter 9, or play Kyoto Adventure", "test": {"anyFlag": [[16, 0], [1, 3]]}, "code": "0x12c8c0, 0x12cbd4"},
+      {"id": "won-L", "text": "Win {L} four times", "test": {"won": 11, "atLeast": 4}, "code": "0x12c8e4"}
+    ] },
+    { "tournament": 7, "items": [
+      {"id": "chapter", "text": "Reach Chapter 10, or play Kyoto Adventure", "test": {"anyFlag": [[17, 0], [1, 3]]}, "code": "0x12c910, 0x12ccc4"},
+      {"id": "won-I", "text": "Win {I} three times", "test": {"won": 8, "atLeast": 3}, "code": "0x12c934"}
+    ] },
+    { "tournament": 6, "items": [
+      {"id": "chapter", "text": "Reach Chapter 10, or play Kyoto Adventure", "test": {"anyFlag": [[17, 0], [1, 3]]}, "code": "0x12ca50, 0x12cd00"},
+      {"id": "won-H", "text": "Win {H} three times", "test": {"won": 7, "atLeast": 3}, "code": "0x12ca74"}
+    ] },
+    { "tournament": 4, "items": [
+      {"id": "chapter", "text": "Reach Chapter 10, or play Kyoto Adventure", "test": {"anyFlag": [[17, 0], [1, 3]]}, "code": "0x12ca00, 0x12cc10"},
+      {"id": "won-F", "text": "Win {F} three times", "test": {"won": 5, "atLeast": 3}, "code": "0x12ca24"}
+    ] },
+    { "tournament": 3, "items": [
+      {"id": "chapter", "text": "Reach Chapter 10, or play Kyoto Adventure", "test": {"anyFlag": [[17, 0], [1, 3]]}, "code": "0x12c960, 0x12cb98"},
+      {"id": "won-K", "text": "Win {K} four times", "test": {"won": 10, "atLeast": 4}, "code": "0x12c984"}
+    ] },
+    { "tournament": 2, "items": [
+      {"id": "chapter", "text": "Reach Chapter 10, or play Kyoto Adventure", "test": {"anyFlag": [[17, 0], [1, 3]]}, "code": "0x12caa0, 0x12cb20"},
+      {"id": "won-D", "text": "Win {D} three times", "test": {"won": 3, "atLeast": 3}, "code": "0x12cac4"},
+      {"id": "won-E", "text": "Win {E} three times", "test": {"won": 4, "atLeast": 3}, "code": "0x12cad0"}
+    ] },
+    { "tournament": 1, "items": [
+      {"id": "chapter", "text": "Reach Chapter 10, or play Kyoto Adventure", "test": {"anyFlag": [[17, 0], [1, 3]]}, "code": "0x12c814, 0x12cae4"},
+      {"id": "won-C", "text": "Win {C} three times", "test": {"won": 2, "atLeast": 3}, "code": "0x12c838"},
+      {"id": "won-G", "text": "Win {G} three times", "test": {"won": 6, "atLeast": 3}, "code": "0x12c844"}
+    ] },
+    { "tournament": 0, "items": [
+      {"id": "chapter", "text": "Reach Chapter 11, or play Kyoto Adventure", "test": {"anyFlag": [[18, 0], [1, 3]]}, "code": "0x12c870, 0x12cb5c"},
+      {"id": "won-B", "text": "Win {B} four times", "test": {"won": 1, "atLeast": 4}, "code": "0x12c894"}
+    ] }
+  ],
+  "fighters": [
+    { "fighter": 1, "name": "Kurokawa Hannya", "groups": [
+      { "tournaments": [0], "items": [
+        {"id": "tengu", "text": "Learn the four Tengu Mask Battle techniques", "link": ["#training-tengu", "Tengu Mask Battles checklist"], "test": {"skills": [9, 10, 11, 14]}, "code": "0x12d310"},
+        {"id": "others", "text": "Defeat the other 49 fighters", "test": {"beatOthers": 1}, "code": "0x12e0f4"},
+        {"id": "komaki", "text": "Defeat Komaki Sozaemon in Peerless", "test": {"beat": 2, "in": 0}, "code": "0x12e16c"},
+        {"id": "kisaragi", "text": "Defeat Kisaragi Shigure in Peerless", "test": {"beat": 3, "in": 0}, "code": "0x12e178"},
+        {"id": "rate", "text": "Arena win rate of 80% or more", "test": {"winRate": 0.8}, "code": "0x12e184"}
+      ] }
+    ] },
+    { "fighter": 2, "name": "Komaki Sozaemon", "groups": [
+      { "tournaments": [0, 1], "items": [
+        {"id": "techniques", "text": "Learn Cat Flip, Breaking Throw, Surviving Fist, Swordless Catch, Bowl Crusher, Fist Reversal, Shot Stopper and Swordless Justice", "link": ["#training-komaki", "Gion Martial Arts Dojo checklist"], "test": {"skills": [0, 29, 28, 53, 56, 55, 57, 54]}, "code": "0x12d130"}
+      ] },
+      { "tournaments": [0], "items": [
+        {"id": "kisaragi", "text": "Defeat Kisaragi Shigure in Peerless", "test": {"beat": 3, "in": 0}, "code": "0x12e0b4"}
+      ] },
+      { "tournaments": [1], "items": [
+        {"id": "won", "text": "Win Sword Saint Ranking twice", "test": {"won": 1, "atLeast": 2}, "code": "0x12e070"},
+        {"id": "rate", "text": "Arena win rate of 80% or more", "test": {"winRate": 0.8}, "code": "0x12e05c"}
+      ] }
+    ] },
+    { "fighter": 3, "name": "Kisaragi Shigure", "groups": [
+      { "tournaments": [0, 3], "items": [
+        {"id": "techniques", "text": "Learn Zanki Blade and its 2nd and 3rd Degrees, Rock Cutter, Chasing Slice, Whirlwind Slash and Riposte", "link": ["#training-zanki", "Zanki Dojo checklist"], "test": {"skills": [15, 16, 17, 18, 21, 22, 19]}, "code": "0x12cf84"}
+      ] },
+      { "tournaments": [0], "items": [
+        {"id": "won-peerless", "text": "Win Peerless once", "test": {"won": 0, "atLeast": 1}, "code": "0x12e0dc"}
+      ] },
+      { "tournaments": [3], "items": [
+        {"id": "won", "text": "Win Great Phoenix Ranking three times", "test": {"won": 3, "atLeast": 3}, "code": "0x12dfc0"},
+        {"id": "rate", "text": "Arena win rate of 70% or more", "test": {"winRate": 0.7}, "code": "0x12dfac"}
+      ] }
+    ] },
+    { "fighter": 4, "name": "Hozoin Inshun", "groups": [
+      { "tournaments": [1, 2], "items": [
+        {"id": "melon", "text": "Reach Plum rank or better on all six melon-cutting courses", "link": ["#training-melon", "Iaigiri Spirit Tempering checklist"], "test": {"melonRank": 2}, "code": "0x12acbc"}
+      ] }
+    ] },
+    { "fighter": 5, "name": "Hanakage", "groups": [
+      { "tournaments": [0, 1], "items": [
+        {"id": "spirits", "text": "Learn the five Waterfall Meditation spirits", "link": ["#training-waterfall", "Waterfall Meditation checklist"], "test": {"skills": [30, 31, 32, 33, 34]}, "code": "0x12d510"}
+      ] }
+    ] },
+    { "fighter": 7, "name": "Raido the Shugenja", "groups": [
+      { "tournaments": [7], "items": [
+        {"id": "won", "text": "Win Scorching Flames once", "test": {"won": 7, "atLeast": 1}, "code": "0x12dec4"}
+      ] },
+      { "tournaments": [2], "items": [
+        {"id": "beat", "text": "Defeat Raido in Scorching Flames", "test": {"beat": 7, "in": 7}, "code": "0x12df6c"}
+      ] }
+    ] },
+    { "fighter": 8, "name": "Onigashima", "groups": [
+      { "tournaments": [5], "items": [
+        {"id": "won", "text": "Win Fist God Ranking once", "test": {"won": 5, "atLeast": 1}, "code": "0x12dc60"}
+      ] },
+      { "tournaments": [6], "items": [
+        {"id": "beat", "text": "Defeat Onigashima in Fist God Ranking", "test": {"beat": 8, "in": 5}, "code": "0x12de94"}
+      ] }
+    ] },
+    { "fighter": 9, "name": "Gonjii", "groups": [
+      { "tournaments": [6], "items": [
+        {"id": "won", "text": "Win Sheer Cliff twice", "test": {"won": 6, "atLeast": 2}, "code": "0x12deac"}
+      ] },
+      { "tournaments": [3], "items": [
+        {"id": "beat", "text": "Defeat Gonjii in Sheer Cliff", "test": {"beat": 9, "in": 6}, "code": "0x12dfd8"}
+      ] }
+    ] },
+    { "fighter": 10, "name": "Black Yaksha", "groups": [
+      { "tournaments": [7], "items": [
+        {"id": "beat", "text": "Defeat Black Yaksha in Powerhouse Ranking", "test": {"beat": 10, "in": 4}, "code": "0x12de64"}
+      ] }
+    ] },
+    { "fighter": 13, "name": "Tokage", "groups": [
+      { "tournaments": [1, 2, 8], "items": [
+        {"id": "scarecrow", "text": "Clear all three floors of Scarecrow Formations", "link": ["#training-scarecrow", "Scarecrow Formations checklist"], "test": {"flags": [[340, 2], [340, 3], [340, 4]]}, "code": "0x12d420"}
+      ] }
+    ] },
+    { "fighter": 20, "name": "Aoitsubaki", "groups": [
+      { "tournaments": [3], "items": [
+        {"id": "beat-any", "text": "Defeat Benizakura in any tournament", "test": {"beat": 21}, "code": "0x12dff0"}
+      ] },
+      { "tournaments": [7], "items": [
+        {"id": "beat-frigid", "text": "Defeat Benizakura in Frigid Icicle", "test": {"beat": 21, "in": 8}, "code": "0x12de7c"}
+      ] }
+    ] },
+    { "fighter": 21, "name": "Benizakura", "groups": [
+      { "tournaments": [9], "items": [
+        {"id": "won", "text": "Win Kenzan Hell once", "test": {"won": 9, "atLeast": 1}, "code": "0x12d9d0"}
+      ] },
+      { "tournaments": [8], "items": [
+        {"id": "beat", "text": "Defeat Benizakura in Kenzan Hell", "test": {"beat": 21, "in": 9}, "code": "0x12dedc"}
+      ] },
+      { "tournaments": [0, 3], "items": [
+        {"id": "aoitsubaki", "text": "Defeat Aoitsubaki in any tournament", "test": {"beat": 20}, "code": "0x12e088"}
+      ] }
+    ] },
+    { "fighter": 23, "name": "Utsusemi", "groups": [
+      { "tournaments": [11], "items": [
+        {"id": "won", "text": "Win Great Phoenix Ranking, Sheer Cliff or Scorching Flames once", "test": {"anyWon": [3, 6, 7]}, "code": "0x12df24"}
+      ] }
+    ] },
+    { "fighter": 24, "name": "Ujiie Hironojo", "groups": [
+      { "tournaments": [10], "items": [
+        {"id": "won", "text": "Win Phoenix Ranking five times", "test": {"won": 10, "atLeast": 5}, "code": "0x12e1a0"}
+      ] }
+    ], "note": {"text": "He is rare at an arena win rate of 60% or more. Below 60% he appears far more often in Great Phoenix Ranking, and Phoenix Ranking always matches you against him.", "value": {"winRate": 0.6}, "code": "0x12e1d0"} },
+    { "fighter": 25, "name": "Hozoin In'ei", "groups": [
+      { "tournaments": [2], "items": [
+        {"id": "jiraiya", "text": "Clear all seven Jiraiya Chambers", "link": ["#training-jiraiya", "Jiraiya Chambers checklist"], "test": {"jiraiya": 7}, "code": "0x12bc1c"}
+      ] }
+    ] },
+    { "fighter": 26, "name": "Kumomaru", "groups": [
+      { "tournaments": [10], "items": [
+        {"id": "won-phoenix", "text": "Win Phoenix Ranking twice", "test": {"won": 10, "atLeast": 2}, "code": "0x12e1b8"}
+      ] },
+      { "tournaments": [11], "items": [
+        {"id": "won-frigid", "text": "Win Frigid Icicle once", "test": {"won": 8, "atLeast": 1}, "code": "0x12df54"}
+      ] }
+    ] },
+    { "fighter": 29, "name": "Jack Gabriel", "groups": [
+      { "tournaments": [10], "items": [
+        {"id": "won", "text": "Win Kenzan Hell once", "test": {"won": 9, "atLeast": 1}, "code": "0x12def4"}
+      ] }
+    ] },
+    { "fighter": 32, "name": "Rekka", "groups": [
+      { "tournaments": [10], "items": [
+        {"id": "great-phoenix", "text": "Unlock Great Phoenix Ranking by winning Phoenix Ranking four times from Chapter 10", "test": {"greatPhoenixOpen": true}, "code": "0x12df0c, 0x12c654(3)"}
+      ] }
+    ] },
+    { "fighter": 35, "name": "Kodo Eizaburo", "groups": [
+      { "tournaments": [11], "items": [
+        {"id": "won", "text": "Win Kenzan Hell once", "test": {"won": 9, "atLeast": 1}, "code": "0x12def4"}
+      ] }
+    ] },
+    { "fighter": 36, "name": "Ryuma Yotaro", "groups": [
+      { "tournaments": [6, 9, 10, 11], "items": [
+        {"id": "yabusame", "text": "Clear all four Yabusame courses", "link": ["#training-yabusame", "Yabusame checklist"], "test": {"yabusame": 4}, "code": "0x12bc80"}
+      ] }
+    ] }
+  ]
+}

@@ -141,9 +141,9 @@
       record: known(turtle.wins) && known(turtle.races) ? paragraphs(`${n(turtle.wins)} first-place ${turtle.wins === 1 ? 'finish' : 'finishes'} in ${n(turtle.races)} race ${turtle.races === 1 ? 'entry' : 'entries'}.`, 'Saved race record, not a forecast of its next result.') : paragraphs('Race record unavailable.', 'Counts wins and total races entered.'),
       streaks,
       growthPattern: growth.pattern && patternNotes[growth.pattern] ? paragraphs(`${growth.pattern}.`, life?.eternal ? 'This turtle does not age or progress through the pattern’s age stages.' : patternNotes[growth.pattern], factor === null ? '' : `Current age multiplier: ${multiplier(factor)}×.`) : paragraphs('Growth pattern unavailable.', 'Describes when food growth is most effective during its life.'),
-      growthFactor: factor === null ? 'The food growth factor is unavailable; no multiplier can be inferred.'
+      growthFactor: factor === null ? 'The food growth factor couldn’t be read from your save.'
         : paragraphs(`Current age multiplier: ${multiplier(factor)}×, ${factorDifference}.`, 'Scales positive and negative stat/growth changes before trust, rounding and limits. Initial meal Fullness is not scaled.'),
-      growthOutlook: growth.outlook && outlookNotes[growth.outlook] ? paragraphs(`${growth.outlook}.`, life?.eternal ? 'Native growth hint. Eternal turtles do not age, so it does not predict future improvement.' : `${outlookNotes[growth.outlook]} A calculated food-growth hint, not a race prediction.`) : paragraphs('Growth outlook unavailable.', 'Hints at how food growth may change with age.'),
+      growthOutlook: growth.outlook && outlookNotes[growth.outlook] ? paragraphs(`${growth.outlook}.`, life?.eternal ? 'The game’s growth hint. Eternal turtles don’t age, so it doesn’t predict future improvement.' : `${outlookNotes[growth.outlook]} A calculated food-growth hint, not a race prediction.`) : paragraphs('Growth outlook unavailable.', 'Hints at how food growth may change with age.'),
       growth: Object.fromEntries(Object.keys(statNames).map(key => [key, growthTip(turtle,key)])),
       lifespan,
     };

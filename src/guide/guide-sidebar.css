@@ -49,7 +49,11 @@
 .guide-tool-tracker::before { background: linear-gradient(180deg, #2a2e33, #16181b); }
 .guide-tool-tracker .guide-tool-emblem { width: 34px; height: 34px; flex: none; background: url('assets/kenzan-classic-ui/selection.webp') center / contain no-repeat; filter: drop-shadow(0 1px 2px rgb(0 0 0 / .6)); }
 .guide-tool-tracker .guide-tool-meter { margin-left: auto; display: grid; justify-items: end; gap: .25rem; font-size: .85rem; font-variant-numeric: tabular-nums; }
-.guide-tool-tracker .guide-tool-meter i { display: block; width: 4.5rem; height: 5px; border-radius: 3px; background: rgb(255 255 255 / .18); overflow: hidden; }
+.guide-tool-tracker .guide-tool-meter i { position: relative; display: block; width: 4.5rem; height: 5px; border-radius: 3px; background: rgb(255 255 255 / .18); overflow: hidden; }
+/* The game's Completion Total shares the bar; the shorter fill is in front. */
+.guide-tool-tracker .guide-tool-meter i::before { content: ''; position: absolute; inset-block: 0; inset-inline-start: calc(var(--ct-game-start, 0) * 100%); width: calc(var(--ct-game-size, 0) * 100%); background: #8fc9bd; }
+.guide-tool-tracker .guide-tool-game { width: 4.5rem; color: #a9dacf; font-size: .72rem; line-height: 1; }
+.guide-tool-tracker .guide-tool-game b { display: block; width: max-content; margin-inline-start: calc(var(--ct-game-progress, 0) * 100%); translate: calc(var(--ct-game-progress, 0) * -100%) 0; font-weight: 600; }
 .guide-tool-tracker .guide-tool-meter i::after { content: ''; display: block; width: var(--guide-goal-progress, 0%); height: 100%; background: #d8b663; }
 /* race planner: the four terrain tiles as a track, a pond turtle running */
 .guide-tool-race::before { background: linear-gradient(90deg, rgb(28 40 26 / .9) 0 45%, rgb(28 40 26 / .15) 80%),

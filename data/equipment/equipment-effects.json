@@ -689,7 +689,7 @@
           "id": "experience",
           "category": "experience",
           "label": "Experience ×1.5",
-          "description": "Raises defeat experience and the inspected scripted experience awards by 50% while equipped.",
+          "description": "While equipped, experience from defeated enemies, and from some quest and event rewards, rises by 50%.",
           "conditions": [],
           "verification": "code",
           "evidenceRefs": [
@@ -727,7 +727,7 @@
             "fn-001927a8.json",
             "../weapon-combat-20261119/damage-findings.md"
           ],
-          "qualification": "This verifies ordinary bullet contacts, not immunity to scripted damage."
+          "qualification": "It blocks ordinary bullet hits; scripted events can still hurt you."
         },
         {
           "id": "yujo-appearance",
@@ -835,14 +835,14 @@
           "id": "revive",
           "category": "recovery",
           "label": "One-use revival",
-          "description": "Restores your maximum HP when an otherwise lethal hit reaches the revival check, then consumes the magatama.",
+          "description": "When a hit would knock you out, it restores you to maximum HP. This consumes the magatama.",
           "conditions": [],
           "verification": "code",
           "evidenceRefs": [
             "fn-0018de54.json",
             "corroborated-0018e764.json"
           ],
-          "qualification": "It must be equipped. Earlier scripted or survival rules can bypass this check."
+          "qualification": "It must be equipped. Some scripted fights have their own defeat rules and skip it."
         },
         {
           "id": "yujo-appearance",
@@ -938,7 +938,7 @@
           "id": "street-encounters",
           "category": "encounters",
           "label": "More street encounters",
-          "description": "Makes every eligible street-encounter candidate pass the encounter selection check.",
+          "description": "While equipped, every chance of a random street fight turns into one.",
           "conditions": [],
           "verification": "code",
           "evidenceRefs": [
@@ -1038,7 +1038,7 @@
           "id": "street-encounters",
           "category": "encounters",
           "label": "Avoid random street encounters",
-          "description": "Disables the inspected random street-encounter selection while equipped.",
+          "description": "While equipped, random street fights don’t start.",
           "conditions": [],
           "verification": "code",
           "evidenceRefs": [
@@ -1046,7 +1046,7 @@
             "fn-00328dc8.json",
             "fn-00328f24.json"
           ],
-          "qualification": "Does not establish protection from scripted or quest battles. Takes priority over Coveted Shunga."
+          "qualification": "Story, scripted or quest battles still happen. It takes priority over Coveted Shunga if you wear both."
         },
         {
           "id": "yujo-appearance",
@@ -1218,7 +1218,7 @@
           "id": "heavy-throws",
           "category": "combat",
           "label": "Throw heavy opponents",
-          "description": "Removes the heavy-opponent restriction from the inspected throw branch while equipped.",
+          "description": "While equipped, you can throw heavy enemies that normally can’t be thrown.",
           "conditions": [],
           "verification": "code",
           "evidenceRefs": [
@@ -1379,13 +1379,13 @@
           "id": "field-sprint",
           "category": "movement",
           "label": "Sprint outside battle",
-          "description": "Enables the inspected outside-battle sprint check after 30 running updates, provided you are not in a kimono.",
+          "description": "Outside battle, you start sprinting after a short run (30 game ticks), unless you’re wearing a kimono.",
           "conditions": [],
           "verification": "code",
           "evidenceRefs": [
             "fn-001c0b60.json"
           ],
-          "qualification": "The normal battle sprint check uses 90 updates. These are game-update counts, not fixed seconds."
+          "qualification": "In battle, sprinting normally takes 90 ticks. A tick is one step of the game’s own clock, not a fixed time."
         },
         {
           "id": "yujo-appearance",
@@ -1444,13 +1444,13 @@
           "id": "quiet-footsteps",
           "category": "stealth",
           "label": "Quiet footsteps",
-          "description": "Suppresses the standard player footstep sound in the inspected non-kimono path.",
+          "description": "Your footsteps are silent, unless you’re wearing a kimono.",
           "conditions": [],
           "verification": "code",
           "evidenceRefs": [
             "fn-001bcd50.json"
           ],
-          "qualification": "The inspected enemy proximity response is also reduced to 75% of its normal distance. This is not complete invisibility."
+          "qualification": "Enemies also notice you only within 75% of the usual distance. You aren’t invisible."
         }
       ],
       "setBonuses": [],
@@ -1463,14 +1463,14 @@
           "id": "noisy-footsteps",
           "category": "stealth",
           "label": "Noisy footsteps",
-          "description": "Replaces the standard non-kimono footstep sound with its special sound.",
+          "description": "Your footsteps make a special sound, unless you’re wearing a kimono.",
           "conditions": [],
           "verification": "code",
           "evidenceRefs": [
             "fn-001bcd50.json",
             "fn-003d74e8.json"
           ],
-          "qualification": "The inspected enemy proximity response distance grows to 150% while running; this does not mean every enemy on the map detects you."
+          "qualification": "While you run, enemies notice you from 150% of the usual distance. Enemies farther away still don’t."
         },
         {
           "id": "yujo-appearance",
@@ -1565,7 +1565,7 @@
           "id": "full-heat",
           "category": "heat",
           "label": "Heat stays full",
-          "description": "Keeps Heat at its maximum in the inspected battle update while equipped.",
+          "description": "While equipped, your Heat Gauge stays full in battle.",
           "conditions": [],
           "verification": "code",
           "evidenceRefs": [
@@ -1573,7 +1573,7 @@
             "fn-001c30f0.json",
             "fn-001c40fc.json"
           ],
-          "qualification": "Several separate learned Heat-related passive checks are disabled while the amulet is worn."
+          "qualification": "Some Heat abilities you’ve learned stop working while you wear it."
         },
         {
           "id": "yujo-appearance",
@@ -1600,7 +1600,7 @@
           "id": "standard-footsteps",
           "category": "stealth",
           "label": "No special footstep effect found",
-          "description": "Uses ordinary footsteps in the standard non-kimono player footstep routine. Silent Sandals and Mew Sandals use separate item-specific overrides.",
+          "description": "Your footsteps sound normal. Unlike Silent Sandals and Mew Sandals, these change nothing.",
           "conditions": [],
           "verification": "code",
           "evidenceRefs": [
@@ -1608,7 +1608,7 @@
             "../equipment-confirmation-20261126/corroborated-footstep-selection.json",
             "../equipment-confirmation-20261126/instruction-replay-results.json"
           ],
-          "qualification": "This finding covers the inspected equipment, sound and detection paths, rather than every script."
+          "qualification": "No other effect has been found."
         },
         {
           "id": "yujo-appearance",

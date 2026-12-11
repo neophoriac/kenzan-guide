@@ -6,6 +6,7 @@
   const bar = tracker.querySelector('#completion-bar');
   const indexLink = document.querySelector('#completion-index-link');
   const railMeter = indexLink.querySelector('.guide-tool-meter');
+  const railTitle = indexLink.getAttribute('aria-label');
   const compactTracker = document.querySelector('#completion-compact');
   const compactPercent = compactTracker.querySelector('#completion-compact-percent');
   const compactBar = compactTracker.querySelector('#completion-compact-bar');
@@ -13,6 +14,12 @@
   const compactRows = new Map([...compactTracker.querySelectorAll('[data-compact-category]')].map(row =>
     [row.dataset.compactCategory, { row, count: row.querySelector('[data-compact-count]'), stamp: row.querySelector(':scope > .completion-stamp') }]));
   const stamps = createCompletionStamps([tracker, compactTracker], viewSignal);
+  // The game's own Completion Total is drawn over each guide progress bar.
+  const gameBars = [tracker.querySelector('.completion-progress-track'), compactTracker.querySelector(':scope > summary'), railMeter];
+  const gameValues = [...tracker.querySelectorAll('[data-game-percent]'), ...compactTracker.querySelectorAll('[data-game-percent]'),
+    railMeter.querySelector('.guide-tool-game b')];
+  const gameLabel = tracker.querySelector('#completion-game-percent');
+  const gameDetail = gameLabel.querySelector('[data-game-detail]');
   const hiddenNote = tracker.querySelector('#completion-hidden-note');
   const key = 'kenzan-guide:completion-preferences';
   const themeKey = 'kenzan-guide:completion-theme';
@@ -194,6 +201,32 @@
     row.style.setProperty('--ct-row-progress', `${total ? done * 100 / total : 0}%`);
   }
 
+  // Both fills share one track; the shorter one is drawn in front so both ends show.
+  function setGameBars(guide, game) {
+    const ahead = game >= guide;
+    for (const scope of gameBars) {
+      scope.style.setProperty('--ct-game-start', ahead ? guide : 0);
+      scope.style.setProperty('--ct-game-size', ahead ? game - guide : game);
+      scope.style.setProperty('--ct-game-progress', game);
+    }
+  }
+
+  // Tatsuya's Stats screen: floor(100 * done / total) over every in-game
+  // category, whatever is included (research/kenzan60/stats-completion-total-20261211).
+  function updateGameTotal(guide, done, total, guideText) {
+    const percent = total ? Math.floor(done * 100 / total) : 0;
+    const text = `${percent}%`;
+    const needed = Math.ceil((percent + 1) * total / 100) - done;
+    const detail = done === total ? `All ${total} items done, as on Tatsuya’s Stats screen.`
+      : `${done} of ${total} items, as on Tatsuya’s Stats screen. ${needed} more for ${percent + 1}%.`;
+    setGameBars(guide, total ? done / total : 0);
+    for (const value of gameValues) value.textContent = text;
+    gameLabel.title = detail;
+    gameDetail.textContent = ` ${detail}`;
+    indexLink.title = `In game ${text}: ${detail}`;
+    indexLink.setAttribute('aria-label', `${railTitle}, ${guideText === '—' ? 'no checklists selected' : `${guideText} of guide goals`}, ${text} in game`);
+  }
+
   function updateCounts() {
     let total = 0;
     let completed = 0;
@@ -211,6 +244,8 @@
     updateCompactRow('collectibles', collectibleAll.checked || collectibleAll.indeterminate, completed, total);
     let gameTotal = 0;
     let gameDone = 0;
+    let statsTotal = 0;
+    let statsDone = 0;
     for (const { id, input, count, stamp, goals, game } of categories) {
       const done = goals.filter(group => id === 'minigame-completion'
         ? group.length && group.every(check => check.checked)
@@ -225,6 +260,10 @@
         updateCategoryMeter(highlight.row, done, goals.length);
       }
       updateCompactRow(id, input.checked, done, goals.length);
+      if (game) {
+        statsTotal += goals.length;
+        statsDone += done;
+      }
       if (!input.checked) continue;
       total += goals.length;
       completed += done;
@@ -244,6 +283,7 @@
     const compactTotalText = total ? `${completed} of ${total} goals` : totalLabel.textContent;
     if (compactTotal.textContent !== compactTotalText) compactTotal.textContent = compactTotalText;
     gameStatus.textContent = gameTotal ? `${gameDone} of ${gameTotal} included categories complete` : 'No categories included';
+    updateGameTotal(bar.value, statsDone, statsTotal, percentLabel.textContent);
     updateHighlights();
   }
 

@@ -7,7 +7,9 @@
   const emptyIndex = 1000;
   const referenceLimit = 1064;
   const acquiredOffset = 0x68d8;
-  const recipesOffset = 0x73ac;
+  // Blacksmith recipe history, read by the Stats screen's Completion Total (0x2e9700):
+  // one bit per blacksmith_comp.bin row, in recipe order.
+  const recipesOffset = 0x7398;
   const recipeCount = 175;
 
   const hasBytes = (data, offset, count) => Boolean(data

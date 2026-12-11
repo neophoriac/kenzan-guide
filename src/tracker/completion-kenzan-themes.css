@@ -193,6 +193,14 @@
 [data-completion-theme="classic"] #completion-total { grid-column: 1 / -1; grid-row: 2; padding-inline: .2rem; font-size: .875rem; }
 [data-completion-theme="classic"] .completion-progress-track { grid-column: 1; grid-row: 1; }
 [data-completion-theme="classic"] #completion-bar { height: .53rem; border: 1px solid #a5a0a9; border-radius: 0; --ct-track: #19191c; }
+/* The in-game fill takes the game's menu green, inside the bar's silver rim. */
+[data-completion-theme="classic"]:is(#completion-tracker, #completion-compact) {
+  --ct-bar-inset: 1px;
+  --ct-game-fill: linear-gradient(#d6f3e6 10%, #79c6ab 48%, #3d907a 76%, #235f50);
+  --ct-game-ink: #93d8c0;
+}
+[data-completion-theme="classic"] .completion-game-label { padding-block-start: .4rem; }
+[data-completion-theme="classic"] .completion-hidden-tag { color: #c9cbd1; border-color: #7b7e88; border-radius: 0; }
 [data-completion-theme="classic"] .completion-primary > .completion-group {
   inline-size: min(100%, var(--classic-menu-width));
   margin: 0;
