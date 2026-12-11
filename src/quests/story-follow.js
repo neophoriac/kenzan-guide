@@ -19,6 +19,7 @@
       const { enabled, code, waiting } = state();
       return !enabled ? 'Automatic updates off. Use & follow resumes them.'
         : waiting === 'disconnected' ? `Following is on. Reconnect your save folder${code ? `; keeping ${code}` : ''}.`
+          : waiting === 'ended' ? `Following is on. This save has finished the story, so there is no story window to follow${code ? `; keeping ${code}` : ''}.`
           : waiting === 'checkpoint' ? `Following is on. Waiting for a recognised checkpoint${code ? `; keeping ${code}` : ''}.`
             : waiting === 'save' ? `Following is on. Waiting for a save read${code ? `; keeping ${code}` : ''}.`
               : `Automatically following your saved checkpoint${code ? `: ${code}` : ''}. Updates after each save read.`;
@@ -54,7 +55,9 @@
       },
       observe(story, source) {
         const window = story?.mode === 'story' && checkpoints.has(story.window) ? story.window : undefined;
-        latest = { source, window, waiting: window ? '' : 'checkpoint' };
+        // Clear data and Kyoto Adventure come after the story, so they hold the filter without waiting.
+        const ended = story?.mode === 'clear' || story?.mode === 'adventure';
+        latest = { source, window, waiting: window ? '' : ended ? 'ended' : 'checkpoint' };
         if (window && state().enabled) adopt(window);
         refresh();
       },

@@ -7,7 +7,9 @@
   const indexLink = document.querySelector('#completion-index-link');
   const railMeter = indexLink.querySelector('.guide-tool-meter');
   const railTitle = indexLink.getAttribute('aria-label');
+  const railPlaythrough = indexLink.querySelector('[data-playthrough-name]');
   const compactTracker = document.querySelector('#completion-compact');
+  const playthroughTabs = document.querySelector('#playthrough-tabs');
   const compactPercent = compactTracker.querySelector('#completion-compact-percent');
   const compactBar = compactTracker.querySelector('#completion-compact-bar');
   const compactRows = new Map([...compactTracker.querySelectorAll('[data-compact-category]')].map(row =>
@@ -59,8 +61,9 @@
       if (state) state.textContent = id === theme ? 'Selected' : 'Use theme';
     }
     themeCurrent.textContent = themeOptions.get(theme).querySelector('.completion-theme-name').textContent;
-    tracker.dataset.completionTheme = theme;
-    compactTracker.dataset.completionTheme = theme;
+    for (const surface of [tracker, compactTracker, playthroughTabs]) {
+      if (surface) surface.dataset.completionTheme = theme;
+    }
     featured = themeOptions.get(theme).dataset.themeHighlights.split(' ').filter(Boolean);
     for (const id of featured) highlightList.append(highlights.get(id).row);
     updateHighlights();
@@ -210,6 +213,12 @@
     }
   }
 
+  // The sidebar button names the open playthrough before its progress.
+  let railProgress = '';
+  function labelRail() {
+    indexLink.setAttribute('aria-label', [railTitle, railPlaythrough?.textContent, railProgress].filter(Boolean).join(', '));
+  }
+
   // Tatsuya's Stats screen: floor(100 * done / total) over every in-game
   // category, whatever is included (research/kenzan60/stats-completion-total-20261211).
   function updateGameTotal(guide, done, total, guideText) {
@@ -223,7 +232,8 @@
     gameLabel.title = detail;
     gameDetail.textContent = ` ${detail}`;
     indexLink.title = `In game ${text}: ${detail}`;
-    indexLink.setAttribute('aria-label', `${railTitle}, ${guideText === '—' ? 'no checklists selected' : `${guideText} of guide goals`}, ${text} in game`);
+    railProgress = `${guideText === '—' ? 'no checklists selected' : `${guideText} of guide goals`}, ${text} in game`;
+    labelRail();
   }
 
   function updateCounts() {
@@ -396,5 +406,12 @@
   viewSignal.addEventListener('abort', () => {
     if (refreshFrame) cancelAnimationFrame(refreshFrame);
   }, { once: true });
+  // kenzanPlaythrough owns the open playthrough; the button only names it.
+  const playthrough = window.kenzanPlaythrough;
+  const stopNaming = playthrough?.subscribe(({ mode }) => {
+    if (railPlaythrough) railPlaythrough.textContent = playthrough.modes.find(entry => entry.id === mode)?.label ?? '';
+    labelRail();
+  });
+  if (stopNaming) viewSignal.addEventListener('abort', stopNaming, { once: true });
   indexLink.hidden = false;
 })();

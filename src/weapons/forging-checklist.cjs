@@ -4,16 +4,16 @@
 // makes; save sync reads the same recipe order (tools/game-data/extract_save_sync.py).
 const assert = require('node:assert/strict');
 const data = require('../../data/weapons/weapon-upgrades.json');
+const { moneyText } = require('../guide/money.js');
 
 const escape = value => String(value).replace(/[&<>"']/g, char =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
-const mon = new Intl.NumberFormat('en-US');
 const list = items => items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
 const forgedKey = weapon => `forged-${weapon.id}`;
 
 function recipeText(recipe, base) {
   const from = `<a href="#${base.key}">${escape(base.name)}</a>`;
-  const cost = `${mon.format(recipe.cost)} mon`;
+  const cost = moneyText(recipe.cost);
   if (recipe.kind === 'temper') return `Temper ${from} for ${cost}.`;
   const materials = recipe.materials.map(({ name, count }) => escape(name) + (count > 1 ? ` ×${count}` : ''));
   const books = recipe.books.map(({ name }) => `<a href="#collectibles-collection-reward">${escape(name)}</a>`);

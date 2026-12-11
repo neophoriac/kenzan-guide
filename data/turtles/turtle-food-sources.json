@@ -3509,7 +3509,7 @@
         {
           "type": "shop",
           "label": "Gion · Medicine seller during #5",
-          "text": "Buy Blazing Fire Pill from the medicine seller outside Tenguya Drugs for 10,000 mon.",
+          "text": "Buy Blazing Fire Pill from the medicine seller outside Tenguya Drugs for 1 ryō.",
           "note": "During #5 Hanamaru of Azamiya. The fourth medicine (Exotic Pill) advances the correct quest route; the others require trying again.",
           "priceMon": 10000,
           "mapQuest": 5,
@@ -9868,7 +9868,7 @@
         {
           "type": "shop",
           "label": "Gion · Medicine seller during #5",
-          "text": "Buy Exotic Pill from the medicine seller outside Tenguya Drugs for 10,000 mon.",
+          "text": "Buy Exotic Pill from the medicine seller outside Tenguya Drugs for 1 ryō.",
           "note": "During #5 Hanamaru of Azamiya. The fourth medicine (Exotic Pill) advances the correct quest route; the others require trying again.",
           "priceMon": 10000,
           "mapQuest": 5,
@@ -12509,7 +12509,7 @@
         {
           "type": "shop",
           "label": "Gion · Medicine seller during #5",
-          "text": "Buy Jet-Black Pill from the medicine seller outside Tenguya Drugs for 10,000 mon.",
+          "text": "Buy Jet-Black Pill from the medicine seller outside Tenguya Drugs for 1 ryō.",
           "note": "During #5 Hanamaru of Azamiya. The fourth medicine (Exotic Pill) advances the correct quest route; the others require trying again.",
           "priceMon": 10000,
           "mapQuest": 5,

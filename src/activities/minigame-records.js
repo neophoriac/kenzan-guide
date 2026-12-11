@@ -9,16 +9,12 @@
   const withCount = (text, count, one, many) =>
     Number.isSafeInteger(count) && count > 0 ? `${text} · ${counted(count, one, many)}` : text;
 
-  function ryo(value) {
-    // Kabuki payouts are saved in mon; 10,000 mon make one ryō.
-    const mon = Math.abs(value) % 10000;
-    return `${value < 0 ? '−' : ''}${Math.floor(Math.abs(value) / 10000).toLocaleString('en')} ryō`
-      + (mon ? ` ${mon.toLocaleString('en')} mon` : '');
-  }
+  // Kabuki payouts are saved in mon.
+  const moneyText = typeof module === 'object' && module.exports ? require('../guide/money.js').moneyText : window.kenzanMoneyText;
 
   function kabukiText(best, last) {
-    if (!Number.isSafeInteger(last) || last <= 0) return `Best: ${ryo(best)}`;
-    return `Best: ${ryo(best)} · Last performance: ${ryo(last)}`;
+    if (!Number.isSafeInteger(last) || last <= 0) return `Best: ${moneyText(best)}`;
+    return `Best: ${moneyText(best)} · Last performance: ${moneyText(last)}`;
   }
 
   function minigameResultText(record) {

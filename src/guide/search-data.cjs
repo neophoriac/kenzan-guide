@@ -1,6 +1,7 @@
 const { publicRows, stripControlPrompts } = require('../inventory/inventory-reference.cjs');
 const { plainNativeText } = require('./native-text.cjs');
 const { guideMapLabel } = require('../map/guide-artwork-names.cjs');
+const { moneyText } = require('./money.js');
 
 const entities = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ',
   lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”', ndash: '–', mdash: '—' };
@@ -158,7 +159,7 @@ function buildGuideSearchRecords(html, sources, { weapons, inventory, stats = []
       href: '?weapon=' + encodeURIComponent(weapon.id) + '#weapon-upgrade-trees',
       text: clean([weapon.name, weapon.group, weapon.category, weapon.description, acquisition,
         fixed && `Base Attack ${fixed.attack} Force ${fixed.force} Speed ${fixed.speed.label}`,
-        recipe && `Recipe ${weaponById.get(recipe.from)?.name ?? ''} ${recipe.cost} mon ` +
+        recipe && `Recipe ${weaponById.get(recipe.from)?.name ?? ''} ${moneyText(recipe.cost)} ` +
           [...recipe.materials, ...recipe.books].map(item => `${item.name} × ${item.count}`).join(' '),
       ].filter(Boolean).join(' ')) });
   }

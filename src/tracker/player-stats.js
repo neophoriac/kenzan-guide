@@ -6,11 +6,12 @@
 (() => {
   const phoneLayout = '(max-width: 48rem)';
   const numbers = new Intl.NumberFormat();
+  const moneyText = typeof module === 'object' && module.exports ? require('../guide/money.js').moneyText : window.kenzanMoneyText;
 
   // Pure: the header text for a snapshot, or undefined when the save gives none.
   function playerStats(snapshot, format = numbers.format) {
     const mon = snapshot?.crafting?.mon;
-    const money = Number.isInteger(mon) ? `${format(mon)} mon` : '';
+    const money = Number.isInteger(mon) ? moneyText(mon, format) : '';
     const playerLevel = snapshot?.playerLevel;
     if (!playerLevel) return money ? { money } : undefined;
     const { level, totalXp, next } = playerLevel;

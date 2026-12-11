@@ -456,7 +456,7 @@
           "requires": "Read Tetsuto's poster on the Rakugai noticeboard.",
           "detail": "Finish this quest with its required reward outcome. See its full route for choices and availability.",
           "reviewedSteps": [
-            "Speak to the person in women's clothes by the stairs. Defeat Tetsuto and his men for 1 ryo and White Lion Hair."
+            "Speak to the person in women's clothes by the stairs. Defeat Tetsuto and his men for 1 ryō and White Lion Hair."
           ],
           "originalRewardText": "10,000 + White Lion Hair, 1,500 XP",
           "href": "#quest-132",
@@ -469,7 +469,7 @@
           ],
           "verification": "Native exact acquisition popup confirms item award; reviewed route supplies conditions. Reward choices may be conditional.",
           "itemId": 351,
-          "text": "Speak to the person in women's clothes by the stairs. Defeat Tetsuto and his men for 1 ryo and White Lion Hair.",
+          "text": "Speak to the person in women's clothes by the stairs. Defeat Tetsuto and his men for 1 ryō and White Lion Hair.",
           "mapQuest": 132,
           "note": "First available: 9-4. Read Tetsuto's poster on the Rakugai noticeboard."
         },
@@ -601,7 +601,7 @@
         {
           "type": "shop",
           "label": "Sanjusangendo approach · Peddler",
-          "text": "From Chapter 10. One-time offer 7 of 12, for 20,000 mon. Buy the earlier offers, leave the area and return to advance his stock.",
+          "text": "From Chapter 10. One-time offer 7 of 12, for 2 ryō. Buy the earlier offers, leave the area and return to advance his stock.",
           "priceMon": 20000,
           "area": "st_sanjusangen_jnt",
           "mapPlace": "st_sanjusangen_jnt:Sanjusangendo Peddler",
@@ -624,9 +624,9 @@
           "requires": "Read Nonbei's poster on the Rakugai noticeboard.",
           "detail": "Finish this quest with its required reward outcome. See its full route for choices and availability.",
           "reviewedSteps": [
-            "Talk to Nonbei by the branch toward the waterfall. Finish the fight unarmed to earn 2 ryo instead of 1. Red Lion Hair is awarded either way."
+            "Talk to Nonbei by the branch toward the waterfall. Finish the fight unarmed to earn 2 ryō instead of 1. Red Lion Hair is awarded either way."
           ],
-          "originalRewardText": "10,000 or 20,000 mon + Red Lion Hair, 1,500 XP",
+          "originalRewardText": "1 or 2 ryō + Red Lion Hair, 1,500 XP",
           "href": "#quest-130",
           "area": "st_rakugaicho",
           "mapQuestId": 130,
@@ -637,7 +637,7 @@
           ],
           "verification": "Native exact acquisition popup confirms item award; reviewed route supplies conditions. Reward choices may be conditional.",
           "itemId": 354,
-          "text": "Talk to Nonbei by the branch toward the waterfall. Finish the fight unarmed to earn 2 ryo instead of 1. Red Lion Hair is awarded either way.",
+          "text": "Talk to Nonbei by the branch toward the waterfall. Finish the fight unarmed to earn 2 ryō instead of 1. Red Lion Hair is awarded either way.",
           "mapQuest": 130,
           "note": "First available: 9-1. Read Nonbei's poster on the Rakugai noticeboard."
         },
@@ -746,7 +746,7 @@
         {
           "type": "shop",
           "label": "Sanjusangendo approach · Peddler",
-          "text": "From Chapter 10. One-time offer 2 of 12, for 20,000 mon. Buy the earlier offers, leave the area and return to advance his stock.",
+          "text": "From Chapter 10. One-time offer 2 of 12, for 2 ryō. Buy the earlier offers, leave the area and return to advance his stock.",
           "priceMon": 20000,
           "area": "st_sanjusangen_jnt",
           "mapPlace": "st_sanjusangen_jnt:Sanjusangendo Peddler",
@@ -1139,9 +1139,9 @@
           "label": "Riverside Path · Request #78: Investment 101",
           "questId": 78,
           "window": "9-2",
-          "requires": "Complete #77 and invest 1 ryō (10,000 mon).",
+          "requires": "Complete #77 and invest 1 ryō.",
           "detail": "Finish this quest with its required reward outcome. See its full route for choices and availability.",
-          "originalRewardText": "20,000 mon + Star Steel, 1,000 XP",
+          "originalRewardText": "2 ryō + Star Steel, 1,000 XP",
           "href": "#quest-78",
           "area": "st_kaido_kawa",
           "mapQuestId": 78,
@@ -1156,7 +1156,7 @@
           ],
           "verification": "Native menu, money deductions, persistent investment value, return-visit branches and exact steel grants; independently reviewed.",
           "itemId": 359,
-          "text": "Invest 1 ryō (10,000 mon). Leave Riverside Path and return, choose “Trust Him”, then leave and return again to receive 2 ryō and Celestial Steel.",
+          "text": "Invest 1 ryō. Leave Riverside Path and return, choose “Trust Him”, then leave and return again to receive 2 ryō and Celestial Steel.",
           "archivedReviewedSteps": [
             "Hear out the man at the tea stall and agree to invest (top, then top). Pick the 1 ryō amount at the bottom of the investment menu.",
             "Leave Riverside Path and return. Talk to him again and agree to give him more time (top option).",
@@ -1518,7 +1518,7 @@
           "window": "9-2",
           "requires": "Complete #77 and invest 5,000 mon.",
           "detail": "Finish this quest with its required reward outcome. See its full route for choices and availability.",
-          "originalRewardText": "20,000 mon + Star Steel, 1,000 XP",
+          "originalRewardText": "2 ryō + Star Steel, 1,000 XP",
           "href": "#quest-78",
           "area": "st_kaido_kawa",
           "mapQuestId": 78,
@@ -1692,7 +1692,7 @@
         {
           "type": "shop",
           "label": "Sanjusangendo approach · Peddler",
-          "text": "From Chapter 10. One-time offer 5 of 12, for 20,000 mon. Buy the earlier offers, leave the area and return to advance his stock.",
+          "text": "From Chapter 10. One-time offer 5 of 12, for 2 ryō. Buy the earlier offers, leave the area and return to advance his stock.",
           "priceMon": 20000,
           "area": "st_sanjusangen_jnt",
           "mapPlace": "st_sanjusangen_jnt:Sanjusangendo Peddler",
@@ -1810,9 +1810,9 @@
           "detail": "Finish this quest with its required reward outcome. See its full route for choices and availability.",
           "reviewedSteps": [
             "Approach the southern stairway from the river path, speak to Ukimaru, and fight him.",
-            "Land the final blow unarmed for 2 ryo instead of 1. Fine Steel is awarded either way."
+            "Land the final blow unarmed for 2 ryō instead of 1. Fine Steel is awarded either way."
           ],
-          "originalRewardText": "10,000 or 20,000 mon + Extremely Fine Lump of Steel, 1,500 XP",
+          "originalRewardText": "1 or 2 ryō + Extremely Fine Lump of Steel, 1,500 XP",
           "href": "#quest-124",
           "area": "st_rakugaicho",
           "mapQuestId": 124,
@@ -1823,7 +1823,7 @@
           ],
           "verification": "Native exact acquisition popup confirms item award; reviewed route supplies conditions. Reward choices may be conditional.",
           "itemId": 363,
-          "text": "Land the final blow unarmed for 2 ryo instead of 1. Fine Steel is awarded either way.",
+          "text": "Land the final blow unarmed for 2 ryō instead of 1. Fine Steel is awarded either way.",
           "mapQuest": 124,
           "note": "First available: 7-4. Read Ukimaru's poster on the Rakugai noticeboard."
         },
@@ -2486,9 +2486,9 @@
           "requires": "Read Kinta's poster on the Rakugai noticeboard.",
           "detail": "Finish this quest with its required reward outcome. See its full route for choices and availability.",
           "reviewedSteps": [
-            "Speak to Kinta in front of Rakugai Shrine in central Rakugai and fight him. Switch to brawler for the finishing hit to earn 2 ryo instead of 1. The Ara-Mitama Jewel is awarded either way."
+            "Speak to Kinta in front of Rakugai Shrine in central Rakugai and fight him. Switch to brawler for the finishing hit to earn 2 ryō instead of 1. The Ara-Mitama Jewel is awarded either way."
           ],
-          "originalRewardText": "10,000 or 20,000 mon + Jewel of the Wild Soul, 1,500 XP",
+          "originalRewardText": "1 or 2 ryō + Jewel of the Wild Soul, 1,500 XP",
           "href": "#quest-126",
           "area": "st_rakugaicho",
           "mapQuestId": 126,
@@ -2499,7 +2499,7 @@
           ],
           "verification": "Native exact acquisition popup confirms item award; reviewed route supplies conditions. Reward choices may be conditional.",
           "itemId": 368,
-          "text": "Speak to Kinta in front of Rakugai Shrine in central Rakugai and fight him. Switch to brawler for the finishing hit to earn 2 ryo instead of 1. The Ara-Mitama Jewel is awarded either way.",
+          "text": "Speak to Kinta in front of Rakugai Shrine in central Rakugai and fight him. Switch to brawler for the finishing hit to earn 2 ryō instead of 1. The Ara-Mitama Jewel is awarded either way.",
           "mapQuest": 126,
           "note": "First available: 7-8. Read Kinta's poster on the Rakugai noticeboard."
         },
@@ -3398,9 +3398,9 @@
           "detail": "Finish this quest with its required reward outcome. See its full route for choices and availability.",
           "reviewedSteps": [
             "Speak to Arashiyama at Suiten Inari. Use the top answer and select the sake in your inventory.",
-            "Win the fight for 1 ryo 5,000 mon and an Oni Bone."
+            "Win the fight for 1 ryō 5,000 mon and an Oni Bone."
           ],
-          "originalRewardText": "15,000 mon + Oni's Bone, 1,500 XP",
+          "originalRewardText": "1 ryō 5,000 mon + Oni's Bone, 1,500 XP",
           "href": "#quest-135",
           "area": "st_rakugaicho",
           "mapQuestId": 135,
@@ -3411,7 +3411,7 @@
           ],
           "verification": "Native exact acquisition popup confirms item award; reviewed route supplies conditions. Reward choices may be conditional.",
           "itemId": 377,
-          "text": "Win the fight for 1 ryo 5,000 mon and an Oni Bone.",
+          "text": "Win the fight for 1 ryō 5,000 mon and an Oni Bone.",
           "mapQuest": 135,
           "note": "First available: 10-11. Read Arashiyama's poster and carry a bottle of sake. Nakanokura sells takeout drinks."
         }
@@ -3452,7 +3452,7 @@
         {
           "type": "shop",
           "label": "Sanjusangendo approach · Peddler",
-          "text": "From Chapter 10. One-time offer 9 of 12, for 20,000 mon. Buy the earlier offers, leave the area and return to advance his stock.",
+          "text": "From Chapter 10. One-time offer 9 of 12, for 2 ryō. Buy the earlier offers, leave the area and return to advance his stock.",
           "priceMon": 20000,
           "area": "st_sanjusangen_jnt",
           "mapPlace": "st_sanjusangen_jnt:Sanjusangendo Peddler",
@@ -4203,7 +4203,7 @@
         {
           "type": "shop",
           "label": "Sanjusangendo approach · Peddler",
-          "text": "From Chapter 10. One-time offer 11 of 12, for 20,000 mon. Buy the earlier offers, leave the area and return to advance his stock.",
+          "text": "From Chapter 10. One-time offer 11 of 12, for 2 ryō. Buy the earlier offers, leave the area and return to advance his stock.",
           "priceMon": 20000,
           "area": "st_sanjusangen_jnt",
           "mapPlace": "st_sanjusangen_jnt:Sanjusangendo Peddler",
@@ -4494,7 +4494,7 @@
         {
           "type": "shop",
           "label": "Sanjusangendo approach · Peddler",
-          "text": "From Chapter 10. One-time offer 4 of 12, for 20,000 mon. Buy the earlier offers, leave the area and return to advance his stock.",
+          "text": "From Chapter 10. One-time offer 4 of 12, for 2 ryō. Buy the earlier offers, leave the area and return to advance his stock.",
           "priceMon": 20000,
           "area": "st_sanjusangen_jnt",
           "mapPlace": "st_sanjusangen_jnt:Sanjusangendo Peddler",
@@ -4597,7 +4597,7 @@
         {
           "type": "shop",
           "label": "Sanjusangendo approach · Peddler",
-          "text": "From Chapter 10. One-time offer 6 of 12, for 20,000 mon. Buy the earlier offers, leave the area and return to advance his stock.",
+          "text": "From Chapter 10. One-time offer 6 of 12, for 2 ryō. Buy the earlier offers, leave the area and return to advance his stock.",
           "priceMon": 20000,
           "area": "st_sanjusangen_jnt",
           "mapPlace": "st_sanjusangen_jnt:Sanjusangendo Peddler",
@@ -6341,7 +6341,7 @@
         {
           "type": "shop",
           "label": "Sanjusangendo approach · Peddler",
-          "text": "From Chapter 10. One-time offer 3 of 12, for 20,000 mon. Buy the earlier offers, leave the area and return to advance his stock.",
+          "text": "From Chapter 10. One-time offer 3 of 12, for 2 ryō. Buy the earlier offers, leave the area and return to advance his stock.",
           "priceMon": 20000,
           "area": "st_sanjusangen_jnt",
           "mapPlace": "st_sanjusangen_jnt:Sanjusangendo Peddler",

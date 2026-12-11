@@ -4,6 +4,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { moneyText } = require('../guide/money.js');
 
 const root = path.join(__dirname, '..', '..');
 const readJSON = file => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8').replace(/^﻿/, ''));
@@ -39,7 +40,9 @@ function loadStores() {
   return { page, groups };
 }
 
-const price = value => value === null ? '—' : value === 0 ? 'Free' : value.toLocaleString('en');
+// Mon prices carry their own units ("1 ryō 5,000 mon"); other currencies name theirs in the heading.
+const price = (value, currency) => value === null ? '—' : value === 0 ? 'Free'
+  : currency === 'mon' ? moneyText(value) : value.toLocaleString('en');
 
 function renderStores({ page, groups }, { escape, renderInline }) {
   // Each stock list collapses like a map pin's catalogue; the summary names the list and its size.
@@ -47,9 +50,9 @@ function renderStores({ page, groups }, { escape, renderInline }) {
         <summary>${escape(label)} <span>${items.length} ${items.length === 1 ? 'item' : 'items'}</span></summary>
         <div class="table-wrap" tabindex="0" role="region" aria-label="${escape(`${shop.name}: ${label}`)}">
           <table class="store-stock">
-            <thead><tr><th scope="col">Item</th><th scope="col">Price (${escape(currency)})</th></tr></thead>
+            <thead><tr><th scope="col">Item</th><th scope="col">${currency === 'mon' ? 'Price' : `Price (${escape(currency)})`}</th></tr></thead>
             <tbody>${items.map(({ name, price: value, note }) => `<tr><td>${escape(name)}${note
-              ? `<small>${escape(note)}</small>` : ''}</td><td>${price(value)}</td></tr>`).join('')}</tbody>
+              ? `<small>${escape(note)}</small>` : ''}</td><td>${price(value, currency)}</td></tr>`).join('')}</tbody>
           </table>
         </div>
       </details>`;

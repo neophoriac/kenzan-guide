@@ -41,6 +41,8 @@
     ? require('./save-ultimate-records.js').readUltimateRecords : window.readKenzanUltimateRecords;
   const minigameResultText = typeof module === 'object' && module.exports
     ? require('../activities/minigame-records.js').minigameResultText : window.kenzanMinigameResultText;
+  const moneyText = typeof module === 'object' && module.exports
+    ? require('../guide/money.js').moneyText : window.kenzanMoneyText;
   // Chapter and the three chapter flags tested by each native rescue actor, in KAME flag order.
   const turtleRescueWindows = [
     { chapter: 1, opens: 32, closes: 36, completes: 59 },
@@ -89,6 +91,8 @@
       ? require('./save-missables.js').readMissables : window.readKenzanMissables;
     const readRequirementChecks = typeof module === 'object' && module.exports
       ? require('./save-requirement-checks.js').readRequirementChecks : window.readKenzanRequirementChecks;
+    const readPremiumClue = typeof module === 'object' && module.exports
+      ? require('./save-playthrough.js').readPremiumClue : window.readKenzanPremiumClue;
     const story = storyWindows ? readStory(data, storyWindows) : undefined;
     const turtleProgress = readTurtleProgress(data, story);
     const turtleRaceResults = readTurtleRaceResults(data);
@@ -108,6 +112,7 @@
       trainingRecords: readTrainingRecords(data),
       progress, yujo, guidebook: readGuidebook(data, substories),
       story,
+      ...(story ? { premiumClue: readPremiumClue?.(data, story) ?? null } : {}),
       minigames: readMinigameSummary(data, progress),
       playerLevel,
       turtles: readTurtles(data),
@@ -415,6 +420,8 @@
     }
 
     function showStory(key, source, snapshot) {
+      // The save settles the playthrough before its checkmarks are counted or added.
+      if (snapshot?.story) window.kenzanPlaythrough?.observeSave(snapshot.story.mode, snapshot.premiumClue);
       stories.delete(key);
       const observedAt = snapshot?.story || snapshot?.weapons || snapshot?.crafting || snapshot?.questMilestones || snapshot?.missables
         ? new Date().toISOString() : undefined;
@@ -828,8 +835,8 @@
         const score = item.querySelector('[data-guidebook-score]');
         score.hidden = correct === undefined;
         if (correct !== undefined) {
-          const reward = correct === 4 ? '10,000' : correct >= 2 ? '5,000' : '500';
-          score.textContent = `${correct}/4 correct · ${reward} mon`;
+          const reward = correct === 4 ? 10000 : correct >= 2 ? 5000 : 500;
+          score.textContent = `${correct}/4 correct · ${moneyText(reward)}`;
         }
       }
     };
@@ -895,6 +902,9 @@
     follower.configure(JSON.parse(document.querySelector('#story-data').textContent).checkpoints);
     service ??= createSaveSync(groups, storyWindows, weaponCatalogue, questMilestoneRegistry, missableRegistry, requirementRegistries);
     const { parse, showStory, showSystem, recordSync } = service;
+    window.mountPlaythroughTabs?.(document.querySelector('#playthrough-tabs'), {
+      notice: document.querySelector('#playthrough-notice'), signal, resync: () => service.folder.syncNow(),
+    });
     const checkpoints = JSON.parse(document.querySelector('#story-data').textContent).checkpoints;
     const objective = document.querySelector('#story-objective');
     const storyBadge = document.querySelector('#save-story-badge');
@@ -1286,6 +1296,15 @@
       }
     }
     apply.addEventListener('click', applyImportedProgress, options);
+    // A save under review counts its new checkmarks against the playthrough now shown.
+    let reviewedPlaythrough = window.kenzanPlaythrough?.mode;
+    document.addEventListener('kenzan:playthrough', ({ detail }) => {
+      if (detail.mode === reviewedPlaythrough) return;
+      reviewedPlaythrough = detail.mode;
+      if (!reviewed.length) return;
+      session.needsSync = session.importKind === 'rpcs3' && pendingKeys(reviewed).length > 0;
+      renderPreview();
+    }, options);
     syncRpcs3.addEventListener('click', applyImportedProgress, options);
 
     function listUnsupported() {

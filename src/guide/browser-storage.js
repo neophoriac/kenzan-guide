@@ -8,6 +8,13 @@
   let unavailable = false;
   let scheduled = false;
   let lastControl;
+  // An optional key scope maps the names callers use to the names kept in
+  // localStorage (playthrough.js installs one). Pending writes and the read
+  // cache use the stored names, so a write made under one scope stays there.
+  let scope;
+  const storedName = key => scope ? scope.stored(String(key)) : String(key);
+  // The caller's name for a stored key, or null when the scope hides it.
+  const callerName = key => scope ? scope.logical(key) : key;
 
   function snapshot() { return { pending: pending.size, unavailable }; }
   function changed() {
@@ -27,8 +34,8 @@
       throw error;
     }
   }
-  function getItem(key) {
-    key = String(key);
+  function getItem(name) {
+    const key = storedName(name);
     if (pending.has(key)) return pending.get(key);
     try {
       const value = readStored(key);
@@ -39,7 +46,6 @@
     }
   }
   function write(key, value, recoverableValue = value) {
-    key = String(key);
     const recovering = pending.has(key);
     const active = document.activeElement;
     if (active instanceof HTMLElement && active !== document.body && !active.closest('#browser-storage-notice')) lastControl = active;
@@ -57,15 +63,16 @@
     remembered.set(key, value);
     unavailable = false;
     changed();
-    if (recovering) {
-      queueMicrotask(() => window.dispatchEvent(new StorageEvent('storage', { key, newValue: value })));
+    const name = callerName(key);
+    if (recovering && name !== null) {
+      queueMicrotask(() => window.dispatchEvent(new StorageEvent('storage', { key: name, newValue: value })));
     }
     return true;
   }
   function retry() {
     for (const [key, value] of [...pending]) {
       try {
-        const merge = mergers.get(key);
+        const merge = mergers.get(callerName(key) ?? key);
         const next = merge ? merge(readStored(key), value) : value;
         write(key, next, value);
       } catch {
@@ -79,18 +86,24 @@
     changed();
     return snapshot();
   }
+  // Changing the scope changes what every key reads, so views reload as after a bulk change.
+  function useKeyScope(next) {
+    scope = next ?? undefined;
+    window.dispatchEvent(new StorageEvent('storage', { key: null }));
+  }
   window.kenzanStorage = {
     getItem,
-    setItem: (key, value) => write(key, String(value)),
-    removeItem: key => write(key, null),
-    readStored,
-    isPending: key => pending.has(String(key)),
+    setItem: (key, value) => write(storedName(key), String(value)),
+    removeItem: key => write(storedName(key), null),
+    readStored: key => readStored(storedName(key)),
+    isPending: key => pending.has(storedName(key)),
     registerMerge: (key, merge) => { mergers.set(String(key), merge); },
     discardPending(key) {
-      if (pending.delete(String(key))) changed();
+      if (pending.delete(storedName(key))) changed();
     },
-    invalidate: key => { remembered.delete(String(key)); },
+    invalidate: key => { remembered.delete(storedName(key)); },
     retry,
+    useKeyScope,
     get pendingCount() { return pending.size; },
     subscribe(listener) {
       listeners.add(listener);
@@ -98,6 +111,15 @@
       return () => listeners.delete(listener);
     },
   };
+  // Another tab's change to a scoped key arrives under its stored name. Repeat
+  // it under the caller's name; the repeat maps to no other name, so it ends there.
+  window.addEventListener('storage', event => {
+    if (!scope || event.key === null) return;
+    const name = scope.logical(event.key);
+    if (name !== null && name !== event.key) {
+      window.dispatchEvent(new StorageEvent('storage', { key: name, newValue: event.newValue, oldValue: event.oldValue }));
+    }
+  });
   window.addEventListener('beforeunload', event => {
     if (!pending.size) return;
     event.preventDefault();

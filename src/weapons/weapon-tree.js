@@ -81,6 +81,7 @@
   let tools;
   let revealRequest = 0;
   const numberFormat = new Intl.NumberFormat();
+  const moneyText = value => window.kenzanMoneyText(value, numberFormat.format);
   const snapshotTimeFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
   // One geometry contract drives CSS, branch spacing and camera bounds. The
   // square artwork leads; the caption belongs to the same taller button.
@@ -134,7 +135,7 @@
       const access = merchant.access ? merchant.access[0].toUpperCase() + merchant.access.slice(1) : '';
       // A conditional offer shows its stock unlock as a save-checked checklist (weapon-tree.cjs).
       const stock = merchant.requirements ? `<div class="requirements-cell" data-checklist-live>${merchant.requirements}</div>` : '';
-      return `<li class="weapon-shop-offer" data-weapon-shop-merchant="${escape(merchant.id)}" data-weapon-stock-tables="${escape(tables.join(' '))}"><div><a href="${escape(kenzanMapHref({ mapPlace: merchant.mapPlace }))}" data-map-place="${escape(merchant.mapPlace)}">${escape(merchant.name)}${merchant.area ? ` <span>· ${escape(merchant.area)}</span>` : ''}</a><strong>${numberFormat.format(price)} mon</strong></div>${access ? `<p>${escape(access)}.</p>` : ''}${stock}</li>`;
+      return `<li class="weapon-shop-offer" data-weapon-shop-merchant="${escape(merchant.id)}" data-weapon-stock-tables="${escape(tables.join(' '))}"><div><a href="${escape(kenzanMapHref({ mapPlace: merchant.mapPlace }))}" data-map-place="${escape(merchant.mapPlace)}">${escape(merchant.name)}${merchant.area ? ` <span>· ${escape(merchant.area)}</span>` : ''}</a><strong>${moneyText(price)}</strong></div>${access ? `<p>${escape(access)}.</p>` : ''}${stock}</li>`;
     }).join('');
     const checked = [...offers.values()].some(({ merchant }) => merchant.requirements);
     // Owning the weapon lapses its stock checks (checklist.css hides them on data-requirement-finished).
@@ -554,13 +555,13 @@
         <p class="weapon-recipe-ready" data-recipe-ready role="status"></p>
         <div class="weapon-recipe">
           <div><h5>Weapon consumed · ${recipe.kind === 'temper' ? 'temper' : 'forge'}</h5>${requirementHTML('source', `<button type="button" class="weapon-text-link" data-weapon-select="${recipe.from}">${escape(byId.get(recipe.from).name)}</button>`)}</div>
-          <div><h5>Blacksmith fee</h5>${requirementHTML('fee', `${recipe.cost.toLocaleString()} mon`)}</div>
+          <div><h5>Blacksmith fee</h5>${requirementHTML('fee', moneyText(recipe.cost))}</div>
           ${recipe.materials.length ? `<div><h5>Materials</h5><ul>${recipe.materials.map(item => `<li>${requirementHTML('material-' + item.itemId, `<a href="#forging-item-${item.itemId}">${escape(item.name)}</a> <strong>× ${item.count}</strong>`)}</li>`).join('')}</ul></div>` : ''}
           ${recipe.books.length ? `<div><h5>Book required</h5><ul>${recipe.books.map(item => `<li>${requirementHTML('book-' + item.itemId, `<a href="#forging-key-item-${item.keyItemIndex}">${escape(item.name)}</a>`)}</li>`).join('')}</ul></div>` : ''}
         </div></section>`
         : `<p class="weapon-base-note">${weapon.lent ? 'The game lends this weapon for one activity and takes it back afterwards, so it has no checklist entry or blacksmith upgrades.' : weapon.children.length ? 'Base weapon for this upgrade family.' : 'This weapon has no blacksmith upgrade path.'}</p>`}
       <div class="weapon-detail-footer"><details class="weapon-acquisition"><summary>${weapon.lent ? 'Where it’s lent' : 'Where to get it'}</summary><div>${buyingHTML(weapon)}</div></details>${weapon.key ? `<a class="weapon-checklist-link" href="#${escape(weapon.key)}">View checklist entry</a>` : ''}</div>
-      ${weapon.selling ? `<section class="weapon-selling" aria-label="Selling"><h5>Selling</h5><p data-weapon-sell-value>${weapon.selling.prohibited ? '<strong>Cannot sell</strong>' : `Sell value <strong>${numberFormat.format(weapon.selling.price)} mon</strong>`}</p></section>` : ''}
+      ${weapon.selling ? `<section class="weapon-selling" aria-label="Selling"><h5>Selling</h5><p data-weapon-sell-value>${weapon.selling.prohibited ? '<strong>Cannot sell</strong>' : `Sell value <strong>${moneyText(weapon.selling.price)}</strong>`}</p></section>` : ''}
       ${weapon.children.length ? `<div class="weapon-next"><h5>Upgrades to</h5><div>${weapon.children.map(id => `<button type="button" data-weapon-select="${id}">${escape(byId.get(id).name)}</button>`).join('')}</div></div>` : ''}`;
     updateSaveDetails();
     for (const button of panel.querySelectorAll('[data-weapon-share]')) button.setAttribute('aria-label', `Copy link to ${weapon.name}`);

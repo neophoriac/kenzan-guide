@@ -33,7 +33,8 @@ function mountStoryObjective(root, storyData, follower, signal) {
     const { enabled, visible, waiting } = follower.state();
     follow.hidden = !enabled;
     follow.dataset.state = waiting ? 'waiting' : 'live';
-    const followLabel = waiting ? 'Waiting for save' : 'Following save';
+    // A finished story holds the filter like a wait, but nothing is pending.
+    const followLabel = waiting === 'ended' ? 'Story complete' : waiting ? 'Waiting for save' : 'Following save';
     if (followText.textContent !== followLabel) followText.textContent = followLabel;
     const message = visible ? follower.message() : '';
     status.hidden = !message;

@@ -5219,7 +5219,7 @@
       "displayUses": [
         {
           "kind": "Selling",
-          "label": "Sell for 50,000 mon",
+          "label": "Sell for 5 ryō",
           "conditions": []
         },
         {
@@ -5854,7 +5854,7 @@
       "displayUses": [
         {
           "kind": "Selling",
-          "label": "Sell for 10,000 mon",
+          "label": "Sell for 1 ryō",
           "conditions": []
         },
         {
@@ -5930,7 +5930,7 @@
       "displayUses": [
         {
           "kind": "Selling",
-          "label": "Sell for 10,000 mon",
+          "label": "Sell for 1 ryō",
           "conditions": []
         },
         {
@@ -6337,7 +6337,7 @@
       "displayUses": [
         {
           "kind": "Selling",
-          "label": "Sell for 12,500 mon",
+          "label": "Sell for 1 ryō 2,500 mon",
           "conditions": []
         },
         {
@@ -9303,7 +9303,7 @@
       "displayUses": [
         {
           "kind": "Selling",
-          "label": "Sell for 100,000 mon",
+          "label": "Sell for 10 ryō",
           "conditions": []
         },
         {
@@ -9378,7 +9378,7 @@
       "displayUses": [
         {
           "kind": "Selling",
-          "label": "Sell for 10,000 mon",
+          "label": "Sell for 1 ryō",
           "conditions": []
         },
         {
@@ -9983,7 +9983,7 @@
       "displayUses": [
         {
           "kind": "Selling",
-          "label": "Sell for 18,000 mon",
+          "label": "Sell for 1 ryō 8,000 mon",
           "conditions": []
         },
         {
@@ -11878,7 +11878,7 @@
       "displayUses": [
         {
           "kind": "Selling",
-          "label": "Sell for 50,000 mon",
+          "label": "Sell for 5 ryō",
           "conditions": []
         },
         {
@@ -12445,7 +12445,7 @@
       "displayUses": [
         {
           "kind": "Selling",
-          "label": "Sell for 25,000 mon",
+          "label": "Sell for 2 ryō 5,000 mon",
           "conditions": []
         },
         {
@@ -13212,7 +13212,7 @@
       "displayUses": [
         {
           "kind": "Selling",
-          "label": "Sell for 25,600 mon",
+          "label": "Sell for 2 ryō 5,600 mon",
           "conditions": []
         },
         {
@@ -14184,7 +14184,7 @@
       "displayUses": [
         {
           "kind": "Selling",
-          "label": "Sell for 20,000 mon",
+          "label": "Sell for 2 ryō",
           "conditions": []
         },
         {
@@ -14334,7 +14334,7 @@
       "displayUses": [
         {
           "kind": "Selling",
-          "label": "Sell for 15,000 mon",
+          "label": "Sell for 1 ryō 5,000 mon",
           "conditions": []
         },
         {
@@ -14409,7 +14409,7 @@
       "displayUses": [
         {
           "kind": "Selling",
-          "label": "Sell for 10,000 mon",
+          "label": "Sell for 1 ryō",
           "conditions": []
         },
         {
@@ -15376,7 +15376,7 @@
       "displayUses": [
         {
           "kind": "Selling",
-          "label": "Sell for 15,000 mon",
+          "label": "Sell for 1 ryō 5,000 mon",
           "conditions": []
         },
         {
@@ -22417,7 +22417,7 @@
       "displayUses": [
         {
           "kind": "Selling",
-          "label": "Sell for 50,000 mon",
+          "label": "Sell for 5 ryō",
           "conditions": []
         },
         {
@@ -22765,7 +22765,7 @@
           },
           "conditions": [
             "First available: 9-2. Complete #77 first.",
-            "Invest 1 ryō (10,000 mon), then choose “Trust Him”; no further investment is charged.",
+            "Invest 1 ryō, then choose “Trust Him”; no further investment is charged.",
             "One-time reward: 2 ryō and Celestial Steel. Taking the half refund forfeits the steel; either final recognition answer is valid.",
             "Quest outcome also includes 1,000 XP."
           ]

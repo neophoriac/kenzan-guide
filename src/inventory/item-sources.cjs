@@ -3,6 +3,7 @@
 // Hosts own filtering and disclosure state; this module only escapes source data.
 const assert = require('node:assert/strict');
 const { guideMapLabel } = require('../map/guide-artwork-names.cjs');
+const { moneyText } = require('../guide/money.js');
 const escape = value => String(value ?? '').replace(/[&<>"']/g, char =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 const sourceGroups = [['shop', 'Shops & exchanges'], ['fixed', 'Fixed finds & rewards'], ['random', 'Random finds']];
@@ -21,8 +22,9 @@ function link(target, label = target.label) {
 }
 
 function sourceRow(source) {
-  const money = source.priceMon !== undefined ? `${Number(source.priceMon).toLocaleString('en')} mon`
-    : source.price !== undefined && source.currency ? `${Number(source.price).toLocaleString('en')} ${source.currency}` : '';
+  const money = source.priceMon !== undefined ? moneyText(Number(source.priceMon))
+    : source.price !== undefined && source.currency === 'mon' ? moneyText(Number(source.price))
+      : source.price !== undefined && source.currency ? `${Number(source.price).toLocaleString('en')} ${source.currency}` : '';
   const facts = [money, source.quantity !== undefined && source.quantity !== 1 ? `× ${source.quantity}` : '',
     source.chancePercent !== undefined ? `${source.chancePercent}% chance` : ''].filter(Boolean);
   const links = (source.links ?? []).filter(target => !/^\s*find key\b/i.test(target.label));

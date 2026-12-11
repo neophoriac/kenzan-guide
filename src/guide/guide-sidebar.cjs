@@ -22,7 +22,7 @@ function renderGuideSidebar({ tools, groups }) {
     const tracker = art === 'tracker';
     return `<a class="guide-tool guide-tool-${art}" data-guide-tool="${id}" href="${href(id)}" aria-label="${escape(title)}"${tracker ? ' id="completion-index-link"' : ''}>
       ${tracker ? '<span class="guide-tool-emblem" aria-hidden="true"></span>' : ''}
-      <span>${escape(title)}${sub ? `<small>${escape(sub)}</small>` : ''}</span>
+      ${tracker ? `<span data-playthrough-name>${escape(sub)}</span>` : `<span>${escape(title)}${sub ? `<small>${escape(sub)}</small>` : ''}</span>`}
       ${tracker ? '<span class="guide-tool-meter" aria-hidden="true"><span>—</span><i></i><small class="guide-tool-game"><b>—</b></small></span>' : '<span class="guide-tool-art" aria-hidden="true"></span>'}
     </a>`;
   }).join('\n');

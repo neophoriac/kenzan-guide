@@ -54,8 +54,9 @@
 #completion-theme-settings > summary::marker,
 #completion-theme-current { color: #f8d398; }
 #completion-theme-current { float: inline-end; font-size: .88rem; }
+/* A name that wraps under the label stays inside the bar. */
+#completion-theme-settings > summary::after { content: ''; display: block; clear: both; }
 #completion-theme-settings :focus-visible { outline-color: #fff9e7; }
-#completion-theme-settings + #completion-tracker { margin-block-start: 0; scroll-margin-block-start: 3.2rem; }
 #completion-theme-picker {
   min-inline-size: 0;
   padding: 0 .68rem .7rem;

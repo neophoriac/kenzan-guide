@@ -40,7 +40,14 @@
     const flag = (group, state) =>
       Boolean(data.getUint32(0x190 + group * 32 + (state >>> 5) * 4) & (1 << (state & 31)));
     if (common & (1 << 13)) return { mode: 'adventure', playSeconds };
-    if ((common & (1 << 3)) && (currentSelector === 0x2ee || currentSelector === 0x2ef)) {
+    // The clear save is written at the Finale's memory-card save row (0x2ee),
+    // after the results screen; 0x2ef is the system-data save that follows.
+    // A real clear save keeps resume mode 0x6a with every chapter started and
+    // completed, while COMMON bit 3 ("cleared") is still clear in it.
+    const clearSaveRow = currentSelector === 0x2ee || currentSelector === 0x2ef;
+    const storyComplete = resumeMode === 0x6a && parent === 0 && windows.chapterProgression?.length > 0
+      && windows.chapterProgression.every(({ group, started, completed }) => flag(group, started) && flag(group, completed));
+    if (clearSaveRow && ((common & (1 << 3)) || storyComplete)) {
       return { mode: 'clear', playSeconds, pickupReviewScenes: pickupScenes.map(([id]) => id),
         weaponPickupWindows: weaponScenes.map(([code]) => code) };
     }

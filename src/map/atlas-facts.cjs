@@ -1420,7 +1420,7 @@ const patches = [
     "expected": [
       [
         "requires",
-        "Complete request 73 and carry at least 2 ryo for the Complete result."
+        "Complete request 73 and carry at least 2 ryō for the Complete result."
       ],
       [
         "steps.1.text",
@@ -2187,7 +2187,7 @@ const patches = [
     "expected": [
       [
         "steps.0.text",
-        "Hear out the man at the north tea stall on Riverside Path and agree to invest. Choose 5,000 mon for Excellent Steel, or 1 ryō (10,000 mon) for Celestial Steel."
+        "Hear out the man at the north tea stall on Riverside Path and agree to invest. Choose 5,000 mon for Excellent Steel, or 1 ryō for Celestial Steel."
       ],
       [
         "steps.1.text",
@@ -2227,7 +2227,7 @@ const patches = [
         "facts": [
           {
             "label": "Investment",
-            "value": "1 ryō (10,000 mon)"
+            "value": "1 ryō"
           },
           {
             "label": "Successful return",
@@ -2254,7 +2254,7 @@ const patches = [
     "expected": [
       [
         "steps.0.text",
-        "Hear out the man at the north tea stall on Riverside Path and agree to invest. Choose 5,000 mon for Excellent Steel, or 1 ryō (10,000 mon) for Celestial Steel."
+        "Hear out the man at the north tea stall on Riverside Path and agree to invest. Choose 5,000 mon for Excellent Steel, or 1 ryō for Celestial Steel."
       ],
       [
         "steps.1.text",
@@ -2294,7 +2294,7 @@ const patches = [
         "facts": [
           {
             "label": "Investment",
-            "value": "1 ryō (10,000 mon)"
+            "value": "1 ryō"
           },
           {
             "label": "Successful return",
@@ -2321,7 +2321,7 @@ const patches = [
     "expected": [
       [
         "steps.0.text",
-        "Hear out the man at the north tea stall on Riverside Path and agree to invest. Choose 5,000 mon for Excellent Steel, or 1 ryō (10,000 mon) for Celestial Steel."
+        "Hear out the man at the north tea stall on Riverside Path and agree to invest. Choose 5,000 mon for Excellent Steel, or 1 ryō for Celestial Steel."
       ],
       [
         "steps.1.text",
@@ -2361,7 +2361,7 @@ const patches = [
         "facts": [
           {
             "label": "Investment",
-            "value": "1 ryō (10,000 mon)"
+            "value": "1 ryō"
           },
           {
             "label": "Successful return",
@@ -9171,7 +9171,7 @@ const patches = [
     "expected": [
       [
         "entries.0.detail",
-        "Buy the sword inside Ebisuya Pawn for 34,000 mon from Chapter 6 onward, before Gion closes. Keep it for #20, the Enchanted Swords request at the Rakugai Blacksmith."
+        "Buy the sword inside Ebisuya Pawn for 3 ryō 4,000 mon from Chapter 6 onward, before Gion closes. Keep it for #20, the Enchanted Swords request at the Rakugai Blacksmith."
       ],
       [
         "entries.0.name",
@@ -9181,8 +9181,8 @@ const patches = [
     "facts": [
       {
         "label": "Cost",
-        "value": "34,000 mon",
-        "note": "Buy the sword inside Ebisuya Pawn for 34,000 mon from Chapter 6 onward, before Gion closes. Keep it for #20, the Enchanted Swords request at the Rakugai Blacksmith."
+        "value": "3 ryō 4,000 mon",
+        "note": "Buy the sword inside Ebisuya Pawn for 3 ryō 4,000 mon from Chapter 6 onward, before Gion closes. Keep it for #20, the Enchanted Swords request at the Rakugai Blacksmith."
       }
     ]
   },

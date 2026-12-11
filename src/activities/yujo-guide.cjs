@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const { renderLazyDetails } = require('../guide/lazy-details.cjs');
 const { formatNativeText } = require('../guide/native-text.cjs');
+const { moneyText } = require('../guide/money.js');
 
 const profiles = [
   ['Kinuyo', 'Yumejiya', 2500, [-0.5, -0.25, 0, 0.5, 1]],
@@ -12,7 +13,6 @@ const profiles = [
   ['Asagiri', 'Yumejiya', 10000, [-1.5, -1, -0.5, 0, 1]],
 ].map(([name, house, fee, gear], index) => ({ id: index + 1, slug: name.toLowerCase(), name, house, fee, gear }));
 const yujoByQuest = new Map(profiles.map(profile => [profile.id, profile]));
-const number = new Intl.NumberFormat('en-US');
 const parlorGames = {
   konpira: 'Konpira Fune Fune',
   tokkuri: 'Tokkuri Toppling',
@@ -38,10 +38,7 @@ function renderParlorGames({ house, slug }) {
 }
 
 function mon(price) {
-  if (price === 0) return 'Free';
-  const ryo = Math.floor(price / 10000);
-  const remainder = price % 10000;
-  return [ryo && `${number.format(ryo)} ryō`, remainder && `${number.format(remainder)} mon`].filter(Boolean).join(' ');
+  return price === 0 ? 'Free' : moneyText(price);
 }
 
 function delta(points) {

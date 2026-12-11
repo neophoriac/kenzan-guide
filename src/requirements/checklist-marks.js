@@ -4,6 +4,7 @@
   // checks, completion totals or filters. Markup: src/requirements/checklist-markup.cjs.
   const statusText = { met: 'Met: ', unmet: 'Not met: ', unknown: 'Not checked: ' };
   const numbers = new Intl.NumberFormat('en');
+  const moneyText = typeof module === 'object' && module.exports ? require('../guide/money.js').moneyText : window.kenzanMoneyText;
 
   // Floors rather than rounds, so 79.96% never reads as 80%.
   function percent(rate) {
@@ -18,7 +19,7 @@
       // The save's current values, with no "you had" or "yours" wording.
       case 'rate': return percent(result.current);
       case 'wins': return `${current} of ${numbers.format(result.target)} wins`;
-      case 'money': return `${current} mon`;
+      case 'money': return moneyText(result.current);
       case 'held': return `${current} held`;
       case 'level': return `level ${current}`;
       case 'hearts': return `${current} of ${numbers.format(result.target)} hearts`;

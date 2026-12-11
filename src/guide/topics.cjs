@@ -16,7 +16,7 @@ const weaponSections = [
 
 const tools = [
   topic('quest-map', 'Interactive map', { art: 'map', sub: 'Gion, Rakugai and beyond', view: 'map' }),
-  topic('completion-tracker', 'Completion tracker', { art: 'tracker', parts: ['completion-theme-settings', 'completion-tracker'] }),
+  topic('completion-tracker', 'Completion tracker', { art: 'tracker', sub: 'First playthrough', parts: ['completion-theme-settings', 'playthrough-tabs', 'completion-tracker'] }),
   topic('turtle-race-planner', 'Race planner', { art: 'race', sub: 'Turtle race simulator',
     parts: ['turtle-race-planner', 'turtle-planner-explained'] }),
   topic('shogi-game', 'Shogi', { art: 'shogi', sub: 'Play, learn and practice', parts: ['shogi-board'], screen: true,
@@ -32,6 +32,7 @@ const groups = [
     topic('missable-quests-and-rewards', 'Missable quests and rewards', { filter: 'checklist', sections: sections(
       ['missable-before-yagyu', 'Before leaving for Yagyu'], ['missable-before-gion-closes', 'Before Gion closes'],
       ['missable-before-the-boat', 'Before boarding the boat'], ['missable-one-time', 'One-time chances']) }),
+    topic('playthroughs', 'Playthroughs'),
   ] },
   // Main-story events that are not substories.
   { id: 'main-story', title: 'Main story', topics: [

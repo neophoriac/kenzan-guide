@@ -22,8 +22,8 @@
         "label": "Cash exchange",
         "currency": "wooden tags",
         "items": [
-          {"name": "1 ryo", "price": 10000},
-          {"name": "10 ryo", "price": 100000}
+          {"name": "1 ryō", "price": 10000},
+          {"name": "10 ryō", "price": 100000}
         ]
       }
     ],
