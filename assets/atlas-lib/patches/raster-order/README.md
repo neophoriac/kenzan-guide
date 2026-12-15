@@ -1,4 +1,4 @@
-# Raster-only placement-order patch
+# Raster placement order and local glyph sampling
 
 This package contains the source recipe for the reviewed patch used by Atlas’s
 published MapLibre GL JS 6.19.0 main module. The worker, CSS, license and upstream
@@ -13,7 +13,8 @@ records the exact source inputs, expected outputs and historical evidence hashes
 | [README.md](README.md) | Scope, external inputs and reproduction limits |
 | [provenance.json](provenance.json) | Immutable input/output hashes and historical evidence |
 | [rebuild.mjs](rebuild.mjs) | Guarded rebuild recipe |
-| [raster-order-placement.patch](raster-order-placement.patch) | Two-file change for human review |
+| [raster-order-placement.patch](raster-order-placement.patch) | Placement and glyph changes for review |
+| [overlays/glyph_manager.ts](overlays/glyph_manager.ts) | Exact glyph rasterizer overlay |
 | [overlays/style.ts](overlays/style.ts) | Exact reviewed Style module |
 | [overlays/pauseable_placement.ts](overlays/pauseable_placement.ts) | Exact reviewed placement module |
 | [LICENSE.txt](LICENSE.txt) | Upstream BSD attribution and license |
@@ -25,6 +26,13 @@ cursor. Other structural layer mutations keep the original sticky restart
 behavior. Ordered native layer-reference checks catch same-ID replacement,
 and the new traversal/placement pair is published after construction succeeds.
 Camera, collision, opacity, worker and tile policies remain unchanged.
+
+The glyph overlay supersamples local single-glyph distance fields at 192 px
+and averages aligned 4×4 samples into the original 48 px grid. Padding and
+radius scale together. The original bitmap extent, bearings, advance,
+worker format and packing stay intact. Wide clusters retain the original
+path to limit scratch memory. The extra raster work occurs on a glyph cache
+miss. Each ordinary rasterizer holds about 1.5 MiB of extra scratch grids.
 
 Rebuilding uses a source loader at each original upstream module ID; the
 prepared upstream files stay unchanged. Paths such as `src/style/style.ts` in
@@ -72,9 +80,9 @@ The recipe first checks the immutable source, tsconfig, package, license,
 dependency-lock, rebuild-script, patch and overlay hashes. Its own executable
 hash is bound in `build.rebuildScript`; changing that script requires a reviewed
 recipe revision. It reproduces the official main and
-worker, checks the patched main against the accepted ca41cf61… hash, verifies
+worker, checks the combined main against the recorded hash, verifies
 that the worker remains byte-identical, then reproduces the patched main again.
-Both patched source-map entries must contain the exact reviewed overlay text.
+All three patched source-map entries must contain the exact overlay text.
 Source-map paths can change when inputs move; JavaScript output bytes and
 sourcesContent hashes must still match.
 
@@ -84,7 +92,16 @@ after that directory’s main module is patched. It also does not copy anything
 into the active vendor directory, update product provenance or publish files.
 CSS and upstream package metadata are outside the changed artifact set.
 
-## Evidence and limits
+## Glyph checks
+
+The combined recipe reproduced the upstream main and worker, the combined
+main twice and the unmodified worker. Compare the same face with the previous
+placement-only main at maximum zoom. Check contour agreement against a
+separate full-size canvas drawing and measure isolated narrow stems during
+zoom in both directions. Check ordinary and authored curved names separately.
+Use the native scene contract for zoom limits and fallback behavior.
+
+## Historical placement evidence and limits
 
 The accepted isolated candidate passes 69/69 tests for both original and
 patched variants, including real native classes and a small glyph/collision/

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "status": "Reviewed Atlas raster-order placement patch adopted in the published runtime; this package records its source recipe and historical focused evidence.",
+  "status": "Atlas raster-order placement and glyph supersampling. Historical evidence below covers placement before the glyph change.",
   "patchId": "atlas-raster-order-placement",
   "upstream": {
     "package": "maplibre-gl",
@@ -50,6 +50,12 @@
       "overlay": "overlays/pauseable_placement.ts",
       "officialSha256": "12cd2203c21a5f139b8738fc231fc250a9db1b070fadc6af81942cdb137b8781",
       "patchedSha256": "20c1b15444eb33388603adef056d5bcf2a9444c85b475a8378ec59ca57074027"
+    },
+    {
+      "source": "src/render/glyph_manager.ts",
+      "overlay": "overlays/glyph_manager.ts",
+      "officialSha256": "567873b40e5e1631b9bee69276435ad0fe18c94abb5810b013172d76e85e520b",
+      "patchedSha256": "9061728ddcbe2cff05ade9f4012cdd18d63371f345b3b342712c3d21dbeefdab"
     }
   ],
   "build": {
@@ -60,13 +66,13 @@
     "layout": "prepared-root/upstream contains immutable SDK source; prepared-root/node_modules contains reviewed dependencies",
     "rebuildScript": {
       "file": "rebuild.mjs",
-      "sha256": "65b05df7f3bc6f945c514b1169d8248b535c887d45bc640a783d7c1c85137d5a"
+      "sha256": "888a850bdd9996f13b2f76aaa350fa71977fedbb8faab735037fb11584cb1ad8"
     }
   },
   "patch": {
     "file": "raster-order-placement.patch",
-    "sha256": "c4eb9c1167c8d17e151e34a7ab09668cc837306b28da0dad79123ff1f4f09c22",
-    "expectedMainSha256": "ca41cf6141389376c3d2b005e1497daa5c32ae1772868869fd57ac0f18f3a9f4",
+    "sha256": "5815623f0fcf7d279cabaff2bfb8e0029785c95e5ab9e78b2f9a7b3b53af71bd",
+    "expectedMainSha256": "804a56c07b0428c8a3c84dee97a2cd0d91667ca4b611f8ba6fd233e3deaf0e81",
     "expectedWorkerSha256": "c8564c4a4147326a587c9cc4c2a871c4b02a6c37c3f1ea51da55be3220d4b112"
   },
   "evidence": {

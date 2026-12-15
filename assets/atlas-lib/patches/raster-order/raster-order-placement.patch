@@ -135,3 +135,45 @@
          layers: {[_: string]: StyleLayer},
          layerTiles: {[_: string]: Tile[]}
      ): void {
+--- official/src/render/glyph_manager.ts
++++ candidate/src/render/glyph_manager.ts
+@@ -93,6 +93,39 @@
+ const defaultCreateRasterizer: CreateRasterizer = (options, padding) => {
+     const tinySDF = new TinySDF(options) as Rasterizer;
+     tinySDF.buffer = padding;
++    // Keep wider shaping clusters on their native path. Enlarging those
++    // scratch grids would cost several MiB per font selection.
++    if (options.buffer !== padding || !options.fontSize || !options.radius) return tinySDF;
++
++    // Atlas: filter the distance field, never the glyph alpha or advance.
++    // Preserve the exact 2x worker bitmap, bearings, border and packing.
++    const factor = 4;
++    const detail = new TinySDF({...options, fontSize: options.fontSize * factor,
++        radius: options.radius * factor, buffer: padding * factor});
++    const draw = tinySDF.draw.bind(tinySDF);
++    tinySDF.draw = (id) => {
++        const glyph = draw(id);
++        if (!glyph.glyphWidth || !glyph.glyphHeight) return glyph;
++        const high = detail.draw(id);
++        if (!high.glyphWidth || !high.glyphHeight) return glyph;
++        // Each raster rounds its own ink bounds. Align alphabetic origins
++        // before box filtering, extending the edge through any spare padding.
++        const x0 = glyph.glyphLeft * factor - high.glyphLeft;
++        const y0 = high.glyphTop - glyph.glyphTop * factor;
++        for (let y = 0; y < glyph.height; y++) {
++            for (let x = 0; x < glyph.width; x++) {
++                let sum = 0;
++                for (let j = 0; j < factor; j++) {
++                    const row = Math.max(0, Math.min(high.height - 1, y0 + y * factor + j)) * high.width;
++                    for (let i = 0; i < factor; i++) {
++                        sum += high.data[row + Math.max(0, Math.min(high.width - 1, x0 + x * factor + i))];
++                    }
++                }
++                glyph.data[y * glyph.width + x] = sum / (factor * factor);
++            }
++        }
++        return glyph;
++    };
+     return tinySDF;
+ };
+ 

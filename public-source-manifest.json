@@ -1,5 +1,5 @@
 {
-  "version": "0.3.12",
+  "version": "0.3.13",
   "scope": "readable-guide-source",
   "files": [
     {
@@ -13,6 +13,11 @@
       "sha256": "ee5fc05a0677eaf69601d2c7db0d9ecd6cc27c3abc1d0733bc9ed34707cf8ef2"
     },
     {
+      "file": "assets/atlas-lib/patches/raster-order/overlays/glyph_manager.ts",
+      "bytes": 23581,
+      "sha256": "9061728ddcbe2cff05ade9f4012cdd18d63371f345b3b342712c3d21dbeefdab"
+    },
+    {
       "file": "assets/atlas-lib/patches/raster-order/overlays/pauseable_placement.ts",
       "bytes": 4747,
       "sha256": "20c1b15444eb33388603adef056d5bcf2a9444c85b475a8378ec59ca57074027"
@@ -24,28 +29,28 @@
     },
     {
       "file": "assets/atlas-lib/patches/raster-order/provenance.json",
-      "bytes": 3513,
-      "sha256": "eecd6d59215c00589b1266c289e6eba46258ed1449d57b39f57c70e21ed3b56b"
+      "bytes": 3773,
+      "sha256": "d5da0ab1cb65d6b7301fc13fd453f7cc02b60ea961c60e81ffaf13f216b38017"
     },
     {
       "file": "assets/atlas-lib/patches/raster-order/raster-order-placement.patch",
-      "bytes": 6461,
-      "sha256": "c4eb9c1167c8d17e151e34a7ab09668cc837306b28da0dad79123ff1f4f09c22"
+      "bytes": 8370,
+      "sha256": "5815623f0fcf7d279cabaff2bfb8e0029785c95e5ab9e78b2f9a7b3b53af71bd"
     },
     {
       "file": "assets/atlas-lib/patches/raster-order/README.md",
-      "bytes": 5612,
-      "sha256": "934a8ec6c0996ad114537234d59abb0bf65c0e58640995ba261307898db0a35a"
+      "bytes": 6640,
+      "sha256": "04b5ccfc372a1491d8481b90771ee17418382ac34d8069a72aea93d87505b7f3"
     },
     {
       "file": "assets/atlas-lib/patches/raster-order/rebuild.mjs",
-      "bytes": 8162,
-      "sha256": "65b05df7f3bc6f945c514b1169d8248b535c887d45bc640a783d7c1c85137d5a"
+      "bytes": 8195,
+      "sha256": "888a850bdd9996f13b2f76aaa350fa71977fedbb8faab735037fb11584cb1ad8"
     },
     {
       "file": "assets/atlas-lib/provenance.json",
-      "bytes": 2805,
-      "sha256": "0c2181bc8e1407aeb01d38e938ffc0654ebf66c3ecfb3f6abdb8c50b7e2cf553"
+      "bytes": 3053,
+      "sha256": "4789ba1824a0ce97f14dfed45d5cb3f6b4aa47901fada432c3f3378c66efee2f"
     },
     {
       "file": "atlas/search-relevance.js",
@@ -779,8 +784,8 @@
     },
     {
       "file": "src/guide/public-source.cjs",
-      "bytes": 7028,
-      "sha256": "2a5250de6e3da5f5267813d8f101eaf6421a0ca533f1974c32f598768462cc65"
+      "bytes": 7057,
+      "sha256": "876ae559cbed381a5e24d7dd76af9526014f5c3b21c0314f6299051adea08ad6"
     },
     {
       "file": "src/guide/render-appearance.cjs",
@@ -2409,13 +2414,13 @@
     },
     {
       "file": "tools/check-references.cjs",
-      "bytes": 16489,
-      "sha256": "8d6d331d990afb476c933d846f729f3223ebc1b579a8bcc3291221c89fbf9a2b"
+      "bytes": 16520,
+      "sha256": "ebcd4713ac7f5e4925bde9482c455c3b7ff4050c77483b40de097a7652b460aa"
     },
     {
       "file": "VERSION",
       "bytes": 7,
-      "sha256": "986489ec745f6b45b3e46d0c11e947631c79c6703097e1a5d25624b11a8bec60"
+      "sha256": "9c9a2728fbc8f59e74b3ae5a1223a13f641f61d677aa5f892d1b0d7ab5e9cf6e"
     }
   ]
 }

@@ -1447,22 +1447,29 @@ var AtlasRuntime = (() => {
       const table = this.#document.createElement("table");
       table.setAttribute("aria-label", section.label);
       const headings = table.createTHead().insertRow();
-      for (const label of ["Item", `${section.priceLabel ?? "Price"} (${section.currency})`]) {
+      const unit = section.currency ? ` (${section.currency})` : "";
+      for (const label of ["Item", `${section.priceLabel ?? "Price"}${unit}`]) {
         const column = this.#document.createElement("th");
         column.scope = "col";
         column.textContent = label;
         headings.append(column);
       }
       const body = table.createTBody();
-      for (const { name, price, note } of section.items) {
+      for (const { name, price, priceText, note, anchor } of section.items) {
         const row = body.insertRow(), item = row.insertCell();
-        item.textContent = name;
+        const href = anchor && this.#guideHref(anchor);
+        if (href) {
+          const link = this.#document.createElement("a");
+          link.href = href;
+          link.textContent = name;
+          item.append(link);
+        } else item.textContent = name;
         if (note) {
           const condition = this.#document.createElement("small");
           condition.textContent = note;
           item.append(condition);
         }
-        row.insertCell().textContent = price === null ? "—" : price.toLocaleString("en");
+        row.insertCell().textContent = priceText ?? (price === null ? "—" : price.toLocaleString("en"));
       }
       const scroller = this.#document.createElement("div");
       scroller.className = "atlas-catalogue-table";
@@ -3634,7 +3641,9 @@ var AtlasRuntime = (() => {
           return this.#ready() && available;
         }
         if (filters.guideState?.missableOnly) return false;
-        if (record.kind === "place" && filters.hideCompleted && !record.place.repeatable) {
+        if (record.kind === "place" && filters.hideCompleted) {
+          if (progress.hasCollectedPlace(record.place.id)) return false;
+          if (record.place.repeatable) return true;
           const progressId = record.entry?.progressId ?? record.place.pickup?.progressId;
           if (progressId && progress.hasCollectible(progressId)) return false;
         }
@@ -3767,6 +3776,24 @@ var AtlasRuntime = (() => {
       this.#clearTargets();
       return true;
     }
+    /** What the getters would read after clearTargets(), without changing
+     * anything, so callers can prepare for a card closing. */
+    clearedTargetsView() {
+      if (this.#disposed) return void 0;
+      return Object.freeze({
+        questSelection: void 0,
+        route: void 0,
+        place: void 0,
+        location: void 0,
+        collectibleEntry: void 0,
+        cluster: void 0,
+        userPin: void 0,
+        focusPlace: false,
+        guided: false,
+        linkedRouteStep: this.#linkedStep,
+        spotlight: this.#spotlight
+      });
+    }
     clearSpotlight() {
       if (this.#disposed) return false;
       this.#spotlight = void 0;
@@ -3826,6 +3853,7 @@ var AtlasRuntime = (() => {
   var ProgressStore = class {
     #routes = /* @__PURE__ */ new Set();
     #collectibles = /* @__PURE__ */ new Set();
+    #collectedPlaces = /* @__PURE__ */ new Set();
     #storage;
     #collectiblePrefix;
     #routeKey;
@@ -3844,6 +3872,17 @@ var AtlasRuntime = (() => {
     }
     hasCollectible(id) {
       return !this.#disposed && this.#collectibles.has(id);
+    }
+    hasCollectedPlace(id) {
+      return !this.#disposed && this.#collectedPlaces.has(id);
+    }
+    // Host snapshots use place IDs, never the editable collectible storage keys.
+    replaceCollectedPlaces(ids) {
+      if (this.#disposed) return false;
+      const next = new Set(ids);
+      if (this.#disposed || next.size === this.#collectedPlaces.size && [...next].every((id) => this.#collectedPlaces.has(id))) return false;
+      this.#collectedPlaces = next;
+      return true;
     }
     // Existing routeAvailable adapters receive this same live native Set. It is
     // borrowed read-only by convention, not an enforceably immutable facade.
@@ -3904,7 +3943,7 @@ var AtlasRuntime = (() => {
     destroy() {
       if (this.#disposed) return;
       this.#disposed = true;
-      this.#routes = this.#collectibles = this.#storage = this.#collectiblePrefix = void 0;
+      this.#routes = this.#collectibles = this.#collectedPlaces = this.#storage = this.#collectiblePrefix = void 0;
       this.#routeKey = this.#routeDone = this.#onRouteProgress = void 0;
     }
   };
@@ -4042,6 +4081,41 @@ var AtlasRuntime = (() => {
   }
   function writeHiddenCompleted(storage, key, value) {
     storage.setItem(key, value ? "1" : "0");
+  }
+
+  // layer-group-controls.js
+  function bindLayerGroupControls({ shell, layerOptions, preferences, signal, onChange }) {
+    const indices = new Map(layerOptions.map((input, index) => [input, index]));
+    const groups = Array.from(shell.querySelectorAll(".atlas-layer-group"), (group) => {
+      const label = group.querySelector(".atlas-group-visibility");
+      const control = label.querySelector("input");
+      const title = group.querySelector("summary").textContent.trim();
+      const rows = Array.from(group.querySelectorAll("[data-layer]"), (input) => indices.get(input));
+      control.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" || event.defaultPrevented || event.isComposing) return;
+        event.preventDefault();
+        if (!event.repeat) control.click();
+      }, { signal });
+      control.addEventListener("change", () => {
+        for (const index of rows) preferences.setLayerChecked(index, control.checked);
+        onChange();
+      }, { signal });
+      return { label, control, title, rows };
+    });
+    return function reflect() {
+      if (signal.aborted) return;
+      for (const { label, control, title, rows } of groups) {
+        const visible = rows.filter((index) => preferences.layerChecked(index)).length;
+        const all = visible === rows.length, some = visible > 0 && !all;
+        if (control.checked !== all) control.checked = all;
+        if (control.indeterminate !== some) control.indeterminate = some;
+        const count3 = visible + "/" + rows.length;
+        if (label.dataset.visibilityCount === count3) continue;
+        label.dataset.visibilityCount = count3;
+        label.style.setProperty("--atlas-group-fraction", String(visible / rows.length));
+        label.title = (all ? "Hide all in " : "Show all in ") + title + (some ? " (" + visible + " of " + rows.length + ")" : "");
+      }
+    };
   }
 
   // map-filter-model.js
@@ -4946,6 +5020,12 @@ var AtlasRuntime = (() => {
   function atlasPinDefaultStrokeWidth(record) {
     return record.shape === "teardrop" ? atlasMarkerPinMetrics(record).width / atlasTeardrop.width : 1;
   }
+  function placeHitDistanceSquared(record, anchor, point) {
+    const { headY, anchorY } = atlasMarkerPinMetrics(record);
+    const x = anchor.x + (+record.dx || 0) - point.x;
+    const y = anchor.y + (+record.dy || 0) + headY - anchorY - point.y;
+    return x * x + y * y;
+  }
 
   // hover-labels.js
   var HoverLabelPresenter = class {
@@ -5130,6 +5210,13 @@ var AtlasRuntime = (() => {
   }
 
   // semantic-marker-model.js
+  var placeHistoryLimit = 4;
+  var noPlaceGroups = /* @__PURE__ */ new Map();
+  function placeFocus({ selection, focus }) {
+    const quest = focus ? selection.questSelection?.quest : void 0;
+    const place = focus && selection.focusPlace ? selection.place : void 0;
+    return { place, focused: Boolean(quest || place) };
+  }
   function semanticCommandKey(value) {
     function typed(item) {
       if (item === void 0) return ["undefined"];
@@ -5150,8 +5237,11 @@ var AtlasRuntime = (() => {
     #browserIndex;
     #placeIds = /* @__PURE__ */ new Set();
     #placeMembership;
-    #placeCache;
-    #placeGroups = /* @__PURE__ */ new Map();
+    // Recent complete place payloads, most recently used first; the first is the
+    // current one. Closing a focused card, selecting another place or zooming
+    // back often returns to one of them.
+    #placeHistory = [];
+    #sharedPoints;
     #clusterScale;
     #dynamicRecords = [];
     #questOverview;
@@ -5184,7 +5274,8 @@ var AtlasRuntime = (() => {
       browseMode,
       browseRecords,
       settings,
-      isCollected
+      isCollected,
+      placeProgress
     }) {
       this.#data = {
         byArea,
@@ -5199,7 +5290,8 @@ var AtlasRuntime = (() => {
         layerLabels,
         layerColors,
         browseMode,
-        settings
+        settings,
+        placeProgress
       };
       const types = Object.values(questTypes);
       this.#data.questPinColors = Object.fromEntries(types.map(({ layer, color: color2 }) => [layer, color2]));
@@ -5211,6 +5303,10 @@ var AtlasRuntime = (() => {
     }
     get placesDirty() {
       return this.#placesDirty;
+    }
+    /** Whether a focused quest or place card limits the place payload. */
+    focusesPlaces(input) {
+      return !this.#disposed && placeFocus(input).focused;
     }
     get expandedGroup() {
       return this.#expanded;
@@ -5303,11 +5399,35 @@ var AtlasRuntime = (() => {
       const band = this.#placeCache?.eligibility;
       return Boolean(band && scale >= band.min && scale < band.max);
     }
+    get #placeCache() {
+      return this.#placeHistory[0];
+    }
+    get #placeGroups() {
+      return this.#placeHistory[0]?.groups ?? noPlaceGroups;
+    }
+    // Selection changes a place payload only by keeping the selected place out
+    // of a coincident group. A place alone at its authored point in its artwork
+    // produces the same payload whether or not it is selected. Coincidence is
+    // whatever groupCoincidentMarkers joins, so both use one definition.
+    #isolationKey(selectedPlace) {
+      if (!selectedPlace) return void 0;
+      if (!this.#sharedPoints) {
+        const shared = /* @__PURE__ */ new Set();
+        const entries = this.#data.places.map((place) => ({ place, area: place.area, x: place.x, y: place.y }));
+        for (const group of groupCoincidentMarkers(entries)) {
+          if (group.length > 1) for (const { place } of group) shared.add(place);
+        }
+        this.#sharedPoints = shared;
+      }
+      return this.#sharedPoints.has(selectedPlace) ? selectedPlace : void 0;
+    }
+    #adoptPlaceCache(cache) {
+      this.#placeHistory = [cache, ...this.#placeHistory.filter((item) => item !== cache)].slice(0, placeHistoryLimit);
+    }
     #placeCandidates({ selection, filter, focus, layers }) {
-      const { places, browseMode, collectibleTypes, settings } = this.#data;
-      const focusedQuest = focus ? selection.questSelection?.quest : void 0;
-      const focusedPlace = focus && selection.focusPlace ? selection.place : void 0;
-      const focused = Boolean(focusedQuest || focusedPlace), candidates = [], isCollected = this.#isCollected;
+      const { places, browseMode, collectibleTypes, settings, placeProgress } = this.#data;
+      const { place: focusedPlace, focused } = placeFocus({ selection, focus });
+      const candidates = [], isCollected = this.#isCollected;
       for (const [index, place] of places.entries()) {
         if (focused && place !== focusedPlace) continue;
         if (!browseMode && filter.hideCompleted && place !== selection.place && collectibleTypes.has(place.type)) {
@@ -5318,86 +5438,139 @@ var AtlasRuntime = (() => {
         if (place === selection.place && selection.route && Object.values(selection.route.locations).some((point) => point.area === place.area && point.x === place.x && point.y === place.y)) continue;
         if (!this.#visible(layers, place.type) && selection.place !== place) continue;
         if (place.routes && selection.place !== place && !(place.overviewOnly ? (browseMode || !filter.type || filter.type === settings.linkedRouteType) && !filter.chapter && !filter.firstWindow && !filter.guideState?.objective && !(browseMode ? filter.mapGuideState : filter.guideState)?.missableOnly : filter.matchingRoutes.some((entry) => entry.place === place))) continue;
-        candidates.push({ index, place });
+        const collected = placeProgress?.has(place.id);
+        if (this.#disposed) return void 0;
+        if (collected && filter.hideCompleted && place !== selection.place) continue;
+        candidates.push({ index, place, collected });
       }
       return candidates;
     }
-    preparePlaces(input) {
-      if (this.#disposed) return void 0;
+    // What selects a place payload: ordered membership, isolation and the scale
+    // whose eligibility band it must fall in.
+    #placeRequest(input) {
       const candidates = this.#placeCandidates(input);
       if (this.#disposed) return void 0;
-      const membership = candidates.map((item) => item.index).join(",");
+      const membership = candidates.map((item) => item.collected ? item.index + "c" : item.index).join(",");
+      const selectedPlace = input.selection.place;
+      return {
+        candidates,
+        membership,
+        selectedPlace,
+        isolated: this.#isolationKey(selectedPlace),
+        scale: this.#clusterScale ?? input.pose.scale
+      };
+    }
+    #retainedPlaces({ membership, isolated, scale }) {
+      const reusable = (cache) => cache.membership === membership && cache.isolated === isolated && scale >= cache.eligibility.min && scale < cache.eligibility.max;
+      return this.#placeCache && reusable(this.#placeCache) ? this.#placeCache : this.#placeHistory.find(reusable);
+    }
+    preparePlaces(input) {
+      if (this.#disposed) return void 0;
+      const request = this.#placeRequest(input);
+      if (!request) return void 0;
+      const { candidates, membership } = request;
       if (this.#placeMembership !== membership) {
         this.#placeIds = new Set(candidates.map((item) => "place:" + item.index));
         this.#placeMembership = membership;
       }
-      const scale = this.#clusterScale ?? input.pose.scale;
-      const selectedPlace = input.selection.place;
-      if (this.#placeCache?.membership !== membership || this.#placeCache.selectedPlace !== selectedPlace || !this.#samePlaceEligibility(scale)) {
-        const { byArea, placeTypes, layerIcons } = this.#data;
-        const records = candidates.map(({ index, place }) => {
-          const tile = byArea.get(place.area);
-          return {
-            id: "place:" + index,
-            kind: "place",
-            ...this.worldPoint(place),
-            layer: place.type,
-            name: place.name,
-            caption: place.caption ?? place.name,
-            text: place.symbol ?? placeTypes[place.type]?.symbol ?? "•",
-            shape: place.shape ?? "square",
-            size: place.size ?? "medium",
-            color: place.color ?? placeTypes[place.type]?.color ?? "#5b4932",
-            ...place.pinStyle && { pinStyle: place.pinStyle },
-            textColor: place.textColor ?? "#fff6e7",
-            iconURL: atlasPinIconUrl(place.icon ?? placeTypes[place.type]?.icon ?? layerIcons[place.type]),
-            minScale: this.canOffsetPin(place) ? 0 : (placeTypes[place.type]?.minExtent ?? 185) / Math.max(tile.w, tile.h)
-          };
-        });
-        if (this.#disposed) return void 0;
-        const eligibility = { min: 0, max: Infinity };
-        const entries = records.map((record, index) => {
-          const { place, index: placeIndex } = candidates[index], selected = place === selectedPlace;
-          if (!selected && Number.isFinite(record.minScale)) {
-            if (record.minScale > scale) eligibility.max = Math.min(eligibility.max, record.minScale);
-            else eligibility.min = Math.max(eligibility.min, record.minScale);
-          }
-          return {
-            record,
-            area: place.area,
-            x: place.x,
-            y: place.y,
-            index: placeIndex,
-            place,
-            isolated: selected || record.minScale > scale
-          };
-        });
-        const groups = /* @__PURE__ */ new Map();
-        const payload = groupCoincidentMarkers(entries).map((members) => {
-          if (members.length === 1) return members[0].record;
-          const first = members[0], id = "place-group:" + first.index;
-          const group = { kind: "places", area: first.area, entries: members.map(({ place, index }) => ({ place, index })) };
-          groups.set(id, group);
-          const text = String(members.length), size = text.length > 4 ? 56 : text.length > 2 ? 40 : 32;
-          const cluster = {
-            ...first.record,
-            id,
-            name: `${members.length} objects here`,
-            text,
-            caption: false,
-            shape: "teardrop",
-            size,
-            fontSize: Math.min(14, size * 0.54 / (text.length * 0.62)),
-            iconURL: void 0
-          };
-          delete cluster.pinStyle;
-          return cluster;
-        });
-        const key = semanticCommandKey(payload);
-        this.#placeGroups = groups;
-        this.#placeCache = { membership, selectedPlace, eligibility, payload, key };
+      const retained = this.#retainedPlaces(request);
+      if (retained) {
+        if (retained !== this.#placeCache) this.#adoptPlaceCache(retained);
+      } else {
+        const built = this.#buildPlaces(request);
+        if (!built) return void 0;
+        this.#adoptPlaceCache(built);
       }
       return this.#command("places", this.#placeCache.payload, this.#placeCache.key);
+    }
+    /** Prepare the place payload for a likely later input, such as the view
+     * after a focused card closes, and keep it among the retained payloads. It
+     * delivers nothing and leaves the current payload, membership, groups and
+     * dirtiness unchanged. It needs a current payload, and returns true only
+     * when it prepared a new one. */
+    retainPlaces(input) {
+      if (this.#disposed || !this.#placeCache) return false;
+      const request = this.#placeRequest(input);
+      if (!request || this.#retainedPlaces(request)) return false;
+      const built = this.#buildPlaces(request);
+      if (!built || !this.#placeCache) return false;
+      const [current, ...older] = this.#placeHistory;
+      this.#placeHistory = [current, built, ...older].slice(0, placeHistoryLimit);
+      return true;
+    }
+    #buildPlaces({ candidates, membership, selectedPlace, isolated, scale }) {
+      const { byArea, placeTypes, layerIcons, placeProgress } = this.#data;
+      const records = candidates.map(({ index, place }) => {
+        const tile = byArea.get(place.area);
+        return {
+          id: "place:" + index,
+          kind: "place",
+          ...this.worldPoint(place),
+          layer: place.type,
+          name: place.name,
+          caption: place.caption ?? place.name,
+          text: place.symbol ?? placeTypes[place.type]?.symbol ?? "•",
+          shape: place.shape ?? "square",
+          size: place.size ?? "medium",
+          color: place.color ?? placeTypes[place.type]?.color ?? "#5b4932",
+          ...place.pinStyle && { pinStyle: place.pinStyle },
+          textColor: place.textColor ?? "#fff6e7",
+          iconURL: atlasPinIconUrl(place.icon ?? placeTypes[place.type]?.icon ?? layerIcons[place.type]),
+          minScale: this.canOffsetPin(place) ? 0 : (placeTypes[place.type]?.minExtent ?? 185) / Math.max(tile.w, tile.h)
+        };
+      });
+      if (this.#disposed) return void 0;
+      const eligibility = { min: 0, max: Infinity };
+      const entries = records.map((record, index) => {
+        const { place, index: placeIndex, collected } = candidates[index], selected = place === selectedPlace;
+        if (!selected && Number.isFinite(record.minScale)) {
+          if (record.minScale > scale) eligibility.max = Math.min(eligibility.max, record.minScale);
+          else eligibility.min = Math.max(eligibility.min, record.minScale);
+        }
+        return {
+          record,
+          collected,
+          area: place.area,
+          x: place.x,
+          y: place.y,
+          index: placeIndex,
+          place,
+          isolated: selected || record.minScale > scale
+        };
+      });
+      const groups = /* @__PURE__ */ new Map();
+      const payload = groupCoincidentMarkers(entries).map((members) => {
+        if (members.length === 1) {
+          const { record, collected } = members[0];
+          if (collected) {
+            delete record.pinStyle;
+            record.color = placeProgress.color ?? record.color;
+            record.iconURL = atlasPinIconUrl(placeProgress.icon);
+            record.text = "✓";
+            record.textColor = "#ffffff";
+          }
+          return record;
+        }
+        const first = members[0], id = "place-group:" + first.index;
+        const group = { kind: "places", area: first.area, entries: members.map(({ place, index }) => ({ place, index })) };
+        groups.set(id, group);
+        const text = String(members.length), size = text.length > 4 ? 56 : text.length > 2 ? 40 : 32;
+        const cluster = {
+          ...first.record,
+          id,
+          name: `${members.length} objects here`,
+          text,
+          caption: false,
+          shape: "teardrop",
+          size,
+          fontSize: Math.min(14, size * 0.54 / (text.length * 0.62)),
+          iconURL: void 0
+        };
+        delete cluster.pinStyle;
+        return cluster;
+      });
+      const key = semanticCommandKey(payload);
+      return { membership, isolated, eligibility, payload, key, groups };
     }
     #pinGroups(focusedQuest, { selection, filter, layers, pose, coarse }) {
       const entries = [];
@@ -5646,7 +5819,9 @@ var AtlasRuntime = (() => {
     destroy() {
       if (this.#disposed) return;
       this.#disposed = true;
-      this.#data = this.#isCollected = this.#positions = this.#placeIndex = this.#browserIndex = this.#placeMembership = this.#placeCache = this.#placeGroups = void 0;
+      this.#data = this.#isCollected = this.#positions = this.#placeIndex = this.#browserIndex = this.#placeMembership = void 0;
+      this.#placeHistory = [];
+      this.#sharedPoints = void 0;
       this.#placeIds = this.#actions = this.#commands = this.#acknowledged = void 0;
       this.#dynamicRecords = [];
       this.#questOverview = this.#expanded = void 0;
@@ -7225,7 +7400,10 @@ var AtlasRuntime = (() => {
   }
 
   // scene-static-geometry.js
-  function prepareAtlasPanels(panels, toLngLat) {
+  function atlasPanelStyle({ fillColor = "#303a33", fillOpacity, strokeColor = "#647268", titleColor = "#fcf3dd" } = {}) {
+    return { fillColor, strokeColor, titleColor, ...fillOpacity !== void 0 && { fillOpacity } };
+  }
+  function prepareAtlasPanels(panels, toLngLat, style = atlasPanelStyle()) {
     const panelFeatures = [];
     for (const [index, panel] of (panels ?? []).entries()) {
       const radius = Math.min(18, panel.w / 2, panel.h / 2), ring = [];
@@ -7245,7 +7423,7 @@ var AtlasRuntime = (() => {
       panelFeatures.push(atlasSceneFeature(
         "panel-title:" + index,
         { type: "Point", coordinates: toLngLat([panel.x + 20, panel.y + 14]) },
-        { atlasKind: "panel-title", name: panel.label, fontSize: 32, labelColor: "#fcf3dd", haloColor: "#303a33", haloWidth: 0 }
+        { atlasKind: "panel-title", name: panel.label, fontSize: 32, labelColor: style.titleColor, haloColor: style.fillColor, haloWidth: 0 }
       ));
     }
     return panelFeatures;
@@ -7755,22 +7933,294 @@ var AtlasRuntime = (() => {
     validate12.errors = vErrors;
     return errors === 0;
   }
-  var schema15 = { "type": "object", "properties": { "label": { "type": "string", "minLength": 1 }, "value": { "type": ["string", "number", "boolean", "null"] }, "note": { "type": "string" } }, "required": ["label", "value"], "additionalProperties": true };
-  var func61 = require_ucs2length().default;
-  function validate15(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  var func54 = require_ucs2length().default;
+  var pattern0 = new RegExp("^#[0-9a-fA-F]{6}$", "u");
+  var pattern3 = new RegExp("^([A-Za-z0-9_-]+/)*[A-Za-z0-9_-][A-Za-z0-9._ -]*\\.(woff2?|ttf|otf)$", "u");
+  function validate13(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+    let vErrors = null;
+    let errors = 0;
+    if (errors === 0) {
+      if (data && typeof data == "object" && !Array.isArray(data)) {
+        const _errs1 = errors;
+        for (const key0 of Object.keys(data)) {
+          if (!(key0 === "fillColor" || key0 === "fillOpacity" || key0 === "strokeColor" || key0 === "titleColor" || key0 === "titleFontUrl")) {
+            validate13.errors = [{ instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" }];
+            return false;
+            break;
+          }
+        }
+        if (_errs1 === errors) {
+          if (data.fillColor !== void 0 && func0.call(data, "fillColor")) {
+            let data0 = data.fillColor;
+            const _errs2 = errors;
+            const _errs3 = errors;
+            if (errors === _errs3) {
+              if (typeof data0 === "string") {
+                if (!pattern0.test(data0)) {
+                  validate13.errors = [{ instancePath: instancePath + "/fillColor", schemaPath: "#/$defs/HexColorV1/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
+                  return false;
+                }
+              } else {
+                validate13.errors = [{ instancePath: instancePath + "/fillColor", schemaPath: "#/$defs/HexColorV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                return false;
+              }
+            }
+            var valid0 = _errs2 === errors;
+          } else {
+            var valid0 = true;
+          }
+          if (valid0) {
+            if (data.fillOpacity !== void 0 && func0.call(data, "fillOpacity")) {
+              let data1 = data.fillOpacity;
+              const _errs5 = errors;
+              if (errors === _errs5) {
+                if (typeof data1 == "number" && isFinite(data1)) {
+                  if (data1 > 1 || isNaN(data1)) {
+                    validate13.errors = [{ instancePath: instancePath + "/fillOpacity", schemaPath: "#/properties/fillOpacity/maximum", keyword: "maximum", params: { comparison: "<=", limit: 1 }, message: "must be <= 1" }];
+                    return false;
+                  } else {
+                    if (data1 < 0 || isNaN(data1)) {
+                      validate13.errors = [{ instancePath: instancePath + "/fillOpacity", schemaPath: "#/properties/fillOpacity/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
+                      return false;
+                    }
+                  }
+                } else {
+                  validate13.errors = [{ instancePath: instancePath + "/fillOpacity", schemaPath: "#/properties/fillOpacity/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                  return false;
+                }
+              }
+              var valid0 = _errs5 === errors;
+            } else {
+              var valid0 = true;
+            }
+            if (valid0) {
+              if (data.strokeColor !== void 0 && func0.call(data, "strokeColor")) {
+                let data2 = data.strokeColor;
+                const _errs7 = errors;
+                const _errs8 = errors;
+                if (errors === _errs8) {
+                  if (typeof data2 === "string") {
+                    if (!pattern0.test(data2)) {
+                      validate13.errors = [{ instancePath: instancePath + "/strokeColor", schemaPath: "#/$defs/HexColorV1/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
+                      return false;
+                    }
+                  } else {
+                    validate13.errors = [{ instancePath: instancePath + "/strokeColor", schemaPath: "#/$defs/HexColorV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                    return false;
+                  }
+                }
+                var valid0 = _errs7 === errors;
+              } else {
+                var valid0 = true;
+              }
+              if (valid0) {
+                if (data.titleColor !== void 0 && func0.call(data, "titleColor")) {
+                  let data3 = data.titleColor;
+                  const _errs10 = errors;
+                  const _errs11 = errors;
+                  if (errors === _errs11) {
+                    if (typeof data3 === "string") {
+                      if (!pattern0.test(data3)) {
+                        validate13.errors = [{ instancePath: instancePath + "/titleColor", schemaPath: "#/$defs/HexColorV1/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
+                        return false;
+                      }
+                    } else {
+                      validate13.errors = [{ instancePath: instancePath + "/titleColor", schemaPath: "#/$defs/HexColorV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                      return false;
+                    }
+                  }
+                  var valid0 = _errs10 === errors;
+                } else {
+                  var valid0 = true;
+                }
+                if (valid0) {
+                  if (data.titleFontUrl !== void 0 && func0.call(data, "titleFontUrl")) {
+                    let data4 = data.titleFontUrl;
+                    const _errs13 = errors;
+                    const _errs14 = errors;
+                    if (errors === _errs14) {
+                      if (typeof data4 === "string") {
+                        if (func54(data4) > 512) {
+                          validate13.errors = [{ instancePath: instancePath + "/titleFontUrl", schemaPath: "#/$defs/LabelStyleV1/properties/fontUrl/maxLength", keyword: "maxLength", params: { limit: 512 }, message: "must NOT have more than 512 characters" }];
+                          return false;
+                        } else {
+                          if (!pattern3.test(data4)) {
+                            validate13.errors = [{ instancePath: instancePath + "/titleFontUrl", schemaPath: "#/$defs/LabelStyleV1/properties/fontUrl/pattern", keyword: "pattern", params: { pattern: "^([A-Za-z0-9_-]+/)*[A-Za-z0-9_-][A-Za-z0-9._ -]*\\.(woff2?|ttf|otf)$" }, message: 'must match pattern "^([A-Za-z0-9_-]+/)*[A-Za-z0-9_-][A-Za-z0-9._ -]*\\.(woff2?|ttf|otf)$"' }];
+                            return false;
+                          }
+                        }
+                      } else {
+                        validate13.errors = [{ instancePath: instancePath + "/titleFontUrl", schemaPath: "#/$defs/LabelStyleV1/properties/fontUrl/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                        return false;
+                      }
+                    }
+                    var valid0 = _errs13 === errors;
+                  } else {
+                    var valid0 = true;
+                  }
+                }
+              }
+            }
+          }
+        }
+      } else {
+        validate13.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+        return false;
+      }
+    }
+    validate13.errors = vErrors;
+    return errors === 0;
+  }
+  var pattern4 = new RegExp("^[A-Za-z][A-Za-z0-9_-]*( [A-Za-z0-9_-]+)*$", "u");
+  function validate14(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+    let vErrors = null;
+    let errors = 0;
+    if (errors === 0) {
+      if (data && typeof data == "object" && !Array.isArray(data)) {
+        const _errs1 = errors;
+        for (const key0 of Object.keys(data)) {
+          if (!(key0 === "fontFamily" || key0 === "fontUrl" || key0 === "textColor" || key0 === "selectedAreaColor" || key0 === "textStrokeColor")) {
+            validate14.errors = [{ instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" }];
+            return false;
+            break;
+          }
+        }
+        if (_errs1 === errors) {
+          if (data.fontFamily !== void 0 && func0.call(data, "fontFamily")) {
+            let data0 = data.fontFamily;
+            const _errs2 = errors;
+            if (errors === _errs2) {
+              if (typeof data0 === "string") {
+                if (func54(data0) > 100) {
+                  validate14.errors = [{ instancePath: instancePath + "/fontFamily", schemaPath: "#/properties/fontFamily/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" }];
+                  return false;
+                } else {
+                  if (!pattern4.test(data0)) {
+                    validate14.errors = [{ instancePath: instancePath + "/fontFamily", schemaPath: "#/properties/fontFamily/pattern", keyword: "pattern", params: { pattern: "^[A-Za-z][A-Za-z0-9_-]*( [A-Za-z0-9_-]+)*$" }, message: 'must match pattern "^[A-Za-z][A-Za-z0-9_-]*( [A-Za-z0-9_-]+)*$"' }];
+                    return false;
+                  }
+                }
+              } else {
+                validate14.errors = [{ instancePath: instancePath + "/fontFamily", schemaPath: "#/properties/fontFamily/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                return false;
+              }
+            }
+            var valid0 = _errs2 === errors;
+          } else {
+            var valid0 = true;
+          }
+          if (valid0) {
+            if (data.fontUrl !== void 0 && func0.call(data, "fontUrl")) {
+              let data1 = data.fontUrl;
+              const _errs4 = errors;
+              if (errors === _errs4) {
+                if (typeof data1 === "string") {
+                  if (func54(data1) > 512) {
+                    validate14.errors = [{ instancePath: instancePath + "/fontUrl", schemaPath: "#/properties/fontUrl/maxLength", keyword: "maxLength", params: { limit: 512 }, message: "must NOT have more than 512 characters" }];
+                    return false;
+                  } else {
+                    if (!pattern3.test(data1)) {
+                      validate14.errors = [{ instancePath: instancePath + "/fontUrl", schemaPath: "#/properties/fontUrl/pattern", keyword: "pattern", params: { pattern: "^([A-Za-z0-9_-]+/)*[A-Za-z0-9_-][A-Za-z0-9._ -]*\\.(woff2?|ttf|otf)$" }, message: 'must match pattern "^([A-Za-z0-9_-]+/)*[A-Za-z0-9_-][A-Za-z0-9._ -]*\\.(woff2?|ttf|otf)$"' }];
+                      return false;
+                    }
+                  }
+                } else {
+                  validate14.errors = [{ instancePath: instancePath + "/fontUrl", schemaPath: "#/properties/fontUrl/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                  return false;
+                }
+              }
+              var valid0 = _errs4 === errors;
+            } else {
+              var valid0 = true;
+            }
+            if (valid0) {
+              if (data.textColor !== void 0 && func0.call(data, "textColor")) {
+                let data2 = data.textColor;
+                const _errs6 = errors;
+                const _errs7 = errors;
+                if (errors === _errs7) {
+                  if (typeof data2 === "string") {
+                    if (!pattern0.test(data2)) {
+                      validate14.errors = [{ instancePath: instancePath + "/textColor", schemaPath: "#/$defs/HexColorV1/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
+                      return false;
+                    }
+                  } else {
+                    validate14.errors = [{ instancePath: instancePath + "/textColor", schemaPath: "#/$defs/HexColorV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                    return false;
+                  }
+                }
+                var valid0 = _errs6 === errors;
+              } else {
+                var valid0 = true;
+              }
+              if (valid0) {
+                if (data.selectedAreaColor !== void 0 && func0.call(data, "selectedAreaColor")) {
+                  let data3 = data.selectedAreaColor;
+                  const _errs9 = errors;
+                  const _errs10 = errors;
+                  if (errors === _errs10) {
+                    if (typeof data3 === "string") {
+                      if (!pattern0.test(data3)) {
+                        validate14.errors = [{ instancePath: instancePath + "/selectedAreaColor", schemaPath: "#/$defs/HexColorV1/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
+                        return false;
+                      }
+                    } else {
+                      validate14.errors = [{ instancePath: instancePath + "/selectedAreaColor", schemaPath: "#/$defs/HexColorV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                      return false;
+                    }
+                  }
+                  var valid0 = _errs9 === errors;
+                } else {
+                  var valid0 = true;
+                }
+                if (valid0) {
+                  if (data.textStrokeColor !== void 0 && func0.call(data, "textStrokeColor")) {
+                    let data4 = data.textStrokeColor;
+                    const _errs12 = errors;
+                    const _errs13 = errors;
+                    if (errors === _errs13) {
+                      if (typeof data4 === "string") {
+                        if (!pattern0.test(data4)) {
+                          validate14.errors = [{ instancePath: instancePath + "/textStrokeColor", schemaPath: "#/$defs/HexColorV1/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
+                          return false;
+                        }
+                      } else {
+                        validate14.errors = [{ instancePath: instancePath + "/textStrokeColor", schemaPath: "#/$defs/HexColorV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                        return false;
+                      }
+                    }
+                    var valid0 = _errs12 === errors;
+                  } else {
+                    var valid0 = true;
+                  }
+                }
+              }
+            }
+          }
+        }
+      } else {
+        validate14.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+        return false;
+      }
+    }
+    validate14.errors = vErrors;
+    return errors === 0;
+  }
+  var schema24 = { "type": "object", "properties": { "label": { "type": "string", "minLength": 1 }, "value": { "type": ["string", "number", "boolean", "null"] }, "note": { "type": "string" } }, "required": ["label", "value"], "additionalProperties": true };
+  function validate17(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     if (errors === 0) {
       if (data && typeof data == "object" && !Array.isArray(data)) {
         let missing0;
         if ((data.facts === void 0 || !func0.call(data, "facts")) && (missing0 = "facts")) {
-          validate15.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+          validate17.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
           return false;
         } else {
           if (data.label !== void 0 && func0.call(data, "label")) {
             const _errs2 = errors;
             if (typeof data.label !== "string") {
-              validate15.errors = [{ instancePath: instancePath + "/label", schemaPath: "#/properties/label/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+              validate17.errors = [{ instancePath: instancePath + "/label", schemaPath: "#/properties/label/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
               return false;
             }
             var valid0 = _errs2 === errors;
@@ -7781,7 +8231,7 @@ var AtlasRuntime = (() => {
             if (data.note !== void 0 && func0.call(data, "note")) {
               const _errs4 = errors;
               if (typeof data.note !== "string") {
-                validate15.errors = [{ instancePath: instancePath + "/note", schemaPath: "#/properties/note/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                validate17.errors = [{ instancePath: instancePath + "/note", schemaPath: "#/properties/note/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                 return false;
               }
               var valid0 = _errs4 === errors;
@@ -7804,7 +8254,7 @@ var AtlasRuntime = (() => {
                         if (data3 && typeof data3 == "object" && !Array.isArray(data3)) {
                           let missing1;
                           if ((data3.label === void 0 || !func0.call(data3, "label")) && (missing1 = "label") || (data3.value === void 0 || !func0.call(data3, "value")) && (missing1 = "value")) {
-                            validate15.errors = [{ instancePath: instancePath + "/facts/" + i0, schemaPath: "#/$defs/ReferenceFactV1/required", keyword: "required", params: { missingProperty: missing1 }, message: "must have required property '" + missing1 + "'" }];
+                            validate17.errors = [{ instancePath: instancePath + "/facts/" + i0, schemaPath: "#/$defs/ReferenceFactV1/required", keyword: "required", params: { missingProperty: missing1 }, message: "must have required property '" + missing1 + "'" }];
                             return false;
                           } else {
                             if (data3.label !== void 0 && func0.call(data3, "label")) {
@@ -7812,12 +8262,12 @@ var AtlasRuntime = (() => {
                               const _errs12 = errors;
                               if (errors === _errs12) {
                                 if (typeof data4 === "string") {
-                                  if (func61(data4) < 1) {
-                                    validate15.errors = [{ instancePath: instancePath + "/facts/" + i0 + "/label", schemaPath: "#/$defs/ReferenceFactV1/properties/label/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
+                                  if (func54(data4) < 1) {
+                                    validate17.errors = [{ instancePath: instancePath + "/facts/" + i0 + "/label", schemaPath: "#/$defs/ReferenceFactV1/properties/label/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
                                     return false;
                                   }
                                 } else {
-                                  validate15.errors = [{ instancePath: instancePath + "/facts/" + i0 + "/label", schemaPath: "#/$defs/ReferenceFactV1/properties/label/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                  validate17.errors = [{ instancePath: instancePath + "/facts/" + i0 + "/label", schemaPath: "#/$defs/ReferenceFactV1/properties/label/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                   return false;
                                 }
                               }
@@ -7830,7 +8280,7 @@ var AtlasRuntime = (() => {
                                 let data5 = data3.value;
                                 const _errs14 = errors;
                                 if (typeof data5 !== "string" && !(typeof data5 == "number" && isFinite(data5)) && typeof data5 !== "boolean" && data5 !== null) {
-                                  validate15.errors = [{ instancePath: instancePath + "/facts/" + i0 + "/value", schemaPath: "#/$defs/ReferenceFactV1/properties/value/type", keyword: "type", params: { type: schema15.properties.value.type }, message: "must be string,number,boolean,null" }];
+                                  validate17.errors = [{ instancePath: instancePath + "/facts/" + i0 + "/value", schemaPath: "#/$defs/ReferenceFactV1/properties/value/type", keyword: "type", params: { type: schema24.properties.value.type }, message: "must be string,number,boolean,null" }];
                                   return false;
                                 }
                                 var valid3 = _errs14 === errors;
@@ -7841,7 +8291,7 @@ var AtlasRuntime = (() => {
                                 if (data3.note !== void 0 && func0.call(data3, "note")) {
                                   const _errs16 = errors;
                                   if (typeof data3.note !== "string") {
-                                    validate15.errors = [{ instancePath: instancePath + "/facts/" + i0 + "/note", schemaPath: "#/$defs/ReferenceFactV1/properties/note/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                    validate17.errors = [{ instancePath: instancePath + "/facts/" + i0 + "/note", schemaPath: "#/$defs/ReferenceFactV1/properties/note/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                     return false;
                                   }
                                   var valid3 = _errs16 === errors;
@@ -7852,7 +8302,7 @@ var AtlasRuntime = (() => {
                             }
                           }
                         } else {
-                          validate15.errors = [{ instancePath: instancePath + "/facts/" + i0, schemaPath: "#/$defs/ReferenceFactV1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                          validate17.errors = [{ instancePath: instancePath + "/facts/" + i0, schemaPath: "#/$defs/ReferenceFactV1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                           return false;
                         }
                       }
@@ -7862,7 +8312,7 @@ var AtlasRuntime = (() => {
                       }
                     }
                   } else {
-                    validate15.errors = [{ instancePath: instancePath + "/facts", schemaPath: "#/properties/facts/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                    validate17.errors = [{ instancePath: instancePath + "/facts", schemaPath: "#/properties/facts/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                     return false;
                   }
                 }
@@ -7874,16 +8324,16 @@ var AtlasRuntime = (() => {
           }
         }
       } else {
-        validate15.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+        validate17.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
         return false;
       }
     }
-    validate15.errors = vErrors;
+    validate17.errors = vErrors;
     return errors === 0;
   }
-  var schema20 = { "type": "object", "properties": { "source": { "type": "string", "minLength": 1 }, "originX": { "type": "integer" }, "originY": { "type": "integer" }, "zoom": { "type": ["integer", "null"], "minimum": 0, "maximum": 30 }, "bounds": { "anyOf": [{ "type": "object", "properties": { "minX": { "type": "integer" }, "minY": { "type": "integer" }, "maxX": { "type": "integer" }, "maxY": { "type": "integer" } }, "required": ["minX", "minY", "maxX", "maxY"], "additionalProperties": true }, { "type": "null" }] }, "missing": { "type": "array", "items": { "type": "array", "items": { "type": "integer" }, "minItems": 2, "maxItems": 2 }, "maxItems": 1e4 } }, "required": ["source", "originX", "originY"], "additionalProperties": true };
-  var schema21 = { "type": "object", "properties": { "width": { "type": "number", "exclusiveMinimum": 0 }, "height": { "type": "number", "exclusiveMinimum": 0 }, "scaleFactor": { "type": ["number", "null"], "exclusiveMinimum": 0 }, "tiles": { "type": ["array", "null"], "items": { "$ref": "#/$defs/CropV1" } }, "grid": { "anyOf": [{ "$ref": "#/$defs/GridV1" }, { "type": "null" }] } }, "required": ["width", "height"], "additionalProperties": true, "allOf": [{ "if": { "type": "object", "properties": { "grid": { "type": "object" } }, "required": ["grid"] }, "then": { "type": "object", "properties": { "scaleFactor": { "type": "number", "exclusiveMinimum": 0 } } } }] };
-  function validate19(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  var schema29 = { "type": "object", "properties": { "source": { "type": "string", "minLength": 1 }, "originX": { "type": "integer" }, "originY": { "type": "integer" }, "zoom": { "type": ["integer", "null"], "minimum": 0, "maximum": 30 }, "bounds": { "anyOf": [{ "type": "object", "properties": { "minX": { "type": "integer" }, "minY": { "type": "integer" }, "maxX": { "type": "integer" }, "maxY": { "type": "integer" } }, "required": ["minX", "minY", "maxX", "maxY"], "additionalProperties": true }, { "type": "null" }] }, "missing": { "type": "array", "items": { "type": "array", "items": { "type": "integer" }, "minItems": 2, "maxItems": 2 }, "maxItems": 1e4 } }, "required": ["source", "originX", "originY"], "additionalProperties": true };
+  var schema30 = { "type": "object", "properties": { "width": { "type": "number", "exclusiveMinimum": 0 }, "height": { "type": "number", "exclusiveMinimum": 0 }, "scaleFactor": { "type": ["number", "null"], "exclusiveMinimum": 0 }, "tiles": { "type": ["array", "null"], "items": { "$ref": "#/$defs/CropV1" } }, "grid": { "anyOf": [{ "$ref": "#/$defs/GridV1" }, { "type": "null" }] } }, "required": ["width", "height"], "additionalProperties": true, "allOf": [{ "if": { "type": "object", "properties": { "grid": { "type": "object" } }, "required": ["grid"] }, "then": { "type": "object", "properties": { "scaleFactor": { "type": "number", "exclusiveMinimum": 0 } } } }] };
+  function validate21(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     const _errs2 = errors;
@@ -7943,17 +8393,17 @@ var AtlasRuntime = (() => {
             if (errors === _errs9) {
               if (typeof data1 == "number" && isFinite(data1)) {
                 if (data1 <= 0 || isNaN(data1)) {
-                  validate19.errors = [{ instancePath: instancePath + "/scaleFactor", schemaPath: "#/allOf/0/then/properties/scaleFactor/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
+                  validate21.errors = [{ instancePath: instancePath + "/scaleFactor", schemaPath: "#/allOf/0/then/properties/scaleFactor/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
                   return false;
                 }
               } else {
-                validate19.errors = [{ instancePath: instancePath + "/scaleFactor", schemaPath: "#/allOf/0/then/properties/scaleFactor/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                validate21.errors = [{ instancePath: instancePath + "/scaleFactor", schemaPath: "#/allOf/0/then/properties/scaleFactor/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                 return false;
               }
             }
           }
         } else {
-          validate19.errors = [{ instancePath, schemaPath: "#/allOf/0/then/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+          validate21.errors = [{ instancePath, schemaPath: "#/allOf/0/then/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
           return false;
         }
       }
@@ -7968,14 +8418,14 @@ var AtlasRuntime = (() => {
         vErrors.push(err3);
       }
       errors++;
-      validate19.errors = vErrors;
+      validate21.errors = vErrors;
       return false;
     }
     if (errors === 0) {
       if (data && typeof data == "object" && !Array.isArray(data)) {
         let missing1;
         if ((data.width === void 0 || !func0.call(data, "width")) && (missing1 = "width") || (data.height === void 0 || !func0.call(data, "height")) && (missing1 = "height")) {
-          validate19.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing1 }, message: "must have required property '" + missing1 + "'" }];
+          validate21.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing1 }, message: "must have required property '" + missing1 + "'" }];
           return false;
         } else {
           if (data.width !== void 0 && func0.call(data, "width")) {
@@ -7984,11 +8434,11 @@ var AtlasRuntime = (() => {
             if (errors === _errs12) {
               if (typeof data2 == "number" && isFinite(data2)) {
                 if (data2 <= 0 || isNaN(data2)) {
-                  validate19.errors = [{ instancePath: instancePath + "/width", schemaPath: "#/properties/width/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
+                  validate21.errors = [{ instancePath: instancePath + "/width", schemaPath: "#/properties/width/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
                   return false;
                 }
               } else {
-                validate19.errors = [{ instancePath: instancePath + "/width", schemaPath: "#/properties/width/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                validate21.errors = [{ instancePath: instancePath + "/width", schemaPath: "#/properties/width/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                 return false;
               }
             }
@@ -8003,11 +8453,11 @@ var AtlasRuntime = (() => {
               if (errors === _errs14) {
                 if (typeof data3 == "number" && isFinite(data3)) {
                   if (data3 <= 0 || isNaN(data3)) {
-                    validate19.errors = [{ instancePath: instancePath + "/height", schemaPath: "#/properties/height/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
+                    validate21.errors = [{ instancePath: instancePath + "/height", schemaPath: "#/properties/height/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
                     return false;
                   }
                 } else {
-                  validate19.errors = [{ instancePath: instancePath + "/height", schemaPath: "#/properties/height/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                  validate21.errors = [{ instancePath: instancePath + "/height", schemaPath: "#/properties/height/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                   return false;
                 }
               }
@@ -8020,13 +8470,13 @@ var AtlasRuntime = (() => {
                 let data4 = data.scaleFactor;
                 const _errs16 = errors;
                 if (!(typeof data4 == "number" && isFinite(data4)) && data4 !== null) {
-                  validate19.errors = [{ instancePath: instancePath + "/scaleFactor", schemaPath: "#/properties/scaleFactor/type", keyword: "type", params: { type: schema21.properties.scaleFactor.type }, message: "must be number,null" }];
+                  validate21.errors = [{ instancePath: instancePath + "/scaleFactor", schemaPath: "#/properties/scaleFactor/type", keyword: "type", params: { type: schema30.properties.scaleFactor.type }, message: "must be number,null" }];
                   return false;
                 }
                 if (errors === _errs16) {
                   if (typeof data4 == "number" && isFinite(data4)) {
                     if (data4 <= 0 || isNaN(data4)) {
-                      validate19.errors = [{ instancePath: instancePath + "/scaleFactor", schemaPath: "#/properties/scaleFactor/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
+                      validate21.errors = [{ instancePath: instancePath + "/scaleFactor", schemaPath: "#/properties/scaleFactor/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
                       return false;
                     }
                   }
@@ -8040,7 +8490,7 @@ var AtlasRuntime = (() => {
                   let data5 = data.tiles;
                   const _errs18 = errors;
                   if (!Array.isArray(data5) && data5 !== null) {
-                    validate19.errors = [{ instancePath: instancePath + "/tiles", schemaPath: "#/properties/tiles/type", keyword: "type", params: { type: schema21.properties.tiles.type }, message: "must be array,null" }];
+                    validate21.errors = [{ instancePath: instancePath + "/tiles", schemaPath: "#/properties/tiles/type", keyword: "type", params: { type: schema30.properties.tiles.type }, message: "must be array,null" }];
                     return false;
                   }
                   if (errors === _errs18) {
@@ -8055,14 +8505,14 @@ var AtlasRuntime = (() => {
                           if (data6 && typeof data6 == "object" && !Array.isArray(data6)) {
                             let missing2;
                             if ((data6.x === void 0 || !func0.call(data6, "x")) && (missing2 = "x") || (data6.y === void 0 || !func0.call(data6, "y")) && (missing2 = "y") || (data6.w === void 0 || !func0.call(data6, "w")) && (missing2 = "w") || (data6.h === void 0 || !func0.call(data6, "h")) && (missing2 = "h") || (data6.source === void 0 || !func0.call(data6, "source")) && (missing2 = "source")) {
-                              validate19.errors = [{ instancePath: instancePath + "/tiles/" + i0, schemaPath: "#/$defs/CropV1/required", keyword: "required", params: { missingProperty: missing2 }, message: "must have required property '" + missing2 + "'" }];
+                              validate21.errors = [{ instancePath: instancePath + "/tiles/" + i0, schemaPath: "#/$defs/CropV1/required", keyword: "required", params: { missingProperty: missing2 }, message: "must have required property '" + missing2 + "'" }];
                               return false;
                             } else {
                               if (data6.x !== void 0 && func0.call(data6, "x")) {
                                 let data7 = data6.x;
                                 const _errs24 = errors;
                                 if (!(typeof data7 == "number" && isFinite(data7))) {
-                                  validate19.errors = [{ instancePath: instancePath + "/tiles/" + i0 + "/x", schemaPath: "#/$defs/CropV1/properties/x/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                                  validate21.errors = [{ instancePath: instancePath + "/tiles/" + i0 + "/x", schemaPath: "#/$defs/CropV1/properties/x/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                                   return false;
                                 }
                                 var valid7 = _errs24 === errors;
@@ -8074,7 +8524,7 @@ var AtlasRuntime = (() => {
                                   let data8 = data6.y;
                                   const _errs26 = errors;
                                   if (!(typeof data8 == "number" && isFinite(data8))) {
-                                    validate19.errors = [{ instancePath: instancePath + "/tiles/" + i0 + "/y", schemaPath: "#/$defs/CropV1/properties/y/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                                    validate21.errors = [{ instancePath: instancePath + "/tiles/" + i0 + "/y", schemaPath: "#/$defs/CropV1/properties/y/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                                     return false;
                                   }
                                   var valid7 = _errs26 === errors;
@@ -8088,11 +8538,11 @@ var AtlasRuntime = (() => {
                                     if (errors === _errs28) {
                                       if (typeof data9 == "number" && isFinite(data9)) {
                                         if (data9 <= 0 || isNaN(data9)) {
-                                          validate19.errors = [{ instancePath: instancePath + "/tiles/" + i0 + "/w", schemaPath: "#/$defs/CropV1/properties/w/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
+                                          validate21.errors = [{ instancePath: instancePath + "/tiles/" + i0 + "/w", schemaPath: "#/$defs/CropV1/properties/w/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
                                           return false;
                                         }
                                       } else {
-                                        validate19.errors = [{ instancePath: instancePath + "/tiles/" + i0 + "/w", schemaPath: "#/$defs/CropV1/properties/w/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                                        validate21.errors = [{ instancePath: instancePath + "/tiles/" + i0 + "/w", schemaPath: "#/$defs/CropV1/properties/w/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                                         return false;
                                       }
                                     }
@@ -8107,11 +8557,11 @@ var AtlasRuntime = (() => {
                                       if (errors === _errs30) {
                                         if (typeof data10 == "number" && isFinite(data10)) {
                                           if (data10 <= 0 || isNaN(data10)) {
-                                            validate19.errors = [{ instancePath: instancePath + "/tiles/" + i0 + "/h", schemaPath: "#/$defs/CropV1/properties/h/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
+                                            validate21.errors = [{ instancePath: instancePath + "/tiles/" + i0 + "/h", schemaPath: "#/$defs/CropV1/properties/h/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
                                             return false;
                                           }
                                         } else {
-                                          validate19.errors = [{ instancePath: instancePath + "/tiles/" + i0 + "/h", schemaPath: "#/$defs/CropV1/properties/h/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                                          validate21.errors = [{ instancePath: instancePath + "/tiles/" + i0 + "/h", schemaPath: "#/$defs/CropV1/properties/h/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                                           return false;
                                         }
                                       }
@@ -8125,12 +8575,12 @@ var AtlasRuntime = (() => {
                                         const _errs32 = errors;
                                         if (errors === _errs32) {
                                           if (typeof data11 === "string") {
-                                            if (func61(data11) < 1) {
-                                              validate19.errors = [{ instancePath: instancePath + "/tiles/" + i0 + "/source", schemaPath: "#/$defs/CropV1/properties/source/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
+                                            if (func54(data11) < 1) {
+                                              validate21.errors = [{ instancePath: instancePath + "/tiles/" + i0 + "/source", schemaPath: "#/$defs/CropV1/properties/source/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
                                               return false;
                                             }
                                           } else {
-                                            validate19.errors = [{ instancePath: instancePath + "/tiles/" + i0 + "/source", schemaPath: "#/$defs/CropV1/properties/source/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                            validate21.errors = [{ instancePath: instancePath + "/tiles/" + i0 + "/source", schemaPath: "#/$defs/CropV1/properties/source/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                             return false;
                                           }
                                         }
@@ -8144,7 +8594,7 @@ var AtlasRuntime = (() => {
                               }
                             }
                           } else {
-                            validate19.errors = [{ instancePath: instancePath + "/tiles/" + i0, schemaPath: "#/$defs/CropV1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                            validate21.errors = [{ instancePath: instancePath + "/tiles/" + i0, schemaPath: "#/$defs/CropV1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                             return false;
                           }
                         }
@@ -8184,7 +8634,7 @@ var AtlasRuntime = (() => {
                             const _errs40 = errors;
                             if (errors === _errs40) {
                               if (typeof data13 === "string") {
-                                if (func61(data13) < 1) {
+                                if (func54(data13) < 1) {
                                   const err5 = { instancePath: instancePath + "/grid/source", schemaPath: "#/$defs/GridV1/properties/source/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
                                   if (vErrors === null) {
                                     vErrors = [err5];
@@ -8246,7 +8696,7 @@ var AtlasRuntime = (() => {
                                   let data16 = data12.zoom;
                                   const _errs46 = errors;
                                   if (!(typeof data16 == "number" && (!(data16 % 1) && !isNaN(data16)) && isFinite(data16)) && data16 !== null) {
-                                    const err9 = { instancePath: instancePath + "/grid/zoom", schemaPath: "#/$defs/GridV1/properties/zoom/type", keyword: "type", params: { type: schema20.properties.zoom.type }, message: "must be integer,null" };
+                                    const err9 = { instancePath: instancePath + "/grid/zoom", schemaPath: "#/$defs/GridV1/properties/zoom/type", keyword: "type", params: { type: schema29.properties.zoom.type }, message: "must be integer,null" };
                                     if (vErrors === null) {
                                       vErrors = [err9];
                                     } else {
@@ -8550,7 +9000,7 @@ var AtlasRuntime = (() => {
                         vErrors.push(err28);
                       }
                       errors++;
-                      validate19.errors = vErrors;
+                      validate21.errors = vErrors;
                       return false;
                     } else {
                       errors = _errs35;
@@ -8572,28 +9022,28 @@ var AtlasRuntime = (() => {
           }
         }
       } else {
-        validate19.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+        validate21.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
         return false;
       }
     }
-    validate19.errors = vErrors;
+    validate21.errors = vErrors;
     return errors === 0;
   }
-  var schema24 = { "type": "object", "properties": { "renderTileSize": { "const": 512 }, "tileSize": { "type": ["number", "null"], "exclusiveMinimum": 0 }, "fallback": { "type": ["string", "null"], "minLength": 1 }, "opaque": { "type": ["boolean", "null"] }, "preloadMargin": { "type": ["number", "null"] }, "wholeViewCoverage": { "type": ["number", "null"], "minimum": 0 }, "levels": { "type": "array", "items": { "$ref": "#/$defs/PyramidLevelV1" } } }, "required": ["levels"], "additionalProperties": true };
-  function validate20(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  var schema33 = { "type": "object", "properties": { "renderTileSize": { "const": 512 }, "tileSize": { "type": ["number", "null"], "exclusiveMinimum": 0 }, "fallback": { "type": ["string", "null"], "minLength": 1 }, "opaque": { "type": ["boolean", "null"] }, "preloadMargin": { "type": ["number", "null"] }, "wholeViewCoverage": { "type": ["number", "null"], "minimum": 0 }, "levels": { "type": "array", "items": { "$ref": "#/$defs/PyramidLevelV1" } } }, "required": ["levels"], "additionalProperties": true };
+  function validate22(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     if (errors === 0) {
       if (data && typeof data == "object" && !Array.isArray(data)) {
         let missing0;
         if ((data.levels === void 0 || !func0.call(data, "levels")) && (missing0 = "levels")) {
-          validate20.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+          validate22.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
           return false;
         } else {
           if (data.renderTileSize !== void 0 && func0.call(data, "renderTileSize")) {
             const _errs2 = errors;
             if (512 !== data.renderTileSize) {
-              validate20.errors = [{ instancePath: instancePath + "/renderTileSize", schemaPath: "#/properties/renderTileSize/const", keyword: "const", params: { allowedValue: 512 }, message: "must be equal to constant" }];
+              validate22.errors = [{ instancePath: instancePath + "/renderTileSize", schemaPath: "#/properties/renderTileSize/const", keyword: "const", params: { allowedValue: 512 }, message: "must be equal to constant" }];
               return false;
             }
             var valid0 = _errs2 === errors;
@@ -8605,13 +9055,13 @@ var AtlasRuntime = (() => {
               let data1 = data.tileSize;
               const _errs3 = errors;
               if (!(typeof data1 == "number" && isFinite(data1)) && data1 !== null) {
-                validate20.errors = [{ instancePath: instancePath + "/tileSize", schemaPath: "#/properties/tileSize/type", keyword: "type", params: { type: schema24.properties.tileSize.type }, message: "must be number,null" }];
+                validate22.errors = [{ instancePath: instancePath + "/tileSize", schemaPath: "#/properties/tileSize/type", keyword: "type", params: { type: schema33.properties.tileSize.type }, message: "must be number,null" }];
                 return false;
               }
               if (errors === _errs3) {
                 if (typeof data1 == "number" && isFinite(data1)) {
                   if (data1 <= 0 || isNaN(data1)) {
-                    validate20.errors = [{ instancePath: instancePath + "/tileSize", schemaPath: "#/properties/tileSize/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
+                    validate22.errors = [{ instancePath: instancePath + "/tileSize", schemaPath: "#/properties/tileSize/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
                     return false;
                   }
                 }
@@ -8625,13 +9075,13 @@ var AtlasRuntime = (() => {
                 let data2 = data.fallback;
                 const _errs5 = errors;
                 if (typeof data2 !== "string" && data2 !== null) {
-                  validate20.errors = [{ instancePath: instancePath + "/fallback", schemaPath: "#/properties/fallback/type", keyword: "type", params: { type: schema24.properties.fallback.type }, message: "must be string,null" }];
+                  validate22.errors = [{ instancePath: instancePath + "/fallback", schemaPath: "#/properties/fallback/type", keyword: "type", params: { type: schema33.properties.fallback.type }, message: "must be string,null" }];
                   return false;
                 }
                 if (errors === _errs5) {
                   if (typeof data2 === "string") {
-                    if (func61(data2) < 1) {
-                      validate20.errors = [{ instancePath: instancePath + "/fallback", schemaPath: "#/properties/fallback/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
+                    if (func54(data2) < 1) {
+                      validate22.errors = [{ instancePath: instancePath + "/fallback", schemaPath: "#/properties/fallback/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
                       return false;
                     }
                   }
@@ -8645,7 +9095,7 @@ var AtlasRuntime = (() => {
                   let data3 = data.opaque;
                   const _errs7 = errors;
                   if (typeof data3 !== "boolean" && data3 !== null) {
-                    validate20.errors = [{ instancePath: instancePath + "/opaque", schemaPath: "#/properties/opaque/type", keyword: "type", params: { type: schema24.properties.opaque.type }, message: "must be boolean,null" }];
+                    validate22.errors = [{ instancePath: instancePath + "/opaque", schemaPath: "#/properties/opaque/type", keyword: "type", params: { type: schema33.properties.opaque.type }, message: "must be boolean,null" }];
                     return false;
                   }
                   var valid0 = _errs7 === errors;
@@ -8657,7 +9107,7 @@ var AtlasRuntime = (() => {
                     let data4 = data.preloadMargin;
                     const _errs9 = errors;
                     if (!(typeof data4 == "number" && isFinite(data4)) && data4 !== null) {
-                      validate20.errors = [{ instancePath: instancePath + "/preloadMargin", schemaPath: "#/properties/preloadMargin/type", keyword: "type", params: { type: schema24.properties.preloadMargin.type }, message: "must be number,null" }];
+                      validate22.errors = [{ instancePath: instancePath + "/preloadMargin", schemaPath: "#/properties/preloadMargin/type", keyword: "type", params: { type: schema33.properties.preloadMargin.type }, message: "must be number,null" }];
                       return false;
                     }
                     var valid0 = _errs9 === errors;
@@ -8669,13 +9119,13 @@ var AtlasRuntime = (() => {
                       let data5 = data.wholeViewCoverage;
                       const _errs11 = errors;
                       if (!(typeof data5 == "number" && isFinite(data5)) && data5 !== null) {
-                        validate20.errors = [{ instancePath: instancePath + "/wholeViewCoverage", schemaPath: "#/properties/wholeViewCoverage/type", keyword: "type", params: { type: schema24.properties.wholeViewCoverage.type }, message: "must be number,null" }];
+                        validate22.errors = [{ instancePath: instancePath + "/wholeViewCoverage", schemaPath: "#/properties/wholeViewCoverage/type", keyword: "type", params: { type: schema33.properties.wholeViewCoverage.type }, message: "must be number,null" }];
                         return false;
                       }
                       if (errors === _errs11) {
                         if (typeof data5 == "number" && isFinite(data5)) {
                           if (data5 < 0 || isNaN(data5)) {
-                            validate20.errors = [{ instancePath: instancePath + "/wholeViewCoverage", schemaPath: "#/properties/wholeViewCoverage/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
+                            validate22.errors = [{ instancePath: instancePath + "/wholeViewCoverage", schemaPath: "#/properties/wholeViewCoverage/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
                             return false;
                           }
                         }
@@ -8694,8 +9144,8 @@ var AtlasRuntime = (() => {
                             const len0 = data6.length;
                             for (let i0 = 0; i0 < len0; i0++) {
                               const _errs15 = errors;
-                              if (!validate19(data6[i0], { instancePath: instancePath + "/levels/" + i0, parentData: data6, parentDataProperty: i0, rootData })) {
-                                vErrors = vErrors === null ? validate19.errors : vErrors.concat(validate19.errors);
+                              if (!validate21(data6[i0], { instancePath: instancePath + "/levels/" + i0, parentData: data6, parentDataProperty: i0, rootData })) {
+                                vErrors = vErrors === null ? validate21.errors : vErrors.concat(validate21.errors);
                                 errors = vErrors.length;
                               }
                               var valid1 = _errs15 === errors;
@@ -8704,7 +9154,7 @@ var AtlasRuntime = (() => {
                               }
                             }
                           } else {
-                            validate20.errors = [{ instancePath: instancePath + "/levels", schemaPath: "#/properties/levels/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                            validate22.errors = [{ instancePath: instancePath + "/levels", schemaPath: "#/properties/levels/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                             return false;
                           }
                         }
@@ -8720,29 +9170,29 @@ var AtlasRuntime = (() => {
           }
         }
       } else {
-        validate20.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+        validate22.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
         return false;
       }
     }
-    validate20.errors = vErrors;
+    validate22.errors = vErrors;
     return errors === 0;
   }
-  var schema25 = { "type": "object", "properties": { "id": { "type": ["string", "number"] }, "label": { "type": "string" }, "x": { "type": "number" }, "y": { "type": "number" }, "w": { "type": "number", "exclusiveMinimum": 0 }, "h": { "type": "number", "exclusiveMinimum": 0 }, "width": { "type": "number", "exclusiveMinimum": 0 }, "height": { "type": "number", "exclusiveMinimum": 0 }, "sources": { "type": "object", "properties": { "detail": { "type": "string", "minLength": 1 }, "preview": { "type": "string" }, "medium": { "type": "string" } }, "additionalProperties": true }, "pyramid": { "anyOf": [{ "$ref": "#/$defs/PyramidV1" }, { "type": "null" }] }, "sampling": { "enum": ["linear", "nearest"] } }, "required": ["id", "x", "y", "w", "h", "width", "height"], "additionalProperties": true };
-  function validate22(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  var schema34 = { "type": "object", "properties": { "id": { "type": ["string", "number"] }, "label": { "type": "string" }, "x": { "type": "number" }, "y": { "type": "number" }, "w": { "type": "number", "exclusiveMinimum": 0 }, "h": { "type": "number", "exclusiveMinimum": 0 }, "width": { "type": "number", "exclusiveMinimum": 0 }, "height": { "type": "number", "exclusiveMinimum": 0 }, "sources": { "type": "object", "properties": { "detail": { "type": "string", "minLength": 1 }, "preview": { "type": "string" }, "medium": { "type": "string" } }, "additionalProperties": true }, "pyramid": { "anyOf": [{ "$ref": "#/$defs/PyramidV1" }, { "type": "null" }] }, "sampling": { "enum": ["linear", "nearest"] } }, "required": ["id", "x", "y", "w", "h", "width", "height"], "additionalProperties": true };
+  function validate24(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     if (errors === 0) {
       if (data && typeof data == "object" && !Array.isArray(data)) {
         let missing0;
         if ((data.id === void 0 || !func0.call(data, "id")) && (missing0 = "id") || (data.x === void 0 || !func0.call(data, "x")) && (missing0 = "x") || (data.y === void 0 || !func0.call(data, "y")) && (missing0 = "y") || (data.w === void 0 || !func0.call(data, "w")) && (missing0 = "w") || (data.h === void 0 || !func0.call(data, "h")) && (missing0 = "h") || (data.width === void 0 || !func0.call(data, "width")) && (missing0 = "width") || (data.height === void 0 || !func0.call(data, "height")) && (missing0 = "height")) {
-          validate22.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+          validate24.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
           return false;
         } else {
           if (data.id !== void 0 && func0.call(data, "id")) {
             let data0 = data.id;
             const _errs2 = errors;
             if (typeof data0 !== "string" && !(typeof data0 == "number" && isFinite(data0))) {
-              validate22.errors = [{ instancePath: instancePath + "/id", schemaPath: "#/properties/id/type", keyword: "type", params: { type: schema25.properties.id.type }, message: "must be string,number" }];
+              validate24.errors = [{ instancePath: instancePath + "/id", schemaPath: "#/properties/id/type", keyword: "type", params: { type: schema34.properties.id.type }, message: "must be string,number" }];
               return false;
             }
             var valid0 = _errs2 === errors;
@@ -8753,7 +9203,7 @@ var AtlasRuntime = (() => {
             if (data.label !== void 0 && func0.call(data, "label")) {
               const _errs4 = errors;
               if (typeof data.label !== "string") {
-                validate22.errors = [{ instancePath: instancePath + "/label", schemaPath: "#/properties/label/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                validate24.errors = [{ instancePath: instancePath + "/label", schemaPath: "#/properties/label/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                 return false;
               }
               var valid0 = _errs4 === errors;
@@ -8765,7 +9215,7 @@ var AtlasRuntime = (() => {
                 let data2 = data.x;
                 const _errs6 = errors;
                 if (!(typeof data2 == "number" && isFinite(data2))) {
-                  validate22.errors = [{ instancePath: instancePath + "/x", schemaPath: "#/properties/x/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                  validate24.errors = [{ instancePath: instancePath + "/x", schemaPath: "#/properties/x/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                   return false;
                 }
                 var valid0 = _errs6 === errors;
@@ -8777,7 +9227,7 @@ var AtlasRuntime = (() => {
                   let data3 = data.y;
                   const _errs8 = errors;
                   if (!(typeof data3 == "number" && isFinite(data3))) {
-                    validate22.errors = [{ instancePath: instancePath + "/y", schemaPath: "#/properties/y/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                    validate24.errors = [{ instancePath: instancePath + "/y", schemaPath: "#/properties/y/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                     return false;
                   }
                   var valid0 = _errs8 === errors;
@@ -8791,11 +9241,11 @@ var AtlasRuntime = (() => {
                     if (errors === _errs10) {
                       if (typeof data4 == "number" && isFinite(data4)) {
                         if (data4 <= 0 || isNaN(data4)) {
-                          validate22.errors = [{ instancePath: instancePath + "/w", schemaPath: "#/properties/w/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
+                          validate24.errors = [{ instancePath: instancePath + "/w", schemaPath: "#/properties/w/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
                           return false;
                         }
                       } else {
-                        validate22.errors = [{ instancePath: instancePath + "/w", schemaPath: "#/properties/w/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                        validate24.errors = [{ instancePath: instancePath + "/w", schemaPath: "#/properties/w/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                         return false;
                       }
                     }
@@ -8810,11 +9260,11 @@ var AtlasRuntime = (() => {
                       if (errors === _errs12) {
                         if (typeof data5 == "number" && isFinite(data5)) {
                           if (data5 <= 0 || isNaN(data5)) {
-                            validate22.errors = [{ instancePath: instancePath + "/h", schemaPath: "#/properties/h/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
+                            validate24.errors = [{ instancePath: instancePath + "/h", schemaPath: "#/properties/h/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
                             return false;
                           }
                         } else {
-                          validate22.errors = [{ instancePath: instancePath + "/h", schemaPath: "#/properties/h/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                          validate24.errors = [{ instancePath: instancePath + "/h", schemaPath: "#/properties/h/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                           return false;
                         }
                       }
@@ -8829,11 +9279,11 @@ var AtlasRuntime = (() => {
                         if (errors === _errs14) {
                           if (typeof data6 == "number" && isFinite(data6)) {
                             if (data6 <= 0 || isNaN(data6)) {
-                              validate22.errors = [{ instancePath: instancePath + "/width", schemaPath: "#/properties/width/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
+                              validate24.errors = [{ instancePath: instancePath + "/width", schemaPath: "#/properties/width/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
                               return false;
                             }
                           } else {
-                            validate22.errors = [{ instancePath: instancePath + "/width", schemaPath: "#/properties/width/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                            validate24.errors = [{ instancePath: instancePath + "/width", schemaPath: "#/properties/width/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                             return false;
                           }
                         }
@@ -8848,11 +9298,11 @@ var AtlasRuntime = (() => {
                           if (errors === _errs16) {
                             if (typeof data7 == "number" && isFinite(data7)) {
                               if (data7 <= 0 || isNaN(data7)) {
-                                validate22.errors = [{ instancePath: instancePath + "/height", schemaPath: "#/properties/height/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
+                                validate24.errors = [{ instancePath: instancePath + "/height", schemaPath: "#/properties/height/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
                                 return false;
                               }
                             } else {
-                              validate22.errors = [{ instancePath: instancePath + "/height", schemaPath: "#/properties/height/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                              validate24.errors = [{ instancePath: instancePath + "/height", schemaPath: "#/properties/height/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                               return false;
                             }
                           }
@@ -8871,12 +9321,12 @@ var AtlasRuntime = (() => {
                                   const _errs21 = errors;
                                   if (errors === _errs21) {
                                     if (typeof data9 === "string") {
-                                      if (func61(data9) < 1) {
-                                        validate22.errors = [{ instancePath: instancePath + "/sources/detail", schemaPath: "#/properties/sources/properties/detail/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
+                                      if (func54(data9) < 1) {
+                                        validate24.errors = [{ instancePath: instancePath + "/sources/detail", schemaPath: "#/properties/sources/properties/detail/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
                                         return false;
                                       }
                                     } else {
-                                      validate22.errors = [{ instancePath: instancePath + "/sources/detail", schemaPath: "#/properties/sources/properties/detail/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                      validate24.errors = [{ instancePath: instancePath + "/sources/detail", schemaPath: "#/properties/sources/properties/detail/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                       return false;
                                     }
                                   }
@@ -8888,7 +9338,7 @@ var AtlasRuntime = (() => {
                                   if (data8.preview !== void 0 && func0.call(data8, "preview")) {
                                     const _errs23 = errors;
                                     if (typeof data8.preview !== "string") {
-                                      validate22.errors = [{ instancePath: instancePath + "/sources/preview", schemaPath: "#/properties/sources/properties/preview/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                      validate24.errors = [{ instancePath: instancePath + "/sources/preview", schemaPath: "#/properties/sources/properties/preview/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                       return false;
                                     }
                                     var valid1 = _errs23 === errors;
@@ -8899,7 +9349,7 @@ var AtlasRuntime = (() => {
                                     if (data8.medium !== void 0 && func0.call(data8, "medium")) {
                                       const _errs25 = errors;
                                       if (typeof data8.medium !== "string") {
-                                        validate22.errors = [{ instancePath: instancePath + "/sources/medium", schemaPath: "#/properties/sources/properties/medium/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                        validate24.errors = [{ instancePath: instancePath + "/sources/medium", schemaPath: "#/properties/sources/properties/medium/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                         return false;
                                       }
                                       var valid1 = _errs25 === errors;
@@ -8909,7 +9359,7 @@ var AtlasRuntime = (() => {
                                   }
                                 }
                               } else {
-                                validate22.errors = [{ instancePath: instancePath + "/sources", schemaPath: "#/properties/sources/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                                validate24.errors = [{ instancePath: instancePath + "/sources", schemaPath: "#/properties/sources/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                                 return false;
                               }
                             }
@@ -8924,8 +9374,8 @@ var AtlasRuntime = (() => {
                               const _errs28 = errors;
                               let valid2 = false;
                               const _errs29 = errors;
-                              if (!validate20(data12, { instancePath: instancePath + "/pyramid", parentData: data, parentDataProperty: "pyramid", rootData })) {
-                                vErrors = vErrors === null ? validate20.errors : vErrors.concat(validate20.errors);
+                              if (!validate22(data12, { instancePath: instancePath + "/pyramid", parentData: data, parentDataProperty: "pyramid", rootData })) {
+                                vErrors = vErrors === null ? validate22.errors : vErrors.concat(validate22.errors);
                                 errors = vErrors.length;
                               }
                               var _valid0 = _errs29 === errors;
@@ -8952,7 +9402,7 @@ var AtlasRuntime = (() => {
                                   vErrors.push(err1);
                                 }
                                 errors++;
-                                validate22.errors = vErrors;
+                                validate24.errors = vErrors;
                                 return false;
                               } else {
                                 errors = _errs28;
@@ -8973,7 +9423,7 @@ var AtlasRuntime = (() => {
                                 let data13 = data.sampling;
                                 const _errs32 = errors;
                                 if (!(data13 === "linear" || data13 === "nearest")) {
-                                  validate22.errors = [{ instancePath: instancePath + "/sampling", schemaPath: "#/properties/sampling/enum", keyword: "enum", params: { allowedValues: schema25.properties.sampling.enum }, message: "must be equal to one of the allowed values" }];
+                                  validate24.errors = [{ instancePath: instancePath + "/sampling", schemaPath: "#/properties/sampling/enum", keyword: "enum", params: { allowedValues: schema34.properties.sampling.enum }, message: "must be equal to one of the allowed values" }];
                                   return false;
                                 }
                                 var valid0 = _errs32 === errors;
@@ -8992,20 +9442,20 @@ var AtlasRuntime = (() => {
           }
         }
       } else {
-        validate22.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+        validate24.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
         return false;
       }
     }
-    validate22.errors = vErrors;
+    validate24.errors = vErrors;
     return errors === 0;
   }
-  var SceneArtworkV1 = validate24;
-  function validate28(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  var SceneArtworkV1 = validate26;
+  function validate30(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     const _errs1 = errors;
-    if (!validate19(data, { instancePath, parentData, parentDataProperty, rootData })) {
-      vErrors = vErrors === null ? validate19.errors : vErrors.concat(validate19.errors);
+    if (!validate21(data, { instancePath, parentData, parentDataProperty, rootData })) {
+      vErrors = vErrors === null ? validate21.errors : vErrors.concat(validate21.errors);
       errors = vErrors.length;
     }
     var valid0 = _errs1 === errors;
@@ -9015,7 +9465,7 @@ var AtlasRuntime = (() => {
         if (data && typeof data == "object" && !Array.isArray(data)) {
           let missing0;
           if ((data.grid === void 0 || !func0.call(data, "grid")) && (missing0 = "grid") || (data.scaleFactor === void 0 || !func0.call(data, "scaleFactor")) && (missing0 = "scaleFactor")) {
-            validate28.errors = [{ instancePath, schemaPath: "#/allOf/1/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+            validate30.errors = [{ instancePath, schemaPath: "#/allOf/1/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
             return false;
           } else {
             if (data.grid !== void 0 && func0.call(data, "grid")) {
@@ -9026,7 +9476,7 @@ var AtlasRuntime = (() => {
                 if (data0 && typeof data0 == "object" && !Array.isArray(data0)) {
                   let missing1;
                   if ((data0.source === void 0 || !func0.call(data0, "source")) && (missing1 = "source") || (data0.originX === void 0 || !func0.call(data0, "originX")) && (missing1 = "originX") || (data0.originY === void 0 || !func0.call(data0, "originY")) && (missing1 = "originY")) {
-                    validate28.errors = [{ instancePath: instancePath + "/grid", schemaPath: "#/$defs/GridV1/required", keyword: "required", params: { missingProperty: missing1 }, message: "must have required property '" + missing1 + "'" }];
+                    validate30.errors = [{ instancePath: instancePath + "/grid", schemaPath: "#/$defs/GridV1/required", keyword: "required", params: { missingProperty: missing1 }, message: "must have required property '" + missing1 + "'" }];
                     return false;
                   } else {
                     if (data0.source !== void 0 && func0.call(data0, "source")) {
@@ -9034,12 +9484,12 @@ var AtlasRuntime = (() => {
                       const _errs8 = errors;
                       if (errors === _errs8) {
                         if (typeof data1 === "string") {
-                          if (func61(data1) < 1) {
-                            validate28.errors = [{ instancePath: instancePath + "/grid/source", schemaPath: "#/$defs/GridV1/properties/source/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
+                          if (func54(data1) < 1) {
+                            validate30.errors = [{ instancePath: instancePath + "/grid/source", schemaPath: "#/$defs/GridV1/properties/source/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
                             return false;
                           }
                         } else {
-                          validate28.errors = [{ instancePath: instancePath + "/grid/source", schemaPath: "#/$defs/GridV1/properties/source/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                          validate30.errors = [{ instancePath: instancePath + "/grid/source", schemaPath: "#/$defs/GridV1/properties/source/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                           return false;
                         }
                       }
@@ -9052,7 +9502,7 @@ var AtlasRuntime = (() => {
                         let data2 = data0.originX;
                         const _errs10 = errors;
                         if (!(typeof data2 == "number" && (!(data2 % 1) && !isNaN(data2)) && isFinite(data2))) {
-                          validate28.errors = [{ instancePath: instancePath + "/grid/originX", schemaPath: "#/$defs/GridV1/properties/originX/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
+                          validate30.errors = [{ instancePath: instancePath + "/grid/originX", schemaPath: "#/$defs/GridV1/properties/originX/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
                           return false;
                         }
                         var valid3 = _errs10 === errors;
@@ -9064,7 +9514,7 @@ var AtlasRuntime = (() => {
                           let data3 = data0.originY;
                           const _errs12 = errors;
                           if (!(typeof data3 == "number" && (!(data3 % 1) && !isNaN(data3)) && isFinite(data3))) {
-                            validate28.errors = [{ instancePath: instancePath + "/grid/originY", schemaPath: "#/$defs/GridV1/properties/originY/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
+                            validate30.errors = [{ instancePath: instancePath + "/grid/originY", schemaPath: "#/$defs/GridV1/properties/originY/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
                             return false;
                           }
                           var valid3 = _errs12 === errors;
@@ -9076,17 +9526,17 @@ var AtlasRuntime = (() => {
                             let data4 = data0.zoom;
                             const _errs14 = errors;
                             if (!(typeof data4 == "number" && (!(data4 % 1) && !isNaN(data4)) && isFinite(data4)) && data4 !== null) {
-                              validate28.errors = [{ instancePath: instancePath + "/grid/zoom", schemaPath: "#/$defs/GridV1/properties/zoom/type", keyword: "type", params: { type: schema20.properties.zoom.type }, message: "must be integer,null" }];
+                              validate30.errors = [{ instancePath: instancePath + "/grid/zoom", schemaPath: "#/$defs/GridV1/properties/zoom/type", keyword: "type", params: { type: schema29.properties.zoom.type }, message: "must be integer,null" }];
                               return false;
                             }
                             if (errors === _errs14) {
                               if (typeof data4 == "number" && isFinite(data4)) {
                                 if (data4 > 30 || isNaN(data4)) {
-                                  validate28.errors = [{ instancePath: instancePath + "/grid/zoom", schemaPath: "#/$defs/GridV1/properties/zoom/maximum", keyword: "maximum", params: { comparison: "<=", limit: 30 }, message: "must be <= 30" }];
+                                  validate30.errors = [{ instancePath: instancePath + "/grid/zoom", schemaPath: "#/$defs/GridV1/properties/zoom/maximum", keyword: "maximum", params: { comparison: "<=", limit: 30 }, message: "must be <= 30" }];
                                   return false;
                                 } else {
                                   if (data4 < 0 || isNaN(data4)) {
-                                    validate28.errors = [{ instancePath: instancePath + "/grid/zoom", schemaPath: "#/$defs/GridV1/properties/zoom/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
+                                    validate30.errors = [{ instancePath: instancePath + "/grid/zoom", schemaPath: "#/$defs/GridV1/properties/zoom/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
                                     return false;
                                   }
                                 }
@@ -9220,7 +9670,7 @@ var AtlasRuntime = (() => {
                                   vErrors.push(err7);
                                 }
                                 errors++;
-                                validate28.errors = vErrors;
+                                validate30.errors = vErrors;
                                 return false;
                               } else {
                                 errors = _errs17;
@@ -9243,7 +9693,7 @@ var AtlasRuntime = (() => {
                                 if (errors === _errs31) {
                                   if (Array.isArray(data10)) {
                                     if (data10.length > 1e4) {
-                                      validate28.errors = [{ instancePath: instancePath + "/grid/missing", schemaPath: "#/$defs/GridV1/properties/missing/maxItems", keyword: "maxItems", params: { limit: 1e4 }, message: "must NOT have more than 10000 items" }];
+                                      validate30.errors = [{ instancePath: instancePath + "/grid/missing", schemaPath: "#/$defs/GridV1/properties/missing/maxItems", keyword: "maxItems", params: { limit: 1e4 }, message: "must NOT have more than 10000 items" }];
                                       return false;
                                     } else {
                                       var valid6 = true;
@@ -9254,11 +9704,11 @@ var AtlasRuntime = (() => {
                                         if (errors === _errs33) {
                                           if (Array.isArray(data11)) {
                                             if (data11.length > 2) {
-                                              validate28.errors = [{ instancePath: instancePath + "/grid/missing/" + i0, schemaPath: "#/$defs/GridV1/properties/missing/items/maxItems", keyword: "maxItems", params: { limit: 2 }, message: "must NOT have more than 2 items" }];
+                                              validate30.errors = [{ instancePath: instancePath + "/grid/missing/" + i0, schemaPath: "#/$defs/GridV1/properties/missing/items/maxItems", keyword: "maxItems", params: { limit: 2 }, message: "must NOT have more than 2 items" }];
                                               return false;
                                             } else {
                                               if (data11.length < 2) {
-                                                validate28.errors = [{ instancePath: instancePath + "/grid/missing/" + i0, schemaPath: "#/$defs/GridV1/properties/missing/items/minItems", keyword: "minItems", params: { limit: 2 }, message: "must NOT have fewer than 2 items" }];
+                                                validate30.errors = [{ instancePath: instancePath + "/grid/missing/" + i0, schemaPath: "#/$defs/GridV1/properties/missing/items/minItems", keyword: "minItems", params: { limit: 2 }, message: "must NOT have fewer than 2 items" }];
                                                 return false;
                                               } else {
                                                 var valid7 = true;
@@ -9267,7 +9717,7 @@ var AtlasRuntime = (() => {
                                                   let data12 = data11[i1];
                                                   const _errs35 = errors;
                                                   if (!(typeof data12 == "number" && (!(data12 % 1) && !isNaN(data12)) && isFinite(data12))) {
-                                                    validate28.errors = [{ instancePath: instancePath + "/grid/missing/" + i0 + "/" + i1, schemaPath: "#/$defs/GridV1/properties/missing/items/items/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
+                                                    validate30.errors = [{ instancePath: instancePath + "/grid/missing/" + i0 + "/" + i1, schemaPath: "#/$defs/GridV1/properties/missing/items/items/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
                                                     return false;
                                                   }
                                                   var valid7 = _errs35 === errors;
@@ -9278,7 +9728,7 @@ var AtlasRuntime = (() => {
                                               }
                                             }
                                           } else {
-                                            validate28.errors = [{ instancePath: instancePath + "/grid/missing/" + i0, schemaPath: "#/$defs/GridV1/properties/missing/items/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                                            validate30.errors = [{ instancePath: instancePath + "/grid/missing/" + i0, schemaPath: "#/$defs/GridV1/properties/missing/items/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                                             return false;
                                           }
                                         }
@@ -9289,7 +9739,7 @@ var AtlasRuntime = (() => {
                                       }
                                     }
                                   } else {
-                                    validate28.errors = [{ instancePath: instancePath + "/grid/missing", schemaPath: "#/$defs/GridV1/properties/missing/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                                    validate30.errors = [{ instancePath: instancePath + "/grid/missing", schemaPath: "#/$defs/GridV1/properties/missing/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                                     return false;
                                   }
                                 }
@@ -9304,7 +9754,7 @@ var AtlasRuntime = (() => {
                     }
                   }
                 } else {
-                  validate28.errors = [{ instancePath: instancePath + "/grid", schemaPath: "#/$defs/GridV1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                  validate30.errors = [{ instancePath: instancePath + "/grid", schemaPath: "#/$defs/GridV1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                   return false;
                 }
               }
@@ -9319,11 +9769,11 @@ var AtlasRuntime = (() => {
                 if (errors === _errs37) {
                   if (typeof data13 == "number" && isFinite(data13)) {
                     if (data13 <= 0 || isNaN(data13)) {
-                      validate28.errors = [{ instancePath: instancePath + "/scaleFactor", schemaPath: "#/allOf/1/properties/scaleFactor/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
+                      validate30.errors = [{ instancePath: instancePath + "/scaleFactor", schemaPath: "#/allOf/1/properties/scaleFactor/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
                       return false;
                     }
                   } else {
-                    validate28.errors = [{ instancePath: instancePath + "/scaleFactor", schemaPath: "#/allOf/1/properties/scaleFactor/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                    validate30.errors = [{ instancePath: instancePath + "/scaleFactor", schemaPath: "#/allOf/1/properties/scaleFactor/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                     return false;
                   }
                 }
@@ -9334,21 +9784,21 @@ var AtlasRuntime = (() => {
             }
           }
         } else {
-          validate28.errors = [{ instancePath, schemaPath: "#/allOf/1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+          validate30.errors = [{ instancePath, schemaPath: "#/allOf/1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
           return false;
         }
       }
       var valid0 = _errs2 === errors;
     }
-    validate28.errors = vErrors;
+    validate30.errors = vErrors;
     return errors === 0;
   }
-  function validate26(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  function validate28(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     const _errs0 = errors;
-    if (!validate20(data, { instancePath, parentData, parentDataProperty, rootData })) {
-      vErrors = vErrors === null ? validate20.errors : vErrors.concat(validate20.errors);
+    if (!validate22(data, { instancePath, parentData, parentDataProperty, rootData })) {
+      vErrors = vErrors === null ? validate22.errors : vErrors.concat(validate22.errors);
       errors = vErrors.length;
     }
     var valid0 = _errs0 === errors;
@@ -9415,8 +9865,8 @@ var AtlasRuntime = (() => {
                   }
                   if (_valid0) {
                     const _errs11 = errors;
-                    if (!validate28(data1, { instancePath: instancePath + "/levels/" + i0, parentData: data0, parentDataProperty: i0, rootData })) {
-                      vErrors = vErrors === null ? validate28.errors : vErrors.concat(validate28.errors);
+                    if (!validate30(data1, { instancePath: instancePath + "/levels/" + i0, parentData: data0, parentDataProperty: i0, rootData })) {
+                      vErrors = vErrors === null ? validate30.errors : vErrors.concat(validate30.errors);
                       errors = vErrors.length;
                     }
                     var _valid0 = _errs11 === errors;
@@ -9430,7 +9880,7 @@ var AtlasRuntime = (() => {
                       vErrors.push(err3);
                     }
                     errors++;
-                    validate26.errors = vErrors;
+                    validate28.errors = vErrors;
                     return false;
                   }
                   var valid2 = _errs5 === errors;
@@ -9439,28 +9889,28 @@ var AtlasRuntime = (() => {
                   }
                 }
               } else {
-                validate26.errors = [{ instancePath: instancePath + "/levels", schemaPath: "#/allOf/1/properties/levels/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                validate28.errors = [{ instancePath: instancePath + "/levels", schemaPath: "#/allOf/1/properties/levels/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                 return false;
               }
             }
           }
         } else {
-          validate26.errors = [{ instancePath, schemaPath: "#/allOf/1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+          validate28.errors = [{ instancePath, schemaPath: "#/allOf/1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
           return false;
         }
       }
       var valid0 = _errs1 === errors;
     }
-    validate26.errors = vErrors;
+    validate28.errors = vErrors;
     return errors === 0;
   }
-  function validate24(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  function validate26(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     if (errors === 0) {
       if (Array.isArray(data)) {
         if (data.length > 64) {
-          validate24.errors = [{ instancePath, schemaPath: "#/maxItems", keyword: "maxItems", params: { limit: 64 }, message: "must NOT have more than 64 items" }];
+          validate26.errors = [{ instancePath, schemaPath: "#/maxItems", keyword: "maxItems", params: { limit: 64 }, message: "must NOT have more than 64 items" }];
           return false;
         } else {
           var valid0 = true;
@@ -9469,8 +9919,8 @@ var AtlasRuntime = (() => {
             let data0 = data[i0];
             const _errs1 = errors;
             const _errs2 = errors;
-            if (!validate22(data0, { instancePath: instancePath + "/" + i0, parentData: data, parentDataProperty: i0, rootData })) {
-              vErrors = vErrors === null ? validate22.errors : vErrors.concat(validate22.errors);
+            if (!validate24(data0, { instancePath: instancePath + "/" + i0, parentData: data, parentDataProperty: i0, rootData })) {
+              vErrors = vErrors === null ? validate24.errors : vErrors.concat(validate24.errors);
               errors = vErrors.length;
             }
             var valid1 = _errs2 === errors;
@@ -9480,7 +9930,7 @@ var AtlasRuntime = (() => {
                 if (data0 && typeof data0 == "object" && !Array.isArray(data0)) {
                   let missing0;
                   if ((data0.rotation === void 0 || !func0.call(data0, "rotation")) && (missing0 = "rotation")) {
-                    validate24.errors = [{ instancePath: instancePath + "/" + i0, schemaPath: "#/items/allOf/1/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+                    validate26.errors = [{ instancePath: instancePath + "/" + i0, schemaPath: "#/items/allOf/1/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
                     return false;
                   } else {
                     if (data0.x !== void 0 && func0.call(data0, "x")) {
@@ -9489,16 +9939,16 @@ var AtlasRuntime = (() => {
                       if (errors === _errs5) {
                         if (typeof data1 == "number" && isFinite(data1)) {
                           if (data1 > 196608 || isNaN(data1)) {
-                            validate24.errors = [{ instancePath: instancePath + "/" + i0 + "/x", schemaPath: "#/items/allOf/1/properties/x/maximum", keyword: "maximum", params: { comparison: "<=", limit: 196608 }, message: "must be <= 196608" }];
+                            validate26.errors = [{ instancePath: instancePath + "/" + i0 + "/x", schemaPath: "#/items/allOf/1/properties/x/maximum", keyword: "maximum", params: { comparison: "<=", limit: 196608 }, message: "must be <= 196608" }];
                             return false;
                           } else {
                             if (data1 < -196608 || isNaN(data1)) {
-                              validate24.errors = [{ instancePath: instancePath + "/" + i0 + "/x", schemaPath: "#/items/allOf/1/properties/x/minimum", keyword: "minimum", params: { comparison: ">=", limit: -196608 }, message: "must be >= -196608" }];
+                              validate26.errors = [{ instancePath: instancePath + "/" + i0 + "/x", schemaPath: "#/items/allOf/1/properties/x/minimum", keyword: "minimum", params: { comparison: ">=", limit: -196608 }, message: "must be >= -196608" }];
                               return false;
                             }
                           }
                         } else {
-                          validate24.errors = [{ instancePath: instancePath + "/" + i0 + "/x", schemaPath: "#/items/allOf/1/properties/x/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                          validate26.errors = [{ instancePath: instancePath + "/" + i0 + "/x", schemaPath: "#/items/allOf/1/properties/x/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                           return false;
                         }
                       }
@@ -9513,16 +9963,16 @@ var AtlasRuntime = (() => {
                         if (errors === _errs7) {
                           if (typeof data2 == "number" && isFinite(data2)) {
                             if (data2 > 196608 || isNaN(data2)) {
-                              validate24.errors = [{ instancePath: instancePath + "/" + i0 + "/y", schemaPath: "#/items/allOf/1/properties/y/maximum", keyword: "maximum", params: { comparison: "<=", limit: 196608 }, message: "must be <= 196608" }];
+                              validate26.errors = [{ instancePath: instancePath + "/" + i0 + "/y", schemaPath: "#/items/allOf/1/properties/y/maximum", keyword: "maximum", params: { comparison: "<=", limit: 196608 }, message: "must be <= 196608" }];
                               return false;
                             } else {
                               if (data2 < -196608 || isNaN(data2)) {
-                                validate24.errors = [{ instancePath: instancePath + "/" + i0 + "/y", schemaPath: "#/items/allOf/1/properties/y/minimum", keyword: "minimum", params: { comparison: ">=", limit: -196608 }, message: "must be >= -196608" }];
+                                validate26.errors = [{ instancePath: instancePath + "/" + i0 + "/y", schemaPath: "#/items/allOf/1/properties/y/minimum", keyword: "minimum", params: { comparison: ">=", limit: -196608 }, message: "must be >= -196608" }];
                                 return false;
                               }
                             }
                           } else {
-                            validate24.errors = [{ instancePath: instancePath + "/" + i0 + "/y", schemaPath: "#/items/allOf/1/properties/y/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                            validate26.errors = [{ instancePath: instancePath + "/" + i0 + "/y", schemaPath: "#/items/allOf/1/properties/y/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                             return false;
                           }
                         }
@@ -9537,16 +9987,16 @@ var AtlasRuntime = (() => {
                           if (errors === _errs9) {
                             if (typeof data3 == "number" && isFinite(data3)) {
                               if (data3 > 65536 || isNaN(data3)) {
-                                validate24.errors = [{ instancePath: instancePath + "/" + i0 + "/w", schemaPath: "#/items/allOf/1/properties/w/maximum", keyword: "maximum", params: { comparison: "<=", limit: 65536 }, message: "must be <= 65536" }];
+                                validate26.errors = [{ instancePath: instancePath + "/" + i0 + "/w", schemaPath: "#/items/allOf/1/properties/w/maximum", keyword: "maximum", params: { comparison: "<=", limit: 65536 }, message: "must be <= 65536" }];
                                 return false;
                               } else {
                                 if (data3 <= 0 || isNaN(data3)) {
-                                  validate24.errors = [{ instancePath: instancePath + "/" + i0 + "/w", schemaPath: "#/items/allOf/1/properties/w/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
+                                  validate26.errors = [{ instancePath: instancePath + "/" + i0 + "/w", schemaPath: "#/items/allOf/1/properties/w/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
                                   return false;
                                 }
                               }
                             } else {
-                              validate24.errors = [{ instancePath: instancePath + "/" + i0 + "/w", schemaPath: "#/items/allOf/1/properties/w/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                              validate26.errors = [{ instancePath: instancePath + "/" + i0 + "/w", schemaPath: "#/items/allOf/1/properties/w/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                               return false;
                             }
                           }
@@ -9561,16 +10011,16 @@ var AtlasRuntime = (() => {
                             if (errors === _errs11) {
                               if (typeof data4 == "number" && isFinite(data4)) {
                                 if (data4 > 65536 || isNaN(data4)) {
-                                  validate24.errors = [{ instancePath: instancePath + "/" + i0 + "/h", schemaPath: "#/items/allOf/1/properties/h/maximum", keyword: "maximum", params: { comparison: "<=", limit: 65536 }, message: "must be <= 65536" }];
+                                  validate26.errors = [{ instancePath: instancePath + "/" + i0 + "/h", schemaPath: "#/items/allOf/1/properties/h/maximum", keyword: "maximum", params: { comparison: "<=", limit: 65536 }, message: "must be <= 65536" }];
                                   return false;
                                 } else {
                                   if (data4 <= 0 || isNaN(data4)) {
-                                    validate24.errors = [{ instancePath: instancePath + "/" + i0 + "/h", schemaPath: "#/items/allOf/1/properties/h/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
+                                    validate26.errors = [{ instancePath: instancePath + "/" + i0 + "/h", schemaPath: "#/items/allOf/1/properties/h/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
                                     return false;
                                   }
                                 }
                               } else {
-                                validate24.errors = [{ instancePath: instancePath + "/" + i0 + "/h", schemaPath: "#/items/allOf/1/properties/h/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                                validate26.errors = [{ instancePath: instancePath + "/" + i0 + "/h", schemaPath: "#/items/allOf/1/properties/h/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                                 return false;
                               }
                             }
@@ -9585,16 +10035,16 @@ var AtlasRuntime = (() => {
                               if (errors === _errs13) {
                                 if (typeof data5 == "number" && isFinite(data5)) {
                                   if (data5 < 0 || isNaN(data5)) {
-                                    validate24.errors = [{ instancePath: instancePath + "/" + i0 + "/rotation", schemaPath: "#/items/allOf/1/properties/rotation/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
+                                    validate26.errors = [{ instancePath: instancePath + "/" + i0 + "/rotation", schemaPath: "#/items/allOf/1/properties/rotation/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
                                     return false;
                                   } else {
                                     if (data5 >= 360 || isNaN(data5)) {
-                                      validate24.errors = [{ instancePath: instancePath + "/" + i0 + "/rotation", schemaPath: "#/items/allOf/1/properties/rotation/exclusiveMaximum", keyword: "exclusiveMaximum", params: { comparison: "<", limit: 360 }, message: "must be < 360" }];
+                                      validate26.errors = [{ instancePath: instancePath + "/" + i0 + "/rotation", schemaPath: "#/items/allOf/1/properties/rotation/exclusiveMaximum", keyword: "exclusiveMaximum", params: { comparison: "<", limit: 360 }, message: "must be < 360" }];
                                       return false;
                                     }
                                   }
                                 } else {
-                                  validate24.errors = [{ instancePath: instancePath + "/" + i0 + "/rotation", schemaPath: "#/items/allOf/1/properties/rotation/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                                  validate26.errors = [{ instancePath: instancePath + "/" + i0 + "/rotation", schemaPath: "#/items/allOf/1/properties/rotation/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                                   return false;
                                 }
                               }
@@ -9609,8 +10059,8 @@ var AtlasRuntime = (() => {
                                 const _errs16 = errors;
                                 let valid3 = false;
                                 const _errs17 = errors;
-                                if (!validate26(data6, { instancePath: instancePath + "/" + i0 + "/pyramid", parentData: data0, parentDataProperty: "pyramid", rootData })) {
-                                  vErrors = vErrors === null ? validate26.errors : vErrors.concat(validate26.errors);
+                                if (!validate28(data6, { instancePath: instancePath + "/" + i0 + "/pyramid", parentData: data0, parentDataProperty: "pyramid", rootData })) {
+                                  vErrors = vErrors === null ? validate28.errors : vErrors.concat(validate28.errors);
                                   errors = vErrors.length;
                                 }
                                 var _valid0 = _errs17 === errors;
@@ -9637,7 +10087,7 @@ var AtlasRuntime = (() => {
                                     vErrors.push(err1);
                                   }
                                   errors++;
-                                  validate24.errors = vErrors;
+                                  validate26.errors = vErrors;
                                   return false;
                                 } else {
                                   errors = _errs16;
@@ -9660,7 +10110,7 @@ var AtlasRuntime = (() => {
                     }
                   }
                 } else {
-                  validate24.errors = [{ instancePath: instancePath + "/" + i0, schemaPath: "#/items/allOf/1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                  validate26.errors = [{ instancePath: instancePath + "/" + i0, schemaPath: "#/items/allOf/1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                   return false;
                 }
               }
@@ -9673,29 +10123,29 @@ var AtlasRuntime = (() => {
           }
         }
       } else {
-        validate24.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+        validate26.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
         return false;
       }
     }
-    validate24.errors = vErrors;
+    validate26.errors = vErrors;
     return errors === 0;
   }
-  var schema30 = { "type": "object", "properties": { "id": { "type": ["string", "number"] }, "label": { "type": "string" }, "x": { "type": "number" }, "y": { "type": "number" }, "w": { "type": "number", "exclusiveMinimum": 0 }, "h": { "type": "number", "exclusiveMinimum": 0 }, "width": { "type": "number", "exclusiveMinimum": 0 }, "height": { "type": "number", "exclusiveMinimum": 0 }, "sources": { "type": "object", "properties": { "detail": { "type": "string", "minLength": 1 }, "preview": { "type": "string" }, "medium": { "type": "string" } }, "additionalProperties": true }, "pyramid": { "anyOf": [{ "$ref": "#/$defs/PyramidV1" }, { "type": "null" }] }, "sampling": { "enum": ["linear", "nearest"] } }, "required": ["id", "x", "y", "w", "h"], "additionalProperties": true };
-  function validate32(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  var schema39 = { "type": "object", "properties": { "id": { "type": ["string", "number"] }, "label": { "type": "string" }, "x": { "type": "number" }, "y": { "type": "number" }, "w": { "type": "number", "exclusiveMinimum": 0 }, "h": { "type": "number", "exclusiveMinimum": 0 }, "width": { "type": "number", "exclusiveMinimum": 0 }, "height": { "type": "number", "exclusiveMinimum": 0 }, "sources": { "type": "object", "properties": { "detail": { "type": "string", "minLength": 1 }, "preview": { "type": "string" }, "medium": { "type": "string" } }, "additionalProperties": true }, "pyramid": { "anyOf": [{ "$ref": "#/$defs/PyramidV1" }, { "type": "null" }] }, "sampling": { "enum": ["linear", "nearest"] } }, "required": ["id", "x", "y", "w", "h"], "additionalProperties": true };
+  function validate34(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     if (errors === 0) {
       if (data && typeof data == "object" && !Array.isArray(data)) {
         let missing0;
         if ((data.id === void 0 || !func0.call(data, "id")) && (missing0 = "id") || (data.x === void 0 || !func0.call(data, "x")) && (missing0 = "x") || (data.y === void 0 || !func0.call(data, "y")) && (missing0 = "y") || (data.w === void 0 || !func0.call(data, "w")) && (missing0 = "w") || (data.h === void 0 || !func0.call(data, "h")) && (missing0 = "h")) {
-          validate32.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+          validate34.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
           return false;
         } else {
           if (data.id !== void 0 && func0.call(data, "id")) {
             let data0 = data.id;
             const _errs2 = errors;
             if (typeof data0 !== "string" && !(typeof data0 == "number" && isFinite(data0))) {
-              validate32.errors = [{ instancePath: instancePath + "/id", schemaPath: "#/properties/id/type", keyword: "type", params: { type: schema30.properties.id.type }, message: "must be string,number" }];
+              validate34.errors = [{ instancePath: instancePath + "/id", schemaPath: "#/properties/id/type", keyword: "type", params: { type: schema39.properties.id.type }, message: "must be string,number" }];
               return false;
             }
             var valid0 = _errs2 === errors;
@@ -9706,7 +10156,7 @@ var AtlasRuntime = (() => {
             if (data.label !== void 0 && func0.call(data, "label")) {
               const _errs4 = errors;
               if (typeof data.label !== "string") {
-                validate32.errors = [{ instancePath: instancePath + "/label", schemaPath: "#/properties/label/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                validate34.errors = [{ instancePath: instancePath + "/label", schemaPath: "#/properties/label/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                 return false;
               }
               var valid0 = _errs4 === errors;
@@ -9718,7 +10168,7 @@ var AtlasRuntime = (() => {
                 let data2 = data.x;
                 const _errs6 = errors;
                 if (!(typeof data2 == "number" && isFinite(data2))) {
-                  validate32.errors = [{ instancePath: instancePath + "/x", schemaPath: "#/properties/x/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                  validate34.errors = [{ instancePath: instancePath + "/x", schemaPath: "#/properties/x/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                   return false;
                 }
                 var valid0 = _errs6 === errors;
@@ -9730,7 +10180,7 @@ var AtlasRuntime = (() => {
                   let data3 = data.y;
                   const _errs8 = errors;
                   if (!(typeof data3 == "number" && isFinite(data3))) {
-                    validate32.errors = [{ instancePath: instancePath + "/y", schemaPath: "#/properties/y/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                    validate34.errors = [{ instancePath: instancePath + "/y", schemaPath: "#/properties/y/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                     return false;
                   }
                   var valid0 = _errs8 === errors;
@@ -9744,11 +10194,11 @@ var AtlasRuntime = (() => {
                     if (errors === _errs10) {
                       if (typeof data4 == "number" && isFinite(data4)) {
                         if (data4 <= 0 || isNaN(data4)) {
-                          validate32.errors = [{ instancePath: instancePath + "/w", schemaPath: "#/properties/w/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
+                          validate34.errors = [{ instancePath: instancePath + "/w", schemaPath: "#/properties/w/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
                           return false;
                         }
                       } else {
-                        validate32.errors = [{ instancePath: instancePath + "/w", schemaPath: "#/properties/w/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                        validate34.errors = [{ instancePath: instancePath + "/w", schemaPath: "#/properties/w/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                         return false;
                       }
                     }
@@ -9763,11 +10213,11 @@ var AtlasRuntime = (() => {
                       if (errors === _errs12) {
                         if (typeof data5 == "number" && isFinite(data5)) {
                           if (data5 <= 0 || isNaN(data5)) {
-                            validate32.errors = [{ instancePath: instancePath + "/h", schemaPath: "#/properties/h/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
+                            validate34.errors = [{ instancePath: instancePath + "/h", schemaPath: "#/properties/h/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
                             return false;
                           }
                         } else {
-                          validate32.errors = [{ instancePath: instancePath + "/h", schemaPath: "#/properties/h/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                          validate34.errors = [{ instancePath: instancePath + "/h", schemaPath: "#/properties/h/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                           return false;
                         }
                       }
@@ -9782,11 +10232,11 @@ var AtlasRuntime = (() => {
                         if (errors === _errs14) {
                           if (typeof data6 == "number" && isFinite(data6)) {
                             if (data6 <= 0 || isNaN(data6)) {
-                              validate32.errors = [{ instancePath: instancePath + "/width", schemaPath: "#/properties/width/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
+                              validate34.errors = [{ instancePath: instancePath + "/width", schemaPath: "#/properties/width/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
                               return false;
                             }
                           } else {
-                            validate32.errors = [{ instancePath: instancePath + "/width", schemaPath: "#/properties/width/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                            validate34.errors = [{ instancePath: instancePath + "/width", schemaPath: "#/properties/width/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                             return false;
                           }
                         }
@@ -9801,11 +10251,11 @@ var AtlasRuntime = (() => {
                           if (errors === _errs16) {
                             if (typeof data7 == "number" && isFinite(data7)) {
                               if (data7 <= 0 || isNaN(data7)) {
-                                validate32.errors = [{ instancePath: instancePath + "/height", schemaPath: "#/properties/height/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
+                                validate34.errors = [{ instancePath: instancePath + "/height", schemaPath: "#/properties/height/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
                                 return false;
                               }
                             } else {
-                              validate32.errors = [{ instancePath: instancePath + "/height", schemaPath: "#/properties/height/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                              validate34.errors = [{ instancePath: instancePath + "/height", schemaPath: "#/properties/height/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                               return false;
                             }
                           }
@@ -9824,12 +10274,12 @@ var AtlasRuntime = (() => {
                                   const _errs21 = errors;
                                   if (errors === _errs21) {
                                     if (typeof data9 === "string") {
-                                      if (func61(data9) < 1) {
-                                        validate32.errors = [{ instancePath: instancePath + "/sources/detail", schemaPath: "#/properties/sources/properties/detail/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
+                                      if (func54(data9) < 1) {
+                                        validate34.errors = [{ instancePath: instancePath + "/sources/detail", schemaPath: "#/properties/sources/properties/detail/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
                                         return false;
                                       }
                                     } else {
-                                      validate32.errors = [{ instancePath: instancePath + "/sources/detail", schemaPath: "#/properties/sources/properties/detail/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                      validate34.errors = [{ instancePath: instancePath + "/sources/detail", schemaPath: "#/properties/sources/properties/detail/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                       return false;
                                     }
                                   }
@@ -9841,7 +10291,7 @@ var AtlasRuntime = (() => {
                                   if (data8.preview !== void 0 && func0.call(data8, "preview")) {
                                     const _errs23 = errors;
                                     if (typeof data8.preview !== "string") {
-                                      validate32.errors = [{ instancePath: instancePath + "/sources/preview", schemaPath: "#/properties/sources/properties/preview/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                      validate34.errors = [{ instancePath: instancePath + "/sources/preview", schemaPath: "#/properties/sources/properties/preview/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                       return false;
                                     }
                                     var valid1 = _errs23 === errors;
@@ -9852,7 +10302,7 @@ var AtlasRuntime = (() => {
                                     if (data8.medium !== void 0 && func0.call(data8, "medium")) {
                                       const _errs25 = errors;
                                       if (typeof data8.medium !== "string") {
-                                        validate32.errors = [{ instancePath: instancePath + "/sources/medium", schemaPath: "#/properties/sources/properties/medium/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                        validate34.errors = [{ instancePath: instancePath + "/sources/medium", schemaPath: "#/properties/sources/properties/medium/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                         return false;
                                       }
                                       var valid1 = _errs25 === errors;
@@ -9862,7 +10312,7 @@ var AtlasRuntime = (() => {
                                   }
                                 }
                               } else {
-                                validate32.errors = [{ instancePath: instancePath + "/sources", schemaPath: "#/properties/sources/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                                validate34.errors = [{ instancePath: instancePath + "/sources", schemaPath: "#/properties/sources/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                                 return false;
                               }
                             }
@@ -9877,8 +10327,8 @@ var AtlasRuntime = (() => {
                               const _errs28 = errors;
                               let valid2 = false;
                               const _errs29 = errors;
-                              if (!validate20(data12, { instancePath: instancePath + "/pyramid", parentData: data, parentDataProperty: "pyramid", rootData })) {
-                                vErrors = vErrors === null ? validate20.errors : vErrors.concat(validate20.errors);
+                              if (!validate22(data12, { instancePath: instancePath + "/pyramid", parentData: data, parentDataProperty: "pyramid", rootData })) {
+                                vErrors = vErrors === null ? validate22.errors : vErrors.concat(validate22.errors);
                                 errors = vErrors.length;
                               }
                               var _valid0 = _errs29 === errors;
@@ -9905,7 +10355,7 @@ var AtlasRuntime = (() => {
                                   vErrors.push(err1);
                                 }
                                 errors++;
-                                validate32.errors = vErrors;
+                                validate34.errors = vErrors;
                                 return false;
                               } else {
                                 errors = _errs28;
@@ -9926,7 +10376,7 @@ var AtlasRuntime = (() => {
                                 let data13 = data.sampling;
                                 const _errs32 = errors;
                                 if (!(data13 === "linear" || data13 === "nearest")) {
-                                  validate32.errors = [{ instancePath: instancePath + "/sampling", schemaPath: "#/properties/sampling/enum", keyword: "enum", params: { allowedValues: schema30.properties.sampling.enum }, message: "must be equal to one of the allowed values" }];
+                                  validate34.errors = [{ instancePath: instancePath + "/sampling", schemaPath: "#/properties/sampling/enum", keyword: "enum", params: { allowedValues: schema39.properties.sampling.enum }, message: "must be equal to one of the allowed values" }];
                                   return false;
                                 }
                                 var valid0 = _errs32 === errors;
@@ -9945,16 +10395,16 @@ var AtlasRuntime = (() => {
           }
         }
       } else {
-        validate32.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+        validate34.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
         return false;
       }
     }
-    validate32.errors = vErrors;
+    validate34.errors = vErrors;
     return errors === 0;
   }
-  var schema31 = { "type": "object", "properties": { "area": { "type": ["string", "number"] }, "x": { "type": "number" }, "y": { "type": "number" } }, "required": ["area", "x", "y"], "additionalProperties": true };
-  var schema32 = { "type": "object", "properties": { "letter": { "type": ["string", "number"] }, "text": { "type": "string" }, "facts": { "type": "array", "items": { "$ref": "#/$defs/ReferenceFactV1" } }, "factSections": { "type": "array", "items": { "$ref": "#/$defs/FactSectionV1" } } }, "additionalProperties": true };
-  function validate35(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  var schema40 = { "type": "object", "properties": { "area": { "type": ["string", "number"] }, "x": { "type": "number" }, "y": { "type": "number" } }, "required": ["area", "x", "y"], "additionalProperties": true };
+  var schema41 = { "type": "object", "properties": { "letter": { "type": ["string", "number"] }, "text": { "type": "string" }, "facts": { "type": "array", "items": { "$ref": "#/$defs/ReferenceFactV1" } }, "factSections": { "type": "array", "items": { "$ref": "#/$defs/FactSectionV1" } } }, "additionalProperties": true };
+  function validate37(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     if (errors === 0) {
@@ -9963,7 +10413,7 @@ var AtlasRuntime = (() => {
           let data0 = data.letter;
           const _errs2 = errors;
           if (typeof data0 !== "string" && !(typeof data0 == "number" && isFinite(data0))) {
-            validate35.errors = [{ instancePath: instancePath + "/letter", schemaPath: "#/properties/letter/type", keyword: "type", params: { type: schema32.properties.letter.type }, message: "must be string,number" }];
+            validate37.errors = [{ instancePath: instancePath + "/letter", schemaPath: "#/properties/letter/type", keyword: "type", params: { type: schema41.properties.letter.type }, message: "must be string,number" }];
             return false;
           }
           var valid0 = _errs2 === errors;
@@ -9974,7 +10424,7 @@ var AtlasRuntime = (() => {
           if (data.text !== void 0 && func0.call(data, "text")) {
             const _errs4 = errors;
             if (typeof data.text !== "string") {
-              validate35.errors = [{ instancePath: instancePath + "/text", schemaPath: "#/properties/text/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+              validate37.errors = [{ instancePath: instancePath + "/text", schemaPath: "#/properties/text/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
               return false;
             }
             var valid0 = _errs4 === errors;
@@ -9997,7 +10447,7 @@ var AtlasRuntime = (() => {
                       if (data3 && typeof data3 == "object" && !Array.isArray(data3)) {
                         let missing0;
                         if ((data3.label === void 0 || !func0.call(data3, "label")) && (missing0 = "label") || (data3.value === void 0 || !func0.call(data3, "value")) && (missing0 = "value")) {
-                          validate35.errors = [{ instancePath: instancePath + "/facts/" + i0, schemaPath: "#/$defs/ReferenceFactV1/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+                          validate37.errors = [{ instancePath: instancePath + "/facts/" + i0, schemaPath: "#/$defs/ReferenceFactV1/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
                           return false;
                         } else {
                           if (data3.label !== void 0 && func0.call(data3, "label")) {
@@ -10005,12 +10455,12 @@ var AtlasRuntime = (() => {
                             const _errs12 = errors;
                             if (errors === _errs12) {
                               if (typeof data4 === "string") {
-                                if (func61(data4) < 1) {
-                                  validate35.errors = [{ instancePath: instancePath + "/facts/" + i0 + "/label", schemaPath: "#/$defs/ReferenceFactV1/properties/label/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
+                                if (func54(data4) < 1) {
+                                  validate37.errors = [{ instancePath: instancePath + "/facts/" + i0 + "/label", schemaPath: "#/$defs/ReferenceFactV1/properties/label/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
                                   return false;
                                 }
                               } else {
-                                validate35.errors = [{ instancePath: instancePath + "/facts/" + i0 + "/label", schemaPath: "#/$defs/ReferenceFactV1/properties/label/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                validate37.errors = [{ instancePath: instancePath + "/facts/" + i0 + "/label", schemaPath: "#/$defs/ReferenceFactV1/properties/label/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                 return false;
                               }
                             }
@@ -10023,7 +10473,7 @@ var AtlasRuntime = (() => {
                               let data5 = data3.value;
                               const _errs14 = errors;
                               if (typeof data5 !== "string" && !(typeof data5 == "number" && isFinite(data5)) && typeof data5 !== "boolean" && data5 !== null) {
-                                validate35.errors = [{ instancePath: instancePath + "/facts/" + i0 + "/value", schemaPath: "#/$defs/ReferenceFactV1/properties/value/type", keyword: "type", params: { type: schema15.properties.value.type }, message: "must be string,number,boolean,null" }];
+                                validate37.errors = [{ instancePath: instancePath + "/facts/" + i0 + "/value", schemaPath: "#/$defs/ReferenceFactV1/properties/value/type", keyword: "type", params: { type: schema24.properties.value.type }, message: "must be string,number,boolean,null" }];
                                 return false;
                               }
                               var valid3 = _errs14 === errors;
@@ -10034,7 +10484,7 @@ var AtlasRuntime = (() => {
                               if (data3.note !== void 0 && func0.call(data3, "note")) {
                                 const _errs16 = errors;
                                 if (typeof data3.note !== "string") {
-                                  validate35.errors = [{ instancePath: instancePath + "/facts/" + i0 + "/note", schemaPath: "#/$defs/ReferenceFactV1/properties/note/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                  validate37.errors = [{ instancePath: instancePath + "/facts/" + i0 + "/note", schemaPath: "#/$defs/ReferenceFactV1/properties/note/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                   return false;
                                 }
                                 var valid3 = _errs16 === errors;
@@ -10045,7 +10495,7 @@ var AtlasRuntime = (() => {
                           }
                         }
                       } else {
-                        validate35.errors = [{ instancePath: instancePath + "/facts/" + i0, schemaPath: "#/$defs/ReferenceFactV1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                        validate37.errors = [{ instancePath: instancePath + "/facts/" + i0, schemaPath: "#/$defs/ReferenceFactV1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                         return false;
                       }
                     }
@@ -10055,7 +10505,7 @@ var AtlasRuntime = (() => {
                     }
                   }
                 } else {
-                  validate35.errors = [{ instancePath: instancePath + "/facts", schemaPath: "#/properties/facts/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                  validate37.errors = [{ instancePath: instancePath + "/facts", schemaPath: "#/properties/facts/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                   return false;
                 }
               }
@@ -10073,8 +10523,8 @@ var AtlasRuntime = (() => {
                     const len1 = data7.length;
                     for (let i1 = 0; i1 < len1; i1++) {
                       const _errs20 = errors;
-                      if (!validate15(data7[i1], { instancePath: instancePath + "/factSections/" + i1, parentData: data7, parentDataProperty: i1, rootData })) {
-                        vErrors = vErrors === null ? validate15.errors : vErrors.concat(validate15.errors);
+                      if (!validate17(data7[i1], { instancePath: instancePath + "/factSections/" + i1, parentData: data7, parentDataProperty: i1, rootData })) {
+                        vErrors = vErrors === null ? validate17.errors : vErrors.concat(validate17.errors);
                         errors = vErrors.length;
                       }
                       var valid4 = _errs20 === errors;
@@ -10083,7 +10533,7 @@ var AtlasRuntime = (() => {
                       }
                     }
                   } else {
-                    validate35.errors = [{ instancePath: instancePath + "/factSections", schemaPath: "#/properties/factSections/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                    validate37.errors = [{ instancePath: instancePath + "/factSections", schemaPath: "#/properties/factSections/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                     return false;
                   }
                 }
@@ -10095,29 +10545,29 @@ var AtlasRuntime = (() => {
           }
         }
       } else {
-        validate35.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+        validate37.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
         return false;
       }
     }
-    validate35.errors = vErrors;
+    validate37.errors = vErrors;
     return errors === 0;
   }
-  var schema34 = { "type": "object", "properties": { "id": { "type": ["string", "number"] }, "name": { "type": "string", "minLength": 1 }, "steps": { "type": "array", "items": { "$ref": "#/$defs/StepV1" }, "minItems": 1 }, "locations": { "type": "object", "additionalProperties": { "$ref": "#/$defs/PositionV1" } }, "facts": { "type": "array", "items": { "$ref": "#/$defs/ReferenceFactV1" } }, "factSections": { "type": "array", "items": { "$ref": "#/$defs/FactSectionV1" } } }, "required": ["id", "name", "steps", "locations"], "additionalProperties": true };
-  function validate37(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  var schema43 = { "type": "object", "properties": { "id": { "type": ["string", "number"] }, "name": { "type": "string", "minLength": 1 }, "steps": { "type": "array", "items": { "$ref": "#/$defs/StepV1" }, "minItems": 1 }, "locations": { "type": "object", "additionalProperties": { "$ref": "#/$defs/PositionV1" } }, "facts": { "type": "array", "items": { "$ref": "#/$defs/ReferenceFactV1" } }, "factSections": { "type": "array", "items": { "$ref": "#/$defs/FactSectionV1" } } }, "required": ["id", "name", "steps", "locations"], "additionalProperties": true };
+  function validate39(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     if (errors === 0) {
       if (data && typeof data == "object" && !Array.isArray(data)) {
         let missing0;
         if ((data.id === void 0 || !func0.call(data, "id")) && (missing0 = "id") || (data.name === void 0 || !func0.call(data, "name")) && (missing0 = "name") || (data.steps === void 0 || !func0.call(data, "steps")) && (missing0 = "steps") || (data.locations === void 0 || !func0.call(data, "locations")) && (missing0 = "locations")) {
-          validate37.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+          validate39.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
           return false;
         } else {
           if (data.id !== void 0 && func0.call(data, "id")) {
             let data0 = data.id;
             const _errs2 = errors;
             if (typeof data0 !== "string" && !(typeof data0 == "number" && isFinite(data0))) {
-              validate37.errors = [{ instancePath: instancePath + "/id", schemaPath: "#/properties/id/type", keyword: "type", params: { type: schema34.properties.id.type }, message: "must be string,number" }];
+              validate39.errors = [{ instancePath: instancePath + "/id", schemaPath: "#/properties/id/type", keyword: "type", params: { type: schema43.properties.id.type }, message: "must be string,number" }];
               return false;
             }
             var valid0 = _errs2 === errors;
@@ -10130,12 +10580,12 @@ var AtlasRuntime = (() => {
               const _errs4 = errors;
               if (errors === _errs4) {
                 if (typeof data1 === "string") {
-                  if (func61(data1) < 1) {
-                    validate37.errors = [{ instancePath: instancePath + "/name", schemaPath: "#/properties/name/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
+                  if (func54(data1) < 1) {
+                    validate39.errors = [{ instancePath: instancePath + "/name", schemaPath: "#/properties/name/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
                     return false;
                   }
                 } else {
-                  validate37.errors = [{ instancePath: instancePath + "/name", schemaPath: "#/properties/name/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                  validate39.errors = [{ instancePath: instancePath + "/name", schemaPath: "#/properties/name/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                   return false;
                 }
               }
@@ -10150,15 +10600,15 @@ var AtlasRuntime = (() => {
                 if (errors === _errs6) {
                   if (Array.isArray(data2)) {
                     if (data2.length < 1) {
-                      validate37.errors = [{ instancePath: instancePath + "/steps", schemaPath: "#/properties/steps/minItems", keyword: "minItems", params: { limit: 1 }, message: "must NOT have fewer than 1 items" }];
+                      validate39.errors = [{ instancePath: instancePath + "/steps", schemaPath: "#/properties/steps/minItems", keyword: "minItems", params: { limit: 1 }, message: "must NOT have fewer than 1 items" }];
                       return false;
                     } else {
                       var valid1 = true;
                       const len0 = data2.length;
                       for (let i0 = 0; i0 < len0; i0++) {
                         const _errs8 = errors;
-                        if (!validate35(data2[i0], { instancePath: instancePath + "/steps/" + i0, parentData: data2, parentDataProperty: i0, rootData })) {
-                          vErrors = vErrors === null ? validate35.errors : vErrors.concat(validate35.errors);
+                        if (!validate37(data2[i0], { instancePath: instancePath + "/steps/" + i0, parentData: data2, parentDataProperty: i0, rootData })) {
+                          vErrors = vErrors === null ? validate37.errors : vErrors.concat(validate37.errors);
                           errors = vErrors.length;
                         }
                         var valid1 = _errs8 === errors;
@@ -10168,7 +10618,7 @@ var AtlasRuntime = (() => {
                       }
                     }
                   } else {
-                    validate37.errors = [{ instancePath: instancePath + "/steps", schemaPath: "#/properties/steps/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                    validate39.errors = [{ instancePath: instancePath + "/steps", schemaPath: "#/properties/steps/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                     return false;
                   }
                 }
@@ -10190,14 +10640,14 @@ var AtlasRuntime = (() => {
                           if (data5 && typeof data5 == "object" && !Array.isArray(data5)) {
                             let missing1;
                             if ((data5.area === void 0 || !func0.call(data5, "area")) && (missing1 = "area") || (data5.x === void 0 || !func0.call(data5, "x")) && (missing1 = "x") || (data5.y === void 0 || !func0.call(data5, "y")) && (missing1 = "y")) {
-                              validate37.errors = [{ instancePath: instancePath + "/locations/" + key0.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/$defs/PositionV1/required", keyword: "required", params: { missingProperty: missing1 }, message: "must have required property '" + missing1 + "'" }];
+                              validate39.errors = [{ instancePath: instancePath + "/locations/" + key0.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/$defs/PositionV1/required", keyword: "required", params: { missingProperty: missing1 }, message: "must have required property '" + missing1 + "'" }];
                               return false;
                             } else {
                               if (data5.area !== void 0 && func0.call(data5, "area")) {
                                 let data6 = data5.area;
                                 const _errs16 = errors;
                                 if (typeof data6 !== "string" && !(typeof data6 == "number" && isFinite(data6))) {
-                                  validate37.errors = [{ instancePath: instancePath + "/locations/" + key0.replace(/~/g, "~0").replace(/\//g, "~1") + "/area", schemaPath: "#/$defs/PositionV1/properties/area/type", keyword: "type", params: { type: schema31.properties.area.type }, message: "must be string,number" }];
+                                  validate39.errors = [{ instancePath: instancePath + "/locations/" + key0.replace(/~/g, "~0").replace(/\//g, "~1") + "/area", schemaPath: "#/$defs/PositionV1/properties/area/type", keyword: "type", params: { type: schema40.properties.area.type }, message: "must be string,number" }];
                                   return false;
                                 }
                                 var valid4 = _errs16 === errors;
@@ -10209,7 +10659,7 @@ var AtlasRuntime = (() => {
                                   let data7 = data5.x;
                                   const _errs18 = errors;
                                   if (!(typeof data7 == "number" && isFinite(data7))) {
-                                    validate37.errors = [{ instancePath: instancePath + "/locations/" + key0.replace(/~/g, "~0").replace(/\//g, "~1") + "/x", schemaPath: "#/$defs/PositionV1/properties/x/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                                    validate39.errors = [{ instancePath: instancePath + "/locations/" + key0.replace(/~/g, "~0").replace(/\//g, "~1") + "/x", schemaPath: "#/$defs/PositionV1/properties/x/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                                     return false;
                                   }
                                   var valid4 = _errs18 === errors;
@@ -10221,7 +10671,7 @@ var AtlasRuntime = (() => {
                                     let data8 = data5.y;
                                     const _errs20 = errors;
                                     if (!(typeof data8 == "number" && isFinite(data8))) {
-                                      validate37.errors = [{ instancePath: instancePath + "/locations/" + key0.replace(/~/g, "~0").replace(/\//g, "~1") + "/y", schemaPath: "#/$defs/PositionV1/properties/y/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                                      validate39.errors = [{ instancePath: instancePath + "/locations/" + key0.replace(/~/g, "~0").replace(/\//g, "~1") + "/y", schemaPath: "#/$defs/PositionV1/properties/y/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                                       return false;
                                     }
                                     var valid4 = _errs20 === errors;
@@ -10232,7 +10682,7 @@ var AtlasRuntime = (() => {
                               }
                             }
                           } else {
-                            validate37.errors = [{ instancePath: instancePath + "/locations/" + key0.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/$defs/PositionV1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                            validate39.errors = [{ instancePath: instancePath + "/locations/" + key0.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/$defs/PositionV1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                             return false;
                           }
                         }
@@ -10242,7 +10692,7 @@ var AtlasRuntime = (() => {
                         }
                       }
                     } else {
-                      validate37.errors = [{ instancePath: instancePath + "/locations", schemaPath: "#/properties/locations/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                      validate39.errors = [{ instancePath: instancePath + "/locations", schemaPath: "#/properties/locations/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                       return false;
                     }
                   }
@@ -10266,7 +10716,7 @@ var AtlasRuntime = (() => {
                             if (data10 && typeof data10 == "object" && !Array.isArray(data10)) {
                               let missing2;
                               if ((data10.label === void 0 || !func0.call(data10, "label")) && (missing2 = "label") || (data10.value === void 0 || !func0.call(data10, "value")) && (missing2 = "value")) {
-                                validate37.errors = [{ instancePath: instancePath + "/facts/" + i1, schemaPath: "#/$defs/ReferenceFactV1/required", keyword: "required", params: { missingProperty: missing2 }, message: "must have required property '" + missing2 + "'" }];
+                                validate39.errors = [{ instancePath: instancePath + "/facts/" + i1, schemaPath: "#/$defs/ReferenceFactV1/required", keyword: "required", params: { missingProperty: missing2 }, message: "must have required property '" + missing2 + "'" }];
                                 return false;
                               } else {
                                 if (data10.label !== void 0 && func0.call(data10, "label")) {
@@ -10274,12 +10724,12 @@ var AtlasRuntime = (() => {
                                   const _errs28 = errors;
                                   if (errors === _errs28) {
                                     if (typeof data11 === "string") {
-                                      if (func61(data11) < 1) {
-                                        validate37.errors = [{ instancePath: instancePath + "/facts/" + i1 + "/label", schemaPath: "#/$defs/ReferenceFactV1/properties/label/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
+                                      if (func54(data11) < 1) {
+                                        validate39.errors = [{ instancePath: instancePath + "/facts/" + i1 + "/label", schemaPath: "#/$defs/ReferenceFactV1/properties/label/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
                                         return false;
                                       }
                                     } else {
-                                      validate37.errors = [{ instancePath: instancePath + "/facts/" + i1 + "/label", schemaPath: "#/$defs/ReferenceFactV1/properties/label/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                      validate39.errors = [{ instancePath: instancePath + "/facts/" + i1 + "/label", schemaPath: "#/$defs/ReferenceFactV1/properties/label/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                       return false;
                                     }
                                   }
@@ -10292,7 +10742,7 @@ var AtlasRuntime = (() => {
                                     let data12 = data10.value;
                                     const _errs30 = errors;
                                     if (typeof data12 !== "string" && !(typeof data12 == "number" && isFinite(data12)) && typeof data12 !== "boolean" && data12 !== null) {
-                                      validate37.errors = [{ instancePath: instancePath + "/facts/" + i1 + "/value", schemaPath: "#/$defs/ReferenceFactV1/properties/value/type", keyword: "type", params: { type: schema15.properties.value.type }, message: "must be string,number,boolean,null" }];
+                                      validate39.errors = [{ instancePath: instancePath + "/facts/" + i1 + "/value", schemaPath: "#/$defs/ReferenceFactV1/properties/value/type", keyword: "type", params: { type: schema24.properties.value.type }, message: "must be string,number,boolean,null" }];
                                       return false;
                                     }
                                     var valid7 = _errs30 === errors;
@@ -10303,7 +10753,7 @@ var AtlasRuntime = (() => {
                                     if (data10.note !== void 0 && func0.call(data10, "note")) {
                                       const _errs32 = errors;
                                       if (typeof data10.note !== "string") {
-                                        validate37.errors = [{ instancePath: instancePath + "/facts/" + i1 + "/note", schemaPath: "#/$defs/ReferenceFactV1/properties/note/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                        validate39.errors = [{ instancePath: instancePath + "/facts/" + i1 + "/note", schemaPath: "#/$defs/ReferenceFactV1/properties/note/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                         return false;
                                       }
                                       var valid7 = _errs32 === errors;
@@ -10314,7 +10764,7 @@ var AtlasRuntime = (() => {
                                 }
                               }
                             } else {
-                              validate37.errors = [{ instancePath: instancePath + "/facts/" + i1, schemaPath: "#/$defs/ReferenceFactV1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                              validate39.errors = [{ instancePath: instancePath + "/facts/" + i1, schemaPath: "#/$defs/ReferenceFactV1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                               return false;
                             }
                           }
@@ -10324,7 +10774,7 @@ var AtlasRuntime = (() => {
                           }
                         }
                       } else {
-                        validate37.errors = [{ instancePath: instancePath + "/facts", schemaPath: "#/properties/facts/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                        validate39.errors = [{ instancePath: instancePath + "/facts", schemaPath: "#/properties/facts/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                         return false;
                       }
                     }
@@ -10342,8 +10792,8 @@ var AtlasRuntime = (() => {
                           const len2 = data14.length;
                           for (let i2 = 0; i2 < len2; i2++) {
                             const _errs36 = errors;
-                            if (!validate15(data14[i2], { instancePath: instancePath + "/factSections/" + i2, parentData: data14, parentDataProperty: i2, rootData })) {
-                              vErrors = vErrors === null ? validate15.errors : vErrors.concat(validate15.errors);
+                            if (!validate17(data14[i2], { instancePath: instancePath + "/factSections/" + i2, parentData: data14, parentDataProperty: i2, rootData })) {
+                              vErrors = vErrors === null ? validate17.errors : vErrors.concat(validate17.errors);
                               errors = vErrors.length;
                             }
                             var valid8 = _errs36 === errors;
@@ -10352,7 +10802,7 @@ var AtlasRuntime = (() => {
                             }
                           }
                         } else {
-                          validate37.errors = [{ instancePath: instancePath + "/factSections", schemaPath: "#/properties/factSections/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                          validate39.errors = [{ instancePath: instancePath + "/factSections", schemaPath: "#/properties/factSections/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                           return false;
                         }
                       }
@@ -10367,34 +10817,33 @@ var AtlasRuntime = (() => {
           }
         }
       } else {
-        validate37.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+        validate39.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
         return false;
       }
     }
-    validate37.errors = vErrors;
+    validate39.errors = vErrors;
     return errors === 0;
   }
-  var schema37 = { "type": "object", "properties": { "text": { "type": "string", "maxLength": 16e3 }, "bold": { "type": "boolean" }, "italic": { "type": "boolean" }, "underline": { "type": "boolean" }, "size": { "enum": [10, 13, 16, 18, 24, 32, 48] }, "href": { "type": "string", "maxLength": 2048, "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://" } }, "required": ["text"], "additionalProperties": false };
-  var pattern0 = new RegExp("^[Hh][Tt][Tt][Pp][Ss]?://", "u");
-  var pattern1 = new RegExp("^[a-z0-9][a-z0-9-]{0,63}$", "u");
-  var pattern2 = new RegExp("^tc-[a-f0-9]{24}$", "u");
-  var schema39 = { "type": "object", "properties": { "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$" }, "type": { "enum": ["text", "fact", "image", "divider", "details", "table", "icon", "completion", "link"] }, "span": { "type": "number", "minimum": 0.25, "maximum": 4, "multipleOf": 0.25 }, "col": { "type": "number", "minimum": 0, "maximum": 3.75, "multipleOf": 0.25 }, "row": { "type": "integer", "minimum": 0, "maximum": 4095 }, "height": { "type": "integer", "minimum": 0, "maximum": 1432 }, "gapRows": { "type": "integer", "minimum": 0, "maximum": 4095 }, "flowBox": { "type": "object", "properties": { "width": { "type": "integer", "minimum": 1, "maximum": 100 }, "offset": { "type": "integer", "minimum": 0, "maximum": 99 }, "minHeight": { "type": "integer", "minimum": 0, "maximum": 1440 }, "gap": { "type": "integer", "minimum": 0, "maximum": 1440 } }, "additionalProperties": false }, "edgeLeft": { "type": "boolean" }, "edgeRight": { "type": "boolean" }, "variant": { "enum": ["title", "subtitle"] }, "color": { "$ref": "#/$defs/HexColorV1" }, "style": { "enum": ["muted", "lead"] }, "buttonStyle": { "enum": ["filled", "outline", "plain"] }, "href": { "type": "string", "maxLength": 2048 }, "align": { "enum": ["left", "center", "right", "justify"] }, "runs": { "type": "array", "maxItems": 240, "items": { "$ref": "#/$defs/TooltipTextRunV2" } }, "label": { "type": "string", "maxLength": 1e3 }, "value": { "type": "string", "maxLength": 1e3 }, "note": { "type": "string", "maxLength": 2e3 }, "text": { "type": "string", "maxLength": 16e3 }, "symbol": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,31}$" }, "photo": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/TooltipPhotoV2" }] }, "headers": { "$ref": "#/$defs/TooltipTableRowV2" }, "rows": { "type": "array", "maxItems": 100, "items": { "$ref": "#/$defs/TooltipTableRowV2" } }, "collapsible": { "type": "boolean" } }, "required": ["id", "type", "span", "height"], "dependencies": { "col": ["row"], "row": ["col"], "gapRows": ["col", "row"] }, "additionalProperties": false };
-  var pattern4 = new RegExp("^#[0-9a-fA-F]{6}$", "u");
-  var pattern6 = new RegExp("^[a-z][a-z0-9-]{0,31}$", "u");
-  function validate42(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  var schema46 = { "type": "object", "properties": { "text": { "type": "string", "maxLength": 16e3 }, "bold": { "type": "boolean" }, "italic": { "type": "boolean" }, "underline": { "type": "boolean" }, "size": { "enum": [10, 13, 16, 18, 24, 32, 48] }, "href": { "type": "string", "maxLength": 2048, "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://" } }, "required": ["text"], "additionalProperties": false };
+  var pattern9 = new RegExp("^[Hh][Tt][Tt][Pp][Ss]?://", "u");
+  var pattern10 = new RegExp("^[a-z0-9][a-z0-9-]{0,63}$", "u");
+  var pattern11 = new RegExp("^tc-[a-f0-9]{24}$", "u");
+  var schema48 = { "type": "object", "properties": { "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$" }, "type": { "enum": ["text", "fact", "image", "divider", "details", "table", "icon", "completion", "link"] }, "span": { "type": "number", "minimum": 0.25, "maximum": 4, "multipleOf": 0.25 }, "col": { "type": "number", "minimum": 0, "maximum": 3.75, "multipleOf": 0.25 }, "row": { "type": "integer", "minimum": 0, "maximum": 4095 }, "height": { "type": "integer", "minimum": 0, "maximum": 1432 }, "gapRows": { "type": "integer", "minimum": 0, "maximum": 4095 }, "flowBox": { "type": "object", "properties": { "width": { "type": "integer", "minimum": 1, "maximum": 100 }, "offset": { "type": "integer", "minimum": 0, "maximum": 99 }, "minHeight": { "type": "integer", "minimum": 0, "maximum": 1440 }, "gap": { "type": "integer", "minimum": 0, "maximum": 1440 } }, "additionalProperties": false }, "edgeLeft": { "type": "boolean" }, "edgeRight": { "type": "boolean" }, "variant": { "enum": ["title", "subtitle"] }, "color": { "$ref": "#/$defs/HexColorV1" }, "style": { "enum": ["muted", "lead"] }, "buttonStyle": { "enum": ["filled", "outline", "plain"] }, "href": { "type": "string", "maxLength": 2048 }, "align": { "enum": ["left", "center", "right", "justify"] }, "runs": { "type": "array", "maxItems": 240, "items": { "$ref": "#/$defs/TooltipTextRunV2" } }, "label": { "type": "string", "maxLength": 1e3 }, "value": { "type": "string", "maxLength": 1e3 }, "note": { "type": "string", "maxLength": 2e3 }, "text": { "type": "string", "maxLength": 16e3 }, "symbol": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,31}$" }, "photo": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/TooltipPhotoV2" }] }, "headers": { "$ref": "#/$defs/TooltipTableRowV2" }, "rows": { "type": "array", "maxItems": 100, "items": { "$ref": "#/$defs/TooltipTableRowV2" } }, "collapsible": { "type": "boolean" } }, "required": ["id", "type", "span", "height"], "dependencies": { "col": ["row"], "row": ["col"], "gapRows": ["col", "row"] }, "additionalProperties": false };
+  var pattern15 = new RegExp("^[a-z][a-z0-9-]{0,31}$", "u");
+  function validate44(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     if (errors === 0) {
       if (data && typeof data == "object" && !Array.isArray(data)) {
         let missing0;
         if ((data.id === void 0 || !func0.call(data, "id")) && (missing0 = "id") || (data.type === void 0 || !func0.call(data, "type")) && (missing0 = "type") || (data.span === void 0 || !func0.call(data, "span")) && (missing0 = "span") || (data.height === void 0 || !func0.call(data, "height")) && (missing0 = "height")) {
-          validate42.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+          validate44.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
           return false;
         } else {
           const _errs1 = errors;
           for (const key0 of Object.keys(data)) {
-            if (!func0.call(schema39.properties, key0)) {
-              validate42.errors = [{ instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" }];
+            if (!func0.call(schema48.properties, key0)) {
+              validate44.errors = [{ instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" }];
               return false;
               break;
             }
@@ -10402,7 +10851,7 @@ var AtlasRuntime = (() => {
           if (_errs1 === errors) {
             let missing1;
             if (data.col !== void 0 && func0.call(data, "col") && ((data.row === void 0 || !func0.call(data, "row")) && (missing1 = "row"))) {
-              validate42.errors = [{ instancePath, schemaPath: "#/dependencies", keyword: "dependencies", params: {
+              validate44.errors = [{ instancePath, schemaPath: "#/dependencies", keyword: "dependencies", params: {
                 property: "col",
                 missingProperty: missing1,
                 depsCount: 1,
@@ -10411,7 +10860,7 @@ var AtlasRuntime = (() => {
               return false;
             } else {
               if (data.row !== void 0 && func0.call(data, "row") && ((data.col === void 0 || !func0.call(data, "col")) && (missing1 = "col"))) {
-                validate42.errors = [{ instancePath, schemaPath: "#/dependencies", keyword: "dependencies", params: {
+                validate44.errors = [{ instancePath, schemaPath: "#/dependencies", keyword: "dependencies", params: {
                   property: "row",
                   missingProperty: missing1,
                   depsCount: 1,
@@ -10420,7 +10869,7 @@ var AtlasRuntime = (() => {
                 return false;
               } else {
                 if (data.gapRows !== void 0 && func0.call(data, "gapRows") && ((data.col === void 0 || !func0.call(data, "col")) && (missing1 = "col") || (data.row === void 0 || !func0.call(data, "row")) && (missing1 = "row"))) {
-                  validate42.errors = [{ instancePath, schemaPath: "#/dependencies", keyword: "dependencies", params: {
+                  validate44.errors = [{ instancePath, schemaPath: "#/dependencies", keyword: "dependencies", params: {
                     property: "gapRows",
                     missingProperty: missing1,
                     depsCount: 2,
@@ -10433,12 +10882,12 @@ var AtlasRuntime = (() => {
                     const _errs2 = errors;
                     if (errors === _errs2) {
                       if (typeof data0 === "string") {
-                        if (!pattern1.test(data0)) {
-                          validate42.errors = [{ instancePath: instancePath + "/id", schemaPath: "#/properties/id/pattern", keyword: "pattern", params: { pattern: "^[a-z0-9][a-z0-9-]{0,63}$" }, message: 'must match pattern "^[a-z0-9][a-z0-9-]{0,63}$"' }];
+                        if (!pattern10.test(data0)) {
+                          validate44.errors = [{ instancePath: instancePath + "/id", schemaPath: "#/properties/id/pattern", keyword: "pattern", params: { pattern: "^[a-z0-9][a-z0-9-]{0,63}$" }, message: 'must match pattern "^[a-z0-9][a-z0-9-]{0,63}$"' }];
                           return false;
                         }
                       } else {
-                        validate42.errors = [{ instancePath: instancePath + "/id", schemaPath: "#/properties/id/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                        validate44.errors = [{ instancePath: instancePath + "/id", schemaPath: "#/properties/id/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                         return false;
                       }
                     }
@@ -10451,7 +10900,7 @@ var AtlasRuntime = (() => {
                       let data1 = data.type;
                       const _errs4 = errors;
                       if (!(data1 === "text" || data1 === "fact" || data1 === "image" || data1 === "divider" || data1 === "details" || data1 === "table" || data1 === "icon" || data1 === "completion" || data1 === "link")) {
-                        validate42.errors = [{ instancePath: instancePath + "/type", schemaPath: "#/properties/type/enum", keyword: "enum", params: { allowedValues: schema39.properties.type.enum }, message: "must be equal to one of the allowed values" }];
+                        validate44.errors = [{ instancePath: instancePath + "/type", schemaPath: "#/properties/type/enum", keyword: "enum", params: { allowedValues: schema48.properties.type.enum }, message: "must be equal to one of the allowed values" }];
                         return false;
                       }
                       var valid1 = _errs4 === errors;
@@ -10465,22 +10914,22 @@ var AtlasRuntime = (() => {
                         if (errors === _errs5) {
                           if (typeof data2 == "number" && isFinite(data2)) {
                             if (data2 > 4 || isNaN(data2)) {
-                              validate42.errors = [{ instancePath: instancePath + "/span", schemaPath: "#/properties/span/maximum", keyword: "maximum", params: { comparison: "<=", limit: 4 }, message: "must be <= 4" }];
+                              validate44.errors = [{ instancePath: instancePath + "/span", schemaPath: "#/properties/span/maximum", keyword: "maximum", params: { comparison: "<=", limit: 4 }, message: "must be <= 4" }];
                               return false;
                             } else {
                               if (data2 < 0.25 || isNaN(data2)) {
-                                validate42.errors = [{ instancePath: instancePath + "/span", schemaPath: "#/properties/span/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0.25 }, message: "must be >= 0.25" }];
+                                validate44.errors = [{ instancePath: instancePath + "/span", schemaPath: "#/properties/span/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0.25 }, message: "must be >= 0.25" }];
                                 return false;
                               } else {
                                 let res0;
                                 if (res0 = data2 / 0.25, res0 !== parseInt(res0)) {
-                                  validate42.errors = [{ instancePath: instancePath + "/span", schemaPath: "#/properties/span/multipleOf", keyword: "multipleOf", params: { multipleOf: 0.25 }, message: "must be multiple of 0.25" }];
+                                  validate44.errors = [{ instancePath: instancePath + "/span", schemaPath: "#/properties/span/multipleOf", keyword: "multipleOf", params: { multipleOf: 0.25 }, message: "must be multiple of 0.25" }];
                                   return false;
                                 }
                               }
                             }
                           } else {
-                            validate42.errors = [{ instancePath: instancePath + "/span", schemaPath: "#/properties/span/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                            validate44.errors = [{ instancePath: instancePath + "/span", schemaPath: "#/properties/span/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                             return false;
                           }
                         }
@@ -10495,22 +10944,22 @@ var AtlasRuntime = (() => {
                           if (errors === _errs7) {
                             if (typeof data3 == "number" && isFinite(data3)) {
                               if (data3 > 3.75 || isNaN(data3)) {
-                                validate42.errors = [{ instancePath: instancePath + "/col", schemaPath: "#/properties/col/maximum", keyword: "maximum", params: { comparison: "<=", limit: 3.75 }, message: "must be <= 3.75" }];
+                                validate44.errors = [{ instancePath: instancePath + "/col", schemaPath: "#/properties/col/maximum", keyword: "maximum", params: { comparison: "<=", limit: 3.75 }, message: "must be <= 3.75" }];
                                 return false;
                               } else {
                                 if (data3 < 0 || isNaN(data3)) {
-                                  validate42.errors = [{ instancePath: instancePath + "/col", schemaPath: "#/properties/col/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
+                                  validate44.errors = [{ instancePath: instancePath + "/col", schemaPath: "#/properties/col/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
                                   return false;
                                 } else {
                                   let res1;
                                   if (res1 = data3 / 0.25, res1 !== parseInt(res1)) {
-                                    validate42.errors = [{ instancePath: instancePath + "/col", schemaPath: "#/properties/col/multipleOf", keyword: "multipleOf", params: { multipleOf: 0.25 }, message: "must be multiple of 0.25" }];
+                                    validate44.errors = [{ instancePath: instancePath + "/col", schemaPath: "#/properties/col/multipleOf", keyword: "multipleOf", params: { multipleOf: 0.25 }, message: "must be multiple of 0.25" }];
                                     return false;
                                   }
                                 }
                               }
                             } else {
-                              validate42.errors = [{ instancePath: instancePath + "/col", schemaPath: "#/properties/col/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                              validate44.errors = [{ instancePath: instancePath + "/col", schemaPath: "#/properties/col/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                               return false;
                             }
                           }
@@ -10523,17 +10972,17 @@ var AtlasRuntime = (() => {
                             let data4 = data.row;
                             const _errs9 = errors;
                             if (!(typeof data4 == "number" && (!(data4 % 1) && !isNaN(data4)) && isFinite(data4))) {
-                              validate42.errors = [{ instancePath: instancePath + "/row", schemaPath: "#/properties/row/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
+                              validate44.errors = [{ instancePath: instancePath + "/row", schemaPath: "#/properties/row/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
                               return false;
                             }
                             if (errors === _errs9) {
                               if (typeof data4 == "number" && isFinite(data4)) {
                                 if (data4 > 4095 || isNaN(data4)) {
-                                  validate42.errors = [{ instancePath: instancePath + "/row", schemaPath: "#/properties/row/maximum", keyword: "maximum", params: { comparison: "<=", limit: 4095 }, message: "must be <= 4095" }];
+                                  validate44.errors = [{ instancePath: instancePath + "/row", schemaPath: "#/properties/row/maximum", keyword: "maximum", params: { comparison: "<=", limit: 4095 }, message: "must be <= 4095" }];
                                   return false;
                                 } else {
                                   if (data4 < 0 || isNaN(data4)) {
-                                    validate42.errors = [{ instancePath: instancePath + "/row", schemaPath: "#/properties/row/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
+                                    validate44.errors = [{ instancePath: instancePath + "/row", schemaPath: "#/properties/row/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
                                     return false;
                                   }
                                 }
@@ -10548,17 +10997,17 @@ var AtlasRuntime = (() => {
                               let data5 = data.height;
                               const _errs11 = errors;
                               if (!(typeof data5 == "number" && (!(data5 % 1) && !isNaN(data5)) && isFinite(data5))) {
-                                validate42.errors = [{ instancePath: instancePath + "/height", schemaPath: "#/properties/height/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
+                                validate44.errors = [{ instancePath: instancePath + "/height", schemaPath: "#/properties/height/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
                                 return false;
                               }
                               if (errors === _errs11) {
                                 if (typeof data5 == "number" && isFinite(data5)) {
                                   if (data5 > 1432 || isNaN(data5)) {
-                                    validate42.errors = [{ instancePath: instancePath + "/height", schemaPath: "#/properties/height/maximum", keyword: "maximum", params: { comparison: "<=", limit: 1432 }, message: "must be <= 1432" }];
+                                    validate44.errors = [{ instancePath: instancePath + "/height", schemaPath: "#/properties/height/maximum", keyword: "maximum", params: { comparison: "<=", limit: 1432 }, message: "must be <= 1432" }];
                                     return false;
                                   } else {
                                     if (data5 < 0 || isNaN(data5)) {
-                                      validate42.errors = [{ instancePath: instancePath + "/height", schemaPath: "#/properties/height/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
+                                      validate44.errors = [{ instancePath: instancePath + "/height", schemaPath: "#/properties/height/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
                                       return false;
                                     }
                                   }
@@ -10573,17 +11022,17 @@ var AtlasRuntime = (() => {
                                 let data6 = data.gapRows;
                                 const _errs13 = errors;
                                 if (!(typeof data6 == "number" && (!(data6 % 1) && !isNaN(data6)) && isFinite(data6))) {
-                                  validate42.errors = [{ instancePath: instancePath + "/gapRows", schemaPath: "#/properties/gapRows/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
+                                  validate44.errors = [{ instancePath: instancePath + "/gapRows", schemaPath: "#/properties/gapRows/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
                                   return false;
                                 }
                                 if (errors === _errs13) {
                                   if (typeof data6 == "number" && isFinite(data6)) {
                                     if (data6 > 4095 || isNaN(data6)) {
-                                      validate42.errors = [{ instancePath: instancePath + "/gapRows", schemaPath: "#/properties/gapRows/maximum", keyword: "maximum", params: { comparison: "<=", limit: 4095 }, message: "must be <= 4095" }];
+                                      validate44.errors = [{ instancePath: instancePath + "/gapRows", schemaPath: "#/properties/gapRows/maximum", keyword: "maximum", params: { comparison: "<=", limit: 4095 }, message: "must be <= 4095" }];
                                       return false;
                                     } else {
                                       if (data6 < 0 || isNaN(data6)) {
-                                        validate42.errors = [{ instancePath: instancePath + "/gapRows", schemaPath: "#/properties/gapRows/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
+                                        validate44.errors = [{ instancePath: instancePath + "/gapRows", schemaPath: "#/properties/gapRows/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
                                         return false;
                                       }
                                     }
@@ -10602,7 +11051,7 @@ var AtlasRuntime = (() => {
                                       const _errs17 = errors;
                                       for (const key1 of Object.keys(data7)) {
                                         if (!(key1 === "width" || key1 === "offset" || key1 === "minHeight" || key1 === "gap")) {
-                                          validate42.errors = [{ instancePath: instancePath + "/flowBox", schemaPath: "#/properties/flowBox/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key1 }, message: "must NOT have additional properties" }];
+                                          validate44.errors = [{ instancePath: instancePath + "/flowBox", schemaPath: "#/properties/flowBox/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key1 }, message: "must NOT have additional properties" }];
                                           return false;
                                           break;
                                         }
@@ -10612,17 +11061,17 @@ var AtlasRuntime = (() => {
                                           let data8 = data7.width;
                                           const _errs18 = errors;
                                           if (!(typeof data8 == "number" && (!(data8 % 1) && !isNaN(data8)) && isFinite(data8))) {
-                                            validate42.errors = [{ instancePath: instancePath + "/flowBox/width", schemaPath: "#/properties/flowBox/properties/width/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
+                                            validate44.errors = [{ instancePath: instancePath + "/flowBox/width", schemaPath: "#/properties/flowBox/properties/width/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
                                             return false;
                                           }
                                           if (errors === _errs18) {
                                             if (typeof data8 == "number" && isFinite(data8)) {
                                               if (data8 > 100 || isNaN(data8)) {
-                                                validate42.errors = [{ instancePath: instancePath + "/flowBox/width", schemaPath: "#/properties/flowBox/properties/width/maximum", keyword: "maximum", params: { comparison: "<=", limit: 100 }, message: "must be <= 100" }];
+                                                validate44.errors = [{ instancePath: instancePath + "/flowBox/width", schemaPath: "#/properties/flowBox/properties/width/maximum", keyword: "maximum", params: { comparison: "<=", limit: 100 }, message: "must be <= 100" }];
                                                 return false;
                                               } else {
                                                 if (data8 < 1 || isNaN(data8)) {
-                                                  validate42.errors = [{ instancePath: instancePath + "/flowBox/width", schemaPath: "#/properties/flowBox/properties/width/minimum", keyword: "minimum", params: { comparison: ">=", limit: 1 }, message: "must be >= 1" }];
+                                                  validate44.errors = [{ instancePath: instancePath + "/flowBox/width", schemaPath: "#/properties/flowBox/properties/width/minimum", keyword: "minimum", params: { comparison: ">=", limit: 1 }, message: "must be >= 1" }];
                                                   return false;
                                                 }
                                               }
@@ -10637,17 +11086,17 @@ var AtlasRuntime = (() => {
                                             let data9 = data7.offset;
                                             const _errs20 = errors;
                                             if (!(typeof data9 == "number" && (!(data9 % 1) && !isNaN(data9)) && isFinite(data9))) {
-                                              validate42.errors = [{ instancePath: instancePath + "/flowBox/offset", schemaPath: "#/properties/flowBox/properties/offset/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
+                                              validate44.errors = [{ instancePath: instancePath + "/flowBox/offset", schemaPath: "#/properties/flowBox/properties/offset/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
                                               return false;
                                             }
                                             if (errors === _errs20) {
                                               if (typeof data9 == "number" && isFinite(data9)) {
                                                 if (data9 > 99 || isNaN(data9)) {
-                                                  validate42.errors = [{ instancePath: instancePath + "/flowBox/offset", schemaPath: "#/properties/flowBox/properties/offset/maximum", keyword: "maximum", params: { comparison: "<=", limit: 99 }, message: "must be <= 99" }];
+                                                  validate44.errors = [{ instancePath: instancePath + "/flowBox/offset", schemaPath: "#/properties/flowBox/properties/offset/maximum", keyword: "maximum", params: { comparison: "<=", limit: 99 }, message: "must be <= 99" }];
                                                   return false;
                                                 } else {
                                                   if (data9 < 0 || isNaN(data9)) {
-                                                    validate42.errors = [{ instancePath: instancePath + "/flowBox/offset", schemaPath: "#/properties/flowBox/properties/offset/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
+                                                    validate44.errors = [{ instancePath: instancePath + "/flowBox/offset", schemaPath: "#/properties/flowBox/properties/offset/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
                                                     return false;
                                                   }
                                                 }
@@ -10662,17 +11111,17 @@ var AtlasRuntime = (() => {
                                               let data10 = data7.minHeight;
                                               const _errs22 = errors;
                                               if (!(typeof data10 == "number" && (!(data10 % 1) && !isNaN(data10)) && isFinite(data10))) {
-                                                validate42.errors = [{ instancePath: instancePath + "/flowBox/minHeight", schemaPath: "#/properties/flowBox/properties/minHeight/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
+                                                validate44.errors = [{ instancePath: instancePath + "/flowBox/minHeight", schemaPath: "#/properties/flowBox/properties/minHeight/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
                                                 return false;
                                               }
                                               if (errors === _errs22) {
                                                 if (typeof data10 == "number" && isFinite(data10)) {
                                                   if (data10 > 1440 || isNaN(data10)) {
-                                                    validate42.errors = [{ instancePath: instancePath + "/flowBox/minHeight", schemaPath: "#/properties/flowBox/properties/minHeight/maximum", keyword: "maximum", params: { comparison: "<=", limit: 1440 }, message: "must be <= 1440" }];
+                                                    validate44.errors = [{ instancePath: instancePath + "/flowBox/minHeight", schemaPath: "#/properties/flowBox/properties/minHeight/maximum", keyword: "maximum", params: { comparison: "<=", limit: 1440 }, message: "must be <= 1440" }];
                                                     return false;
                                                   } else {
                                                     if (data10 < 0 || isNaN(data10)) {
-                                                      validate42.errors = [{ instancePath: instancePath + "/flowBox/minHeight", schemaPath: "#/properties/flowBox/properties/minHeight/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
+                                                      validate44.errors = [{ instancePath: instancePath + "/flowBox/minHeight", schemaPath: "#/properties/flowBox/properties/minHeight/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
                                                       return false;
                                                     }
                                                   }
@@ -10687,17 +11136,17 @@ var AtlasRuntime = (() => {
                                                 let data11 = data7.gap;
                                                 const _errs24 = errors;
                                                 if (!(typeof data11 == "number" && (!(data11 % 1) && !isNaN(data11)) && isFinite(data11))) {
-                                                  validate42.errors = [{ instancePath: instancePath + "/flowBox/gap", schemaPath: "#/properties/flowBox/properties/gap/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
+                                                  validate44.errors = [{ instancePath: instancePath + "/flowBox/gap", schemaPath: "#/properties/flowBox/properties/gap/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
                                                   return false;
                                                 }
                                                 if (errors === _errs24) {
                                                   if (typeof data11 == "number" && isFinite(data11)) {
                                                     if (data11 > 1440 || isNaN(data11)) {
-                                                      validate42.errors = [{ instancePath: instancePath + "/flowBox/gap", schemaPath: "#/properties/flowBox/properties/gap/maximum", keyword: "maximum", params: { comparison: "<=", limit: 1440 }, message: "must be <= 1440" }];
+                                                      validate44.errors = [{ instancePath: instancePath + "/flowBox/gap", schemaPath: "#/properties/flowBox/properties/gap/maximum", keyword: "maximum", params: { comparison: "<=", limit: 1440 }, message: "must be <= 1440" }];
                                                       return false;
                                                     } else {
                                                       if (data11 < 0 || isNaN(data11)) {
-                                                        validate42.errors = [{ instancePath: instancePath + "/flowBox/gap", schemaPath: "#/properties/flowBox/properties/gap/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
+                                                        validate44.errors = [{ instancePath: instancePath + "/flowBox/gap", schemaPath: "#/properties/flowBox/properties/gap/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
                                                         return false;
                                                       }
                                                     }
@@ -10712,7 +11161,7 @@ var AtlasRuntime = (() => {
                                         }
                                       }
                                     } else {
-                                      validate42.errors = [{ instancePath: instancePath + "/flowBox", schemaPath: "#/properties/flowBox/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                                      validate44.errors = [{ instancePath: instancePath + "/flowBox", schemaPath: "#/properties/flowBox/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                                       return false;
                                     }
                                   }
@@ -10724,7 +11173,7 @@ var AtlasRuntime = (() => {
                                   if (data.edgeLeft !== void 0 && func0.call(data, "edgeLeft")) {
                                     const _errs26 = errors;
                                     if (typeof data.edgeLeft !== "boolean") {
-                                      validate42.errors = [{ instancePath: instancePath + "/edgeLeft", schemaPath: "#/properties/edgeLeft/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
+                                      validate44.errors = [{ instancePath: instancePath + "/edgeLeft", schemaPath: "#/properties/edgeLeft/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
                                       return false;
                                     }
                                     var valid1 = _errs26 === errors;
@@ -10735,7 +11184,7 @@ var AtlasRuntime = (() => {
                                     if (data.edgeRight !== void 0 && func0.call(data, "edgeRight")) {
                                       const _errs28 = errors;
                                       if (typeof data.edgeRight !== "boolean") {
-                                        validate42.errors = [{ instancePath: instancePath + "/edgeRight", schemaPath: "#/properties/edgeRight/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
+                                        validate44.errors = [{ instancePath: instancePath + "/edgeRight", schemaPath: "#/properties/edgeRight/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
                                         return false;
                                       }
                                       var valid1 = _errs28 === errors;
@@ -10747,7 +11196,7 @@ var AtlasRuntime = (() => {
                                         let data14 = data.variant;
                                         const _errs30 = errors;
                                         if (!(data14 === "title" || data14 === "subtitle")) {
-                                          validate42.errors = [{ instancePath: instancePath + "/variant", schemaPath: "#/properties/variant/enum", keyword: "enum", params: { allowedValues: schema39.properties.variant.enum }, message: "must be equal to one of the allowed values" }];
+                                          validate44.errors = [{ instancePath: instancePath + "/variant", schemaPath: "#/properties/variant/enum", keyword: "enum", params: { allowedValues: schema48.properties.variant.enum }, message: "must be equal to one of the allowed values" }];
                                           return false;
                                         }
                                         var valid1 = _errs30 === errors;
@@ -10761,12 +11210,12 @@ var AtlasRuntime = (() => {
                                           const _errs32 = errors;
                                           if (errors === _errs32) {
                                             if (typeof data15 === "string") {
-                                              if (!pattern4.test(data15)) {
-                                                validate42.errors = [{ instancePath: instancePath + "/color", schemaPath: "#/$defs/HexColorV1/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
+                                              if (!pattern0.test(data15)) {
+                                                validate44.errors = [{ instancePath: instancePath + "/color", schemaPath: "#/$defs/HexColorV1/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
                                                 return false;
                                               }
                                             } else {
-                                              validate42.errors = [{ instancePath: instancePath + "/color", schemaPath: "#/$defs/HexColorV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                              validate44.errors = [{ instancePath: instancePath + "/color", schemaPath: "#/$defs/HexColorV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                               return false;
                                             }
                                           }
@@ -10779,7 +11228,7 @@ var AtlasRuntime = (() => {
                                             let data16 = data.style;
                                             const _errs34 = errors;
                                             if (!(data16 === "muted" || data16 === "lead")) {
-                                              validate42.errors = [{ instancePath: instancePath + "/style", schemaPath: "#/properties/style/enum", keyword: "enum", params: { allowedValues: schema39.properties.style.enum }, message: "must be equal to one of the allowed values" }];
+                                              validate44.errors = [{ instancePath: instancePath + "/style", schemaPath: "#/properties/style/enum", keyword: "enum", params: { allowedValues: schema48.properties.style.enum }, message: "must be equal to one of the allowed values" }];
                                               return false;
                                             }
                                             var valid1 = _errs34 === errors;
@@ -10791,7 +11240,7 @@ var AtlasRuntime = (() => {
                                               let data17 = data.buttonStyle;
                                               const _errs35 = errors;
                                               if (!(data17 === "filled" || data17 === "outline" || data17 === "plain")) {
-                                                validate42.errors = [{ instancePath: instancePath + "/buttonStyle", schemaPath: "#/properties/buttonStyle/enum", keyword: "enum", params: { allowedValues: schema39.properties.buttonStyle.enum }, message: "must be equal to one of the allowed values" }];
+                                                validate44.errors = [{ instancePath: instancePath + "/buttonStyle", schemaPath: "#/properties/buttonStyle/enum", keyword: "enum", params: { allowedValues: schema48.properties.buttonStyle.enum }, message: "must be equal to one of the allowed values" }];
                                                 return false;
                                               }
                                               var valid1 = _errs35 === errors;
@@ -10804,12 +11253,12 @@ var AtlasRuntime = (() => {
                                                 const _errs36 = errors;
                                                 if (errors === _errs36) {
                                                   if (typeof data18 === "string") {
-                                                    if (func61(data18) > 2048) {
-                                                      validate42.errors = [{ instancePath: instancePath + "/href", schemaPath: "#/properties/href/maxLength", keyword: "maxLength", params: { limit: 2048 }, message: "must NOT have more than 2048 characters" }];
+                                                    if (func54(data18) > 2048) {
+                                                      validate44.errors = [{ instancePath: instancePath + "/href", schemaPath: "#/properties/href/maxLength", keyword: "maxLength", params: { limit: 2048 }, message: "must NOT have more than 2048 characters" }];
                                                       return false;
                                                     }
                                                   } else {
-                                                    validate42.errors = [{ instancePath: instancePath + "/href", schemaPath: "#/properties/href/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                                    validate44.errors = [{ instancePath: instancePath + "/href", schemaPath: "#/properties/href/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                                     return false;
                                                   }
                                                 }
@@ -10822,7 +11271,7 @@ var AtlasRuntime = (() => {
                                                   let data19 = data.align;
                                                   const _errs38 = errors;
                                                   if (!(data19 === "left" || data19 === "center" || data19 === "right" || data19 === "justify")) {
-                                                    validate42.errors = [{ instancePath: instancePath + "/align", schemaPath: "#/properties/align/enum", keyword: "enum", params: { allowedValues: schema39.properties.align.enum }, message: "must be equal to one of the allowed values" }];
+                                                    validate44.errors = [{ instancePath: instancePath + "/align", schemaPath: "#/properties/align/enum", keyword: "enum", params: { allowedValues: schema48.properties.align.enum }, message: "must be equal to one of the allowed values" }];
                                                     return false;
                                                   }
                                                   var valid1 = _errs38 === errors;
@@ -10836,7 +11285,7 @@ var AtlasRuntime = (() => {
                                                     if (errors === _errs39) {
                                                       if (Array.isArray(data20)) {
                                                         if (data20.length > 240) {
-                                                          validate42.errors = [{ instancePath: instancePath + "/runs", schemaPath: "#/properties/runs/maxItems", keyword: "maxItems", params: { limit: 240 }, message: "must NOT have more than 240 items" }];
+                                                          validate44.errors = [{ instancePath: instancePath + "/runs", schemaPath: "#/properties/runs/maxItems", keyword: "maxItems", params: { limit: 240 }, message: "must NOT have more than 240 items" }];
                                                           return false;
                                                         } else {
                                                           var valid4 = true;
@@ -10849,13 +11298,13 @@ var AtlasRuntime = (() => {
                                                               if (data21 && typeof data21 == "object" && !Array.isArray(data21)) {
                                                                 let missing2;
                                                                 if ((data21.text === void 0 || !func0.call(data21, "text")) && (missing2 = "text")) {
-                                                                  validate42.errors = [{ instancePath: instancePath + "/runs/" + i0, schemaPath: "#/$defs/TooltipTextRunV2/required", keyword: "required", params: { missingProperty: missing2 }, message: "must have required property '" + missing2 + "'" }];
+                                                                  validate44.errors = [{ instancePath: instancePath + "/runs/" + i0, schemaPath: "#/$defs/TooltipTextRunV2/required", keyword: "required", params: { missingProperty: missing2 }, message: "must have required property '" + missing2 + "'" }];
                                                                   return false;
                                                                 } else {
                                                                   const _errs44 = errors;
                                                                   for (const key2 of Object.keys(data21)) {
                                                                     if (!(key2 === "text" || key2 === "bold" || key2 === "italic" || key2 === "underline" || key2 === "size" || key2 === "href")) {
-                                                                      validate42.errors = [{ instancePath: instancePath + "/runs/" + i0, schemaPath: "#/$defs/TooltipTextRunV2/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key2 }, message: "must NOT have additional properties" }];
+                                                                      validate44.errors = [{ instancePath: instancePath + "/runs/" + i0, schemaPath: "#/$defs/TooltipTextRunV2/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key2 }, message: "must NOT have additional properties" }];
                                                                       return false;
                                                                       break;
                                                                     }
@@ -10866,12 +11315,12 @@ var AtlasRuntime = (() => {
                                                                       const _errs45 = errors;
                                                                       if (errors === _errs45) {
                                                                         if (typeof data22 === "string") {
-                                                                          if (func61(data22) > 16e3) {
-                                                                            validate42.errors = [{ instancePath: instancePath + "/runs/" + i0 + "/text", schemaPath: "#/$defs/TooltipTextRunV2/properties/text/maxLength", keyword: "maxLength", params: { limit: 16e3 }, message: "must NOT have more than 16000 characters" }];
+                                                                          if (func54(data22) > 16e3) {
+                                                                            validate44.errors = [{ instancePath: instancePath + "/runs/" + i0 + "/text", schemaPath: "#/$defs/TooltipTextRunV2/properties/text/maxLength", keyword: "maxLength", params: { limit: 16e3 }, message: "must NOT have more than 16000 characters" }];
                                                                             return false;
                                                                           }
                                                                         } else {
-                                                                          validate42.errors = [{ instancePath: instancePath + "/runs/" + i0 + "/text", schemaPath: "#/$defs/TooltipTextRunV2/properties/text/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                                                          validate44.errors = [{ instancePath: instancePath + "/runs/" + i0 + "/text", schemaPath: "#/$defs/TooltipTextRunV2/properties/text/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                                                           return false;
                                                                         }
                                                                       }
@@ -10883,7 +11332,7 @@ var AtlasRuntime = (() => {
                                                                       if (data21.bold !== void 0 && func0.call(data21, "bold")) {
                                                                         const _errs47 = errors;
                                                                         if (typeof data21.bold !== "boolean") {
-                                                                          validate42.errors = [{ instancePath: instancePath + "/runs/" + i0 + "/bold", schemaPath: "#/$defs/TooltipTextRunV2/properties/bold/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
+                                                                          validate44.errors = [{ instancePath: instancePath + "/runs/" + i0 + "/bold", schemaPath: "#/$defs/TooltipTextRunV2/properties/bold/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
                                                                           return false;
                                                                         }
                                                                         var valid6 = _errs47 === errors;
@@ -10894,7 +11343,7 @@ var AtlasRuntime = (() => {
                                                                         if (data21.italic !== void 0 && func0.call(data21, "italic")) {
                                                                           const _errs49 = errors;
                                                                           if (typeof data21.italic !== "boolean") {
-                                                                            validate42.errors = [{ instancePath: instancePath + "/runs/" + i0 + "/italic", schemaPath: "#/$defs/TooltipTextRunV2/properties/italic/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
+                                                                            validate44.errors = [{ instancePath: instancePath + "/runs/" + i0 + "/italic", schemaPath: "#/$defs/TooltipTextRunV2/properties/italic/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
                                                                             return false;
                                                                           }
                                                                           var valid6 = _errs49 === errors;
@@ -10905,7 +11354,7 @@ var AtlasRuntime = (() => {
                                                                           if (data21.underline !== void 0 && func0.call(data21, "underline")) {
                                                                             const _errs51 = errors;
                                                                             if (typeof data21.underline !== "boolean") {
-                                                                              validate42.errors = [{ instancePath: instancePath + "/runs/" + i0 + "/underline", schemaPath: "#/$defs/TooltipTextRunV2/properties/underline/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
+                                                                              validate44.errors = [{ instancePath: instancePath + "/runs/" + i0 + "/underline", schemaPath: "#/$defs/TooltipTextRunV2/properties/underline/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
                                                                               return false;
                                                                             }
                                                                             var valid6 = _errs51 === errors;
@@ -10917,7 +11366,7 @@ var AtlasRuntime = (() => {
                                                                               let data26 = data21.size;
                                                                               const _errs53 = errors;
                                                                               if (!(data26 === 10 || data26 === 13 || data26 === 16 || data26 === 18 || data26 === 24 || data26 === 32 || data26 === 48)) {
-                                                                                validate42.errors = [{ instancePath: instancePath + "/runs/" + i0 + "/size", schemaPath: "#/$defs/TooltipTextRunV2/properties/size/enum", keyword: "enum", params: { allowedValues: schema37.properties.size.enum }, message: "must be equal to one of the allowed values" }];
+                                                                                validate44.errors = [{ instancePath: instancePath + "/runs/" + i0 + "/size", schemaPath: "#/$defs/TooltipTextRunV2/properties/size/enum", keyword: "enum", params: { allowedValues: schema46.properties.size.enum }, message: "must be equal to one of the allowed values" }];
                                                                                 return false;
                                                                               }
                                                                               var valid6 = _errs53 === errors;
@@ -10930,17 +11379,17 @@ var AtlasRuntime = (() => {
                                                                                 const _errs54 = errors;
                                                                                 if (errors === _errs54) {
                                                                                   if (typeof data27 === "string") {
-                                                                                    if (func61(data27) > 2048) {
-                                                                                      validate42.errors = [{ instancePath: instancePath + "/runs/" + i0 + "/href", schemaPath: "#/$defs/TooltipTextRunV2/properties/href/maxLength", keyword: "maxLength", params: { limit: 2048 }, message: "must NOT have more than 2048 characters" }];
+                                                                                    if (func54(data27) > 2048) {
+                                                                                      validate44.errors = [{ instancePath: instancePath + "/runs/" + i0 + "/href", schemaPath: "#/$defs/TooltipTextRunV2/properties/href/maxLength", keyword: "maxLength", params: { limit: 2048 }, message: "must NOT have more than 2048 characters" }];
                                                                                       return false;
                                                                                     } else {
-                                                                                      if (!pattern0.test(data27)) {
-                                                                                        validate42.errors = [{ instancePath: instancePath + "/runs/" + i0 + "/href", schemaPath: "#/$defs/TooltipTextRunV2/properties/href/pattern", keyword: "pattern", params: { pattern: "^[Hh][Tt][Tt][Pp][Ss]?://" }, message: 'must match pattern "^[Hh][Tt][Tt][Pp][Ss]?://"' }];
+                                                                                      if (!pattern9.test(data27)) {
+                                                                                        validate44.errors = [{ instancePath: instancePath + "/runs/" + i0 + "/href", schemaPath: "#/$defs/TooltipTextRunV2/properties/href/pattern", keyword: "pattern", params: { pattern: "^[Hh][Tt][Tt][Pp][Ss]?://" }, message: 'must match pattern "^[Hh][Tt][Tt][Pp][Ss]?://"' }];
                                                                                         return false;
                                                                                       }
                                                                                     }
                                                                                   } else {
-                                                                                    validate42.errors = [{ instancePath: instancePath + "/runs/" + i0 + "/href", schemaPath: "#/$defs/TooltipTextRunV2/properties/href/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                                                                    validate44.errors = [{ instancePath: instancePath + "/runs/" + i0 + "/href", schemaPath: "#/$defs/TooltipTextRunV2/properties/href/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                                                                     return false;
                                                                                   }
                                                                                 }
@@ -10956,7 +11405,7 @@ var AtlasRuntime = (() => {
                                                                   }
                                                                 }
                                                               } else {
-                                                                validate42.errors = [{ instancePath: instancePath + "/runs/" + i0, schemaPath: "#/$defs/TooltipTextRunV2/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                                                                validate44.errors = [{ instancePath: instancePath + "/runs/" + i0, schemaPath: "#/$defs/TooltipTextRunV2/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                                                                 return false;
                                                               }
                                                             }
@@ -10967,7 +11416,7 @@ var AtlasRuntime = (() => {
                                                           }
                                                         }
                                                       } else {
-                                                        validate42.errors = [{ instancePath: instancePath + "/runs", schemaPath: "#/properties/runs/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                                                        validate44.errors = [{ instancePath: instancePath + "/runs", schemaPath: "#/properties/runs/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                                                         return false;
                                                       }
                                                     }
@@ -10981,12 +11430,12 @@ var AtlasRuntime = (() => {
                                                       const _errs56 = errors;
                                                       if (errors === _errs56) {
                                                         if (typeof data28 === "string") {
-                                                          if (func61(data28) > 1e3) {
-                                                            validate42.errors = [{ instancePath: instancePath + "/label", schemaPath: "#/properties/label/maxLength", keyword: "maxLength", params: { limit: 1e3 }, message: "must NOT have more than 1000 characters" }];
+                                                          if (func54(data28) > 1e3) {
+                                                            validate44.errors = [{ instancePath: instancePath + "/label", schemaPath: "#/properties/label/maxLength", keyword: "maxLength", params: { limit: 1e3 }, message: "must NOT have more than 1000 characters" }];
                                                             return false;
                                                           }
                                                         } else {
-                                                          validate42.errors = [{ instancePath: instancePath + "/label", schemaPath: "#/properties/label/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                                          validate44.errors = [{ instancePath: instancePath + "/label", schemaPath: "#/properties/label/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                                           return false;
                                                         }
                                                       }
@@ -11000,12 +11449,12 @@ var AtlasRuntime = (() => {
                                                         const _errs58 = errors;
                                                         if (errors === _errs58) {
                                                           if (typeof data29 === "string") {
-                                                            if (func61(data29) > 1e3) {
-                                                              validate42.errors = [{ instancePath: instancePath + "/value", schemaPath: "#/properties/value/maxLength", keyword: "maxLength", params: { limit: 1e3 }, message: "must NOT have more than 1000 characters" }];
+                                                            if (func54(data29) > 1e3) {
+                                                              validate44.errors = [{ instancePath: instancePath + "/value", schemaPath: "#/properties/value/maxLength", keyword: "maxLength", params: { limit: 1e3 }, message: "must NOT have more than 1000 characters" }];
                                                               return false;
                                                             }
                                                           } else {
-                                                            validate42.errors = [{ instancePath: instancePath + "/value", schemaPath: "#/properties/value/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                                            validate44.errors = [{ instancePath: instancePath + "/value", schemaPath: "#/properties/value/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                                             return false;
                                                           }
                                                         }
@@ -11019,12 +11468,12 @@ var AtlasRuntime = (() => {
                                                           const _errs60 = errors;
                                                           if (errors === _errs60) {
                                                             if (typeof data30 === "string") {
-                                                              if (func61(data30) > 2e3) {
-                                                                validate42.errors = [{ instancePath: instancePath + "/note", schemaPath: "#/properties/note/maxLength", keyword: "maxLength", params: { limit: 2e3 }, message: "must NOT have more than 2000 characters" }];
+                                                              if (func54(data30) > 2e3) {
+                                                                validate44.errors = [{ instancePath: instancePath + "/note", schemaPath: "#/properties/note/maxLength", keyword: "maxLength", params: { limit: 2e3 }, message: "must NOT have more than 2000 characters" }];
                                                                 return false;
                                                               }
                                                             } else {
-                                                              validate42.errors = [{ instancePath: instancePath + "/note", schemaPath: "#/properties/note/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                                              validate44.errors = [{ instancePath: instancePath + "/note", schemaPath: "#/properties/note/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                                               return false;
                                                             }
                                                           }
@@ -11038,12 +11487,12 @@ var AtlasRuntime = (() => {
                                                             const _errs62 = errors;
                                                             if (errors === _errs62) {
                                                               if (typeof data31 === "string") {
-                                                                if (func61(data31) > 16e3) {
-                                                                  validate42.errors = [{ instancePath: instancePath + "/text", schemaPath: "#/properties/text/maxLength", keyword: "maxLength", params: { limit: 16e3 }, message: "must NOT have more than 16000 characters" }];
+                                                                if (func54(data31) > 16e3) {
+                                                                  validate44.errors = [{ instancePath: instancePath + "/text", schemaPath: "#/properties/text/maxLength", keyword: "maxLength", params: { limit: 16e3 }, message: "must NOT have more than 16000 characters" }];
                                                                   return false;
                                                                 }
                                                               } else {
-                                                                validate42.errors = [{ instancePath: instancePath + "/text", schemaPath: "#/properties/text/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                                                validate44.errors = [{ instancePath: instancePath + "/text", schemaPath: "#/properties/text/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                                                 return false;
                                                               }
                                                             }
@@ -11057,12 +11506,12 @@ var AtlasRuntime = (() => {
                                                               const _errs64 = errors;
                                                               if (errors === _errs64) {
                                                                 if (typeof data32 === "string") {
-                                                                  if (!pattern6.test(data32)) {
-                                                                    validate42.errors = [{ instancePath: instancePath + "/symbol", schemaPath: "#/properties/symbol/pattern", keyword: "pattern", params: { pattern: "^[a-z][a-z0-9-]{0,31}$" }, message: 'must match pattern "^[a-z][a-z0-9-]{0,31}$"' }];
+                                                                  if (!pattern15.test(data32)) {
+                                                                    validate44.errors = [{ instancePath: instancePath + "/symbol", schemaPath: "#/properties/symbol/pattern", keyword: "pattern", params: { pattern: "^[a-z][a-z0-9-]{0,31}$" }, message: 'must match pattern "^[a-z][a-z0-9-]{0,31}$"' }];
                                                                     return false;
                                                                   }
                                                                 } else {
-                                                                  validate42.errors = [{ instancePath: instancePath + "/symbol", schemaPath: "#/properties/symbol/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                                                  validate44.errors = [{ instancePath: instancePath + "/symbol", schemaPath: "#/properties/symbol/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                                                   return false;
                                                                 }
                                                               }
@@ -11184,7 +11633,7 @@ var AtlasRuntime = (() => {
                                                                             const _errs77 = errors;
                                                                             if (errors === _errs77) {
                                                                               if (typeof data34 === "string") {
-                                                                                if (!pattern1.test(data34)) {
+                                                                                if (!pattern10.test(data34)) {
                                                                                   const err6 = { instancePath: instancePath + "/photo/id", schemaPath: "#/$defs/TooltipPhotoV2/properties/id/pattern", keyword: "pattern", params: { pattern: "^[a-z0-9][a-z0-9-]{0,63}$" }, message: 'must match pattern "^[a-z0-9][a-z0-9-]{0,63}$"' };
                                                                                   if (vErrors === null) {
                                                                                     vErrors = [err6];
@@ -11213,7 +11662,7 @@ var AtlasRuntime = (() => {
                                                                               const _errs79 = errors;
                                                                               if (errors === _errs79) {
                                                                                 if (typeof data35 === "string") {
-                                                                                  if (!pattern2.test(data35)) {
+                                                                                  if (!pattern11.test(data35)) {
                                                                                     const err8 = { instancePath: instancePath + "/photo/assetId", schemaPath: "#/$defs/TooltipPhotoV2/properties/assetId/pattern", keyword: "pattern", params: { pattern: "^tc-[a-f0-9]{24}$" }, message: 'must match pattern "^tc-[a-f0-9]{24}$"' };
                                                                                     if (vErrors === null) {
                                                                                       vErrors = [err8];
@@ -11242,7 +11691,7 @@ var AtlasRuntime = (() => {
                                                                                 const _errs81 = errors;
                                                                                 if (errors === _errs81) {
                                                                                   if (typeof data36 === "string") {
-                                                                                    if (func61(data36) > 2048) {
+                                                                                    if (func54(data36) > 2048) {
                                                                                       const err10 = { instancePath: instancePath + "/photo/src", schemaPath: "#/$defs/TooltipPhotoV2/properties/src/maxLength", keyword: "maxLength", params: { limit: 2048 }, message: "must NOT have more than 2048 characters" };
                                                                                       if (vErrors === null) {
                                                                                         vErrors = [err10];
@@ -11251,7 +11700,7 @@ var AtlasRuntime = (() => {
                                                                                       }
                                                                                       errors++;
                                                                                     } else {
-                                                                                      if (func61(data36) < 1) {
+                                                                                      if (func54(data36) < 1) {
                                                                                         const err11 = { instancePath: instancePath + "/photo/src", schemaPath: "#/$defs/TooltipPhotoV2/properties/src/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
                                                                                         if (vErrors === null) {
                                                                                           vErrors = [err11];
@@ -11281,7 +11730,7 @@ var AtlasRuntime = (() => {
                                                                                   const _errs83 = errors;
                                                                                   if (errors === _errs83) {
                                                                                     if (typeof data37 === "string") {
-                                                                                      if (func61(data37) > 1e3) {
+                                                                                      if (func54(data37) > 1e3) {
                                                                                         const err13 = { instancePath: instancePath + "/photo/alt", schemaPath: "#/$defs/TooltipPhotoV2/properties/alt/maxLength", keyword: "maxLength", params: { limit: 1e3 }, message: "must NOT have more than 1000 characters" };
                                                                                         if (vErrors === null) {
                                                                                           vErrors = [err13];
@@ -11412,7 +11861,7 @@ var AtlasRuntime = (() => {
                                                                     vErrors.push(err22);
                                                                   }
                                                                   errors++;
-                                                                  validate42.errors = vErrors;
+                                                                  validate44.errors = vErrors;
                                                                   return false;
                                                                 } else {
                                                                   errors = _errs67;
@@ -11436,11 +11885,11 @@ var AtlasRuntime = (() => {
                                                                   if (errors === _errs90) {
                                                                     if (Array.isArray(data40)) {
                                                                       if (data40.length > 2) {
-                                                                        validate42.errors = [{ instancePath: instancePath + "/headers", schemaPath: "#/$defs/TooltipTableRowV2/maxItems", keyword: "maxItems", params: { limit: 2 }, message: "must NOT have more than 2 items" }];
+                                                                        validate44.errors = [{ instancePath: instancePath + "/headers", schemaPath: "#/$defs/TooltipTableRowV2/maxItems", keyword: "maxItems", params: { limit: 2 }, message: "must NOT have more than 2 items" }];
                                                                         return false;
                                                                       } else {
                                                                         if (data40.length < 2) {
-                                                                          validate42.errors = [{ instancePath: instancePath + "/headers", schemaPath: "#/$defs/TooltipTableRowV2/minItems", keyword: "minItems", params: { limit: 2 }, message: "must NOT have fewer than 2 items" }];
+                                                                          validate44.errors = [{ instancePath: instancePath + "/headers", schemaPath: "#/$defs/TooltipTableRowV2/minItems", keyword: "minItems", params: { limit: 2 }, message: "must NOT have fewer than 2 items" }];
                                                                           return false;
                                                                         } else {
                                                                           var valid12 = true;
@@ -11450,12 +11899,12 @@ var AtlasRuntime = (() => {
                                                                             const _errs92 = errors;
                                                                             if (errors === _errs92) {
                                                                               if (typeof data41 === "string") {
-                                                                                if (func61(data41) > 1e3) {
-                                                                                  validate42.errors = [{ instancePath: instancePath + "/headers/" + i1, schemaPath: "#/$defs/TooltipTableRowV2/items/maxLength", keyword: "maxLength", params: { limit: 1e3 }, message: "must NOT have more than 1000 characters" }];
+                                                                                if (func54(data41) > 1e3) {
+                                                                                  validate44.errors = [{ instancePath: instancePath + "/headers/" + i1, schemaPath: "#/$defs/TooltipTableRowV2/items/maxLength", keyword: "maxLength", params: { limit: 1e3 }, message: "must NOT have more than 1000 characters" }];
                                                                                   return false;
                                                                                 }
                                                                               } else {
-                                                                                validate42.errors = [{ instancePath: instancePath + "/headers/" + i1, schemaPath: "#/$defs/TooltipTableRowV2/items/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                                                                validate44.errors = [{ instancePath: instancePath + "/headers/" + i1, schemaPath: "#/$defs/TooltipTableRowV2/items/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                                                                 return false;
                                                                               }
                                                                             }
@@ -11467,7 +11916,7 @@ var AtlasRuntime = (() => {
                                                                         }
                                                                       }
                                                                     } else {
-                                                                      validate42.errors = [{ instancePath: instancePath + "/headers", schemaPath: "#/$defs/TooltipTableRowV2/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                                                                      validate44.errors = [{ instancePath: instancePath + "/headers", schemaPath: "#/$defs/TooltipTableRowV2/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                                                                       return false;
                                                                     }
                                                                   }
@@ -11482,7 +11931,7 @@ var AtlasRuntime = (() => {
                                                                     if (errors === _errs94) {
                                                                       if (Array.isArray(data42)) {
                                                                         if (data42.length > 100) {
-                                                                          validate42.errors = [{ instancePath: instancePath + "/rows", schemaPath: "#/properties/rows/maxItems", keyword: "maxItems", params: { limit: 100 }, message: "must NOT have more than 100 items" }];
+                                                                          validate44.errors = [{ instancePath: instancePath + "/rows", schemaPath: "#/properties/rows/maxItems", keyword: "maxItems", params: { limit: 100 }, message: "must NOT have more than 100 items" }];
                                                                           return false;
                                                                         } else {
                                                                           var valid13 = true;
@@ -11494,11 +11943,11 @@ var AtlasRuntime = (() => {
                                                                             if (errors === _errs97) {
                                                                               if (Array.isArray(data43)) {
                                                                                 if (data43.length > 2) {
-                                                                                  validate42.errors = [{ instancePath: instancePath + "/rows/" + i2, schemaPath: "#/$defs/TooltipTableRowV2/maxItems", keyword: "maxItems", params: { limit: 2 }, message: "must NOT have more than 2 items" }];
+                                                                                  validate44.errors = [{ instancePath: instancePath + "/rows/" + i2, schemaPath: "#/$defs/TooltipTableRowV2/maxItems", keyword: "maxItems", params: { limit: 2 }, message: "must NOT have more than 2 items" }];
                                                                                   return false;
                                                                                 } else {
                                                                                   if (data43.length < 2) {
-                                                                                    validate42.errors = [{ instancePath: instancePath + "/rows/" + i2, schemaPath: "#/$defs/TooltipTableRowV2/minItems", keyword: "minItems", params: { limit: 2 }, message: "must NOT have fewer than 2 items" }];
+                                                                                    validate44.errors = [{ instancePath: instancePath + "/rows/" + i2, schemaPath: "#/$defs/TooltipTableRowV2/minItems", keyword: "minItems", params: { limit: 2 }, message: "must NOT have fewer than 2 items" }];
                                                                                     return false;
                                                                                   } else {
                                                                                     var valid15 = true;
@@ -11508,12 +11957,12 @@ var AtlasRuntime = (() => {
                                                                                       const _errs99 = errors;
                                                                                       if (errors === _errs99) {
                                                                                         if (typeof data44 === "string") {
-                                                                                          if (func61(data44) > 1e3) {
-                                                                                            validate42.errors = [{ instancePath: instancePath + "/rows/" + i2 + "/" + i3, schemaPath: "#/$defs/TooltipTableRowV2/items/maxLength", keyword: "maxLength", params: { limit: 1e3 }, message: "must NOT have more than 1000 characters" }];
+                                                                                          if (func54(data44) > 1e3) {
+                                                                                            validate44.errors = [{ instancePath: instancePath + "/rows/" + i2 + "/" + i3, schemaPath: "#/$defs/TooltipTableRowV2/items/maxLength", keyword: "maxLength", params: { limit: 1e3 }, message: "must NOT have more than 1000 characters" }];
                                                                                             return false;
                                                                                           }
                                                                                         } else {
-                                                                                          validate42.errors = [{ instancePath: instancePath + "/rows/" + i2 + "/" + i3, schemaPath: "#/$defs/TooltipTableRowV2/items/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                                                                          validate44.errors = [{ instancePath: instancePath + "/rows/" + i2 + "/" + i3, schemaPath: "#/$defs/TooltipTableRowV2/items/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                                                                           return false;
                                                                                         }
                                                                                       }
@@ -11525,7 +11974,7 @@ var AtlasRuntime = (() => {
                                                                                   }
                                                                                 }
                                                                               } else {
-                                                                                validate42.errors = [{ instancePath: instancePath + "/rows/" + i2, schemaPath: "#/$defs/TooltipTableRowV2/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                                                                                validate44.errors = [{ instancePath: instancePath + "/rows/" + i2, schemaPath: "#/$defs/TooltipTableRowV2/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                                                                                 return false;
                                                                               }
                                                                             }
@@ -11536,7 +11985,7 @@ var AtlasRuntime = (() => {
                                                                           }
                                                                         }
                                                                       } else {
-                                                                        validate42.errors = [{ instancePath: instancePath + "/rows", schemaPath: "#/properties/rows/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                                                                        validate44.errors = [{ instancePath: instancePath + "/rows", schemaPath: "#/properties/rows/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                                                                         return false;
                                                                       }
                                                                     }
@@ -11548,7 +11997,7 @@ var AtlasRuntime = (() => {
                                                                     if (data.collapsible !== void 0 && func0.call(data, "collapsible")) {
                                                                       const _errs101 = errors;
                                                                       if (typeof data.collapsible !== "boolean") {
-                                                                        validate42.errors = [{ instancePath: instancePath + "/collapsible", schemaPath: "#/properties/collapsible/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
+                                                                        validate44.errors = [{ instancePath: instancePath + "/collapsible", schemaPath: "#/properties/collapsible/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
                                                                         return false;
                                                                       }
                                                                       var valid1 = _errs101 === errors;
@@ -11586,28 +12035,28 @@ var AtlasRuntime = (() => {
           }
         }
       } else {
-        validate42.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+        validate44.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
         return false;
       }
     }
-    validate42.errors = vErrors;
+    validate44.errors = vErrors;
     return errors === 0;
   }
-  var schema46 = { "type": "object", "properties": { "version": { "const": 2 }, "title": { "type": "string", "maxLength": 120 }, "subtitle": { "type": "string", "maxLength": 500 }, "photos": { "type": "array", "maxItems": 8, "items": { "$ref": "#/$defs/TooltipPhotoV2" } }, "blocks": { "type": "array", "maxItems": 46, "items": { "$ref": "#/$defs/TooltipBlockV2" } }, "layout": { "const": "flow" }, "gridGap": { "type": "integer", "minimum": 0, "maximum": 16 }, "footer": { "type": "object", "properties": { "collect": { "type": "boolean" }, "link": { "type": "object", "properties": { "text": { "type": "string", "minLength": 1, "maxLength": 1e3 }, "href": { "type": "string", "minLength": 1, "maxLength": 2048 } }, "required": ["text", "href"], "additionalProperties": false } }, "additionalProperties": false }, "appearance": { "type": "object", "properties": { "textColor": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/HexColorV1" }] }, "titleColor": { "$ref": "#/$defs/HexColorV1" }, "subtitleColor": { "$ref": "#/$defs/HexColorV1" }, "mutedColor": { "$ref": "#/$defs/HexColorV1" }, "ruleColor": { "$ref": "#/$defs/HexColorV1" }, "background": { "$ref": "#/$defs/HexColorV1" }, "border": { "$ref": "#/$defs/HexColorV1" }, "thickness": { "type": "number", "minimum": 0, "maximum": 32 } }, "additionalProperties": false } }, "required": ["version", "photos", "blocks"], "dependencies": { "title": ["subtitle"], "subtitle": ["title"] }, "additionalProperties": false };
-  function validate44(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  var schema55 = { "type": "object", "properties": { "version": { "const": 2 }, "title": { "type": "string", "maxLength": 120 }, "subtitle": { "type": "string", "maxLength": 500 }, "photos": { "type": "array", "maxItems": 8, "items": { "$ref": "#/$defs/TooltipPhotoV2" } }, "blocks": { "type": "array", "maxItems": 46, "items": { "$ref": "#/$defs/TooltipBlockV2" } }, "layout": { "const": "flow" }, "gridGap": { "type": "integer", "minimum": 0, "maximum": 16 }, "footer": { "type": "object", "properties": { "collect": { "type": "boolean" }, "link": { "type": "object", "properties": { "text": { "type": "string", "minLength": 1, "maxLength": 1e3 }, "href": { "type": "string", "minLength": 1, "maxLength": 2048 } }, "required": ["text", "href"], "additionalProperties": false } }, "additionalProperties": false }, "appearance": { "type": "object", "properties": { "textColor": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/HexColorV1" }] }, "titleColor": { "$ref": "#/$defs/HexColorV1" }, "subtitleColor": { "$ref": "#/$defs/HexColorV1" }, "mutedColor": { "$ref": "#/$defs/HexColorV1" }, "ruleColor": { "$ref": "#/$defs/HexColorV1" }, "background": { "$ref": "#/$defs/HexColorV1" }, "border": { "$ref": "#/$defs/HexColorV1" }, "thickness": { "type": "number", "minimum": 0, "maximum": 32 } }, "additionalProperties": false } }, "required": ["version", "photos", "blocks"], "dependencies": { "title": ["subtitle"], "subtitle": ["title"] }, "additionalProperties": false };
+  function validate46(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     if (errors === 0) {
       if (data && typeof data == "object" && !Array.isArray(data)) {
         let missing0;
         if ((data.version === void 0 || !func0.call(data, "version")) && (missing0 = "version") || (data.photos === void 0 || !func0.call(data, "photos")) && (missing0 = "photos") || (data.blocks === void 0 || !func0.call(data, "blocks")) && (missing0 = "blocks")) {
-          validate44.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+          validate46.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
           return false;
         } else {
           const _errs1 = errors;
           for (const key0 of Object.keys(data)) {
-            if (!func0.call(schema46.properties, key0)) {
-              validate44.errors = [{ instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" }];
+            if (!func0.call(schema55.properties, key0)) {
+              validate46.errors = [{ instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" }];
               return false;
               break;
             }
@@ -11615,7 +12064,7 @@ var AtlasRuntime = (() => {
           if (_errs1 === errors) {
             let missing1;
             if (data.title !== void 0 && func0.call(data, "title") && ((data.subtitle === void 0 || !func0.call(data, "subtitle")) && (missing1 = "subtitle"))) {
-              validate44.errors = [{ instancePath, schemaPath: "#/dependencies", keyword: "dependencies", params: {
+              validate46.errors = [{ instancePath, schemaPath: "#/dependencies", keyword: "dependencies", params: {
                 property: "title",
                 missingProperty: missing1,
                 depsCount: 1,
@@ -11624,7 +12073,7 @@ var AtlasRuntime = (() => {
               return false;
             } else {
               if (data.subtitle !== void 0 && func0.call(data, "subtitle") && ((data.title === void 0 || !func0.call(data, "title")) && (missing1 = "title"))) {
-                validate44.errors = [{ instancePath, schemaPath: "#/dependencies", keyword: "dependencies", params: {
+                validate46.errors = [{ instancePath, schemaPath: "#/dependencies", keyword: "dependencies", params: {
                   property: "subtitle",
                   missingProperty: missing1,
                   depsCount: 1,
@@ -11635,7 +12084,7 @@ var AtlasRuntime = (() => {
                 if (data.version !== void 0 && func0.call(data, "version")) {
                   const _errs2 = errors;
                   if (2 !== data.version) {
-                    validate44.errors = [{ instancePath: instancePath + "/version", schemaPath: "#/properties/version/const", keyword: "const", params: { allowedValue: 2 }, message: "must be equal to constant" }];
+                    validate46.errors = [{ instancePath: instancePath + "/version", schemaPath: "#/properties/version/const", keyword: "const", params: { allowedValue: 2 }, message: "must be equal to constant" }];
                     return false;
                   }
                   var valid1 = _errs2 === errors;
@@ -11648,12 +12097,12 @@ var AtlasRuntime = (() => {
                     const _errs3 = errors;
                     if (errors === _errs3) {
                       if (typeof data1 === "string") {
-                        if (func61(data1) > 120) {
-                          validate44.errors = [{ instancePath: instancePath + "/title", schemaPath: "#/properties/title/maxLength", keyword: "maxLength", params: { limit: 120 }, message: "must NOT have more than 120 characters" }];
+                        if (func54(data1) > 120) {
+                          validate46.errors = [{ instancePath: instancePath + "/title", schemaPath: "#/properties/title/maxLength", keyword: "maxLength", params: { limit: 120 }, message: "must NOT have more than 120 characters" }];
                           return false;
                         }
                       } else {
-                        validate44.errors = [{ instancePath: instancePath + "/title", schemaPath: "#/properties/title/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                        validate46.errors = [{ instancePath: instancePath + "/title", schemaPath: "#/properties/title/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                         return false;
                       }
                     }
@@ -11667,12 +12116,12 @@ var AtlasRuntime = (() => {
                       const _errs5 = errors;
                       if (errors === _errs5) {
                         if (typeof data2 === "string") {
-                          if (func61(data2) > 500) {
-                            validate44.errors = [{ instancePath: instancePath + "/subtitle", schemaPath: "#/properties/subtitle/maxLength", keyword: "maxLength", params: { limit: 500 }, message: "must NOT have more than 500 characters" }];
+                          if (func54(data2) > 500) {
+                            validate46.errors = [{ instancePath: instancePath + "/subtitle", schemaPath: "#/properties/subtitle/maxLength", keyword: "maxLength", params: { limit: 500 }, message: "must NOT have more than 500 characters" }];
                             return false;
                           }
                         } else {
-                          validate44.errors = [{ instancePath: instancePath + "/subtitle", schemaPath: "#/properties/subtitle/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                          validate46.errors = [{ instancePath: instancePath + "/subtitle", schemaPath: "#/properties/subtitle/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                           return false;
                         }
                       }
@@ -11687,7 +12136,7 @@ var AtlasRuntime = (() => {
                         if (errors === _errs7) {
                           if (Array.isArray(data3)) {
                             if (data3.length > 8) {
-                              validate44.errors = [{ instancePath: instancePath + "/photos", schemaPath: "#/properties/photos/maxItems", keyword: "maxItems", params: { limit: 8 }, message: "must NOT have more than 8 items" }];
+                              validate46.errors = [{ instancePath: instancePath + "/photos", schemaPath: "#/properties/photos/maxItems", keyword: "maxItems", params: { limit: 8 }, message: "must NOT have more than 8 items" }];
                               return false;
                             } else {
                               var valid2 = true;
@@ -11748,7 +12197,7 @@ var AtlasRuntime = (() => {
                                     vErrors.push(err2);
                                   }
                                   errors++;
-                                  validate44.errors = vErrors;
+                                  validate46.errors = vErrors;
                                   return false;
                                 } else {
                                   errors = _errs12;
@@ -11764,13 +12213,13 @@ var AtlasRuntime = (() => {
                                   if (data4 && typeof data4 == "object" && !Array.isArray(data4)) {
                                     let missing4;
                                     if ((data4.id === void 0 || !func0.call(data4, "id")) && (missing4 = "id") || (data4.alt === void 0 || !func0.call(data4, "alt")) && (missing4 = "alt") || (data4.width === void 0 || !func0.call(data4, "width")) && (missing4 = "width") || (data4.height === void 0 || !func0.call(data4, "height")) && (missing4 = "height")) {
-                                      validate44.errors = [{ instancePath: instancePath + "/photos/" + i0, schemaPath: "#/$defs/TooltipPhotoV2/required", keyword: "required", params: { missingProperty: missing4 }, message: "must have required property '" + missing4 + "'" }];
+                                      validate46.errors = [{ instancePath: instancePath + "/photos/" + i0, schemaPath: "#/$defs/TooltipPhotoV2/required", keyword: "required", params: { missingProperty: missing4 }, message: "must have required property '" + missing4 + "'" }];
                                       return false;
                                     } else {
                                       const _errs15 = errors;
                                       for (const key1 of Object.keys(data4)) {
                                         if (!(key1 === "id" || key1 === "assetId" || key1 === "src" || key1 === "alt" || key1 === "width" || key1 === "height")) {
-                                          validate44.errors = [{ instancePath: instancePath + "/photos/" + i0, schemaPath: "#/$defs/TooltipPhotoV2/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key1 }, message: "must NOT have additional properties" }];
+                                          validate46.errors = [{ instancePath: instancePath + "/photos/" + i0, schemaPath: "#/$defs/TooltipPhotoV2/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key1 }, message: "must NOT have additional properties" }];
                                           return false;
                                           break;
                                         }
@@ -11781,12 +12230,12 @@ var AtlasRuntime = (() => {
                                           const _errs16 = errors;
                                           if (errors === _errs16) {
                                             if (typeof data5 === "string") {
-                                              if (!pattern1.test(data5)) {
-                                                validate44.errors = [{ instancePath: instancePath + "/photos/" + i0 + "/id", schemaPath: "#/$defs/TooltipPhotoV2/properties/id/pattern", keyword: "pattern", params: { pattern: "^[a-z0-9][a-z0-9-]{0,63}$" }, message: 'must match pattern "^[a-z0-9][a-z0-9-]{0,63}$"' }];
+                                              if (!pattern10.test(data5)) {
+                                                validate46.errors = [{ instancePath: instancePath + "/photos/" + i0 + "/id", schemaPath: "#/$defs/TooltipPhotoV2/properties/id/pattern", keyword: "pattern", params: { pattern: "^[a-z0-9][a-z0-9-]{0,63}$" }, message: 'must match pattern "^[a-z0-9][a-z0-9-]{0,63}$"' }];
                                                 return false;
                                               }
                                             } else {
-                                              validate44.errors = [{ instancePath: instancePath + "/photos/" + i0 + "/id", schemaPath: "#/$defs/TooltipPhotoV2/properties/id/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                              validate46.errors = [{ instancePath: instancePath + "/photos/" + i0 + "/id", schemaPath: "#/$defs/TooltipPhotoV2/properties/id/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                               return false;
                                             }
                                           }
@@ -11800,12 +12249,12 @@ var AtlasRuntime = (() => {
                                             const _errs18 = errors;
                                             if (errors === _errs18) {
                                               if (typeof data6 === "string") {
-                                                if (!pattern2.test(data6)) {
-                                                  validate44.errors = [{ instancePath: instancePath + "/photos/" + i0 + "/assetId", schemaPath: "#/$defs/TooltipPhotoV2/properties/assetId/pattern", keyword: "pattern", params: { pattern: "^tc-[a-f0-9]{24}$" }, message: 'must match pattern "^tc-[a-f0-9]{24}$"' }];
+                                                if (!pattern11.test(data6)) {
+                                                  validate46.errors = [{ instancePath: instancePath + "/photos/" + i0 + "/assetId", schemaPath: "#/$defs/TooltipPhotoV2/properties/assetId/pattern", keyword: "pattern", params: { pattern: "^tc-[a-f0-9]{24}$" }, message: 'must match pattern "^tc-[a-f0-9]{24}$"' }];
                                                   return false;
                                                 }
                                               } else {
-                                                validate44.errors = [{ instancePath: instancePath + "/photos/" + i0 + "/assetId", schemaPath: "#/$defs/TooltipPhotoV2/properties/assetId/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                                validate46.errors = [{ instancePath: instancePath + "/photos/" + i0 + "/assetId", schemaPath: "#/$defs/TooltipPhotoV2/properties/assetId/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                                 return false;
                                               }
                                             }
@@ -11819,17 +12268,17 @@ var AtlasRuntime = (() => {
                                               const _errs20 = errors;
                                               if (errors === _errs20) {
                                                 if (typeof data7 === "string") {
-                                                  if (func61(data7) > 2048) {
-                                                    validate44.errors = [{ instancePath: instancePath + "/photos/" + i0 + "/src", schemaPath: "#/$defs/TooltipPhotoV2/properties/src/maxLength", keyword: "maxLength", params: { limit: 2048 }, message: "must NOT have more than 2048 characters" }];
+                                                  if (func54(data7) > 2048) {
+                                                    validate46.errors = [{ instancePath: instancePath + "/photos/" + i0 + "/src", schemaPath: "#/$defs/TooltipPhotoV2/properties/src/maxLength", keyword: "maxLength", params: { limit: 2048 }, message: "must NOT have more than 2048 characters" }];
                                                     return false;
                                                   } else {
-                                                    if (func61(data7) < 1) {
-                                                      validate44.errors = [{ instancePath: instancePath + "/photos/" + i0 + "/src", schemaPath: "#/$defs/TooltipPhotoV2/properties/src/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
+                                                    if (func54(data7) < 1) {
+                                                      validate46.errors = [{ instancePath: instancePath + "/photos/" + i0 + "/src", schemaPath: "#/$defs/TooltipPhotoV2/properties/src/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
                                                       return false;
                                                     }
                                                   }
                                                 } else {
-                                                  validate44.errors = [{ instancePath: instancePath + "/photos/" + i0 + "/src", schemaPath: "#/$defs/TooltipPhotoV2/properties/src/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                                  validate46.errors = [{ instancePath: instancePath + "/photos/" + i0 + "/src", schemaPath: "#/$defs/TooltipPhotoV2/properties/src/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                                   return false;
                                                 }
                                               }
@@ -11843,12 +12292,12 @@ var AtlasRuntime = (() => {
                                                 const _errs22 = errors;
                                                 if (errors === _errs22) {
                                                   if (typeof data8 === "string") {
-                                                    if (func61(data8) > 1e3) {
-                                                      validate44.errors = [{ instancePath: instancePath + "/photos/" + i0 + "/alt", schemaPath: "#/$defs/TooltipPhotoV2/properties/alt/maxLength", keyword: "maxLength", params: { limit: 1e3 }, message: "must NOT have more than 1000 characters" }];
+                                                    if (func54(data8) > 1e3) {
+                                                      validate46.errors = [{ instancePath: instancePath + "/photos/" + i0 + "/alt", schemaPath: "#/$defs/TooltipPhotoV2/properties/alt/maxLength", keyword: "maxLength", params: { limit: 1e3 }, message: "must NOT have more than 1000 characters" }];
                                                       return false;
                                                     }
                                                   } else {
-                                                    validate44.errors = [{ instancePath: instancePath + "/photos/" + i0 + "/alt", schemaPath: "#/$defs/TooltipPhotoV2/properties/alt/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                                    validate46.errors = [{ instancePath: instancePath + "/photos/" + i0 + "/alt", schemaPath: "#/$defs/TooltipPhotoV2/properties/alt/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                                     return false;
                                                   }
                                                 }
@@ -11861,17 +12310,17 @@ var AtlasRuntime = (() => {
                                                   let data9 = data4.width;
                                                   const _errs24 = errors;
                                                   if (!(typeof data9 == "number" && (!(data9 % 1) && !isNaN(data9)) && isFinite(data9))) {
-                                                    validate44.errors = [{ instancePath: instancePath + "/photos/" + i0 + "/width", schemaPath: "#/$defs/TooltipPhotoV2/properties/width/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
+                                                    validate46.errors = [{ instancePath: instancePath + "/photos/" + i0 + "/width", schemaPath: "#/$defs/TooltipPhotoV2/properties/width/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
                                                     return false;
                                                   }
                                                   if (errors === _errs24) {
                                                     if (typeof data9 == "number" && isFinite(data9)) {
                                                       if (data9 > 8192 || isNaN(data9)) {
-                                                        validate44.errors = [{ instancePath: instancePath + "/photos/" + i0 + "/width", schemaPath: "#/$defs/TooltipPhotoV2/properties/width/maximum", keyword: "maximum", params: { comparison: "<=", limit: 8192 }, message: "must be <= 8192" }];
+                                                        validate46.errors = [{ instancePath: instancePath + "/photos/" + i0 + "/width", schemaPath: "#/$defs/TooltipPhotoV2/properties/width/maximum", keyword: "maximum", params: { comparison: "<=", limit: 8192 }, message: "must be <= 8192" }];
                                                         return false;
                                                       } else {
                                                         if (data9 < 1 || isNaN(data9)) {
-                                                          validate44.errors = [{ instancePath: instancePath + "/photos/" + i0 + "/width", schemaPath: "#/$defs/TooltipPhotoV2/properties/width/minimum", keyword: "minimum", params: { comparison: ">=", limit: 1 }, message: "must be >= 1" }];
+                                                          validate46.errors = [{ instancePath: instancePath + "/photos/" + i0 + "/width", schemaPath: "#/$defs/TooltipPhotoV2/properties/width/minimum", keyword: "minimum", params: { comparison: ">=", limit: 1 }, message: "must be >= 1" }];
                                                           return false;
                                                         }
                                                       }
@@ -11886,17 +12335,17 @@ var AtlasRuntime = (() => {
                                                     let data10 = data4.height;
                                                     const _errs26 = errors;
                                                     if (!(typeof data10 == "number" && (!(data10 % 1) && !isNaN(data10)) && isFinite(data10))) {
-                                                      validate44.errors = [{ instancePath: instancePath + "/photos/" + i0 + "/height", schemaPath: "#/$defs/TooltipPhotoV2/properties/height/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
+                                                      validate46.errors = [{ instancePath: instancePath + "/photos/" + i0 + "/height", schemaPath: "#/$defs/TooltipPhotoV2/properties/height/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
                                                       return false;
                                                     }
                                                     if (errors === _errs26) {
                                                       if (typeof data10 == "number" && isFinite(data10)) {
                                                         if (data10 > 8192 || isNaN(data10)) {
-                                                          validate44.errors = [{ instancePath: instancePath + "/photos/" + i0 + "/height", schemaPath: "#/$defs/TooltipPhotoV2/properties/height/maximum", keyword: "maximum", params: { comparison: "<=", limit: 8192 }, message: "must be <= 8192" }];
+                                                          validate46.errors = [{ instancePath: instancePath + "/photos/" + i0 + "/height", schemaPath: "#/$defs/TooltipPhotoV2/properties/height/maximum", keyword: "maximum", params: { comparison: "<=", limit: 8192 }, message: "must be <= 8192" }];
                                                           return false;
                                                         } else {
                                                           if (data10 < 1 || isNaN(data10)) {
-                                                            validate44.errors = [{ instancePath: instancePath + "/photos/" + i0 + "/height", schemaPath: "#/$defs/TooltipPhotoV2/properties/height/minimum", keyword: "minimum", params: { comparison: ">=", limit: 1 }, message: "must be >= 1" }];
+                                                            validate46.errors = [{ instancePath: instancePath + "/photos/" + i0 + "/height", schemaPath: "#/$defs/TooltipPhotoV2/properties/height/minimum", keyword: "minimum", params: { comparison: ">=", limit: 1 }, message: "must be >= 1" }];
                                                             return false;
                                                           }
                                                         }
@@ -11914,7 +12363,7 @@ var AtlasRuntime = (() => {
                                       }
                                     }
                                   } else {
-                                    validate44.errors = [{ instancePath: instancePath + "/photos/" + i0, schemaPath: "#/$defs/TooltipPhotoV2/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                                    validate46.errors = [{ instancePath: instancePath + "/photos/" + i0, schemaPath: "#/$defs/TooltipPhotoV2/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                                     return false;
                                   }
                                 }
@@ -11925,7 +12374,7 @@ var AtlasRuntime = (() => {
                               }
                             }
                           } else {
-                            validate44.errors = [{ instancePath: instancePath + "/photos", schemaPath: "#/properties/photos/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                            validate46.errors = [{ instancePath: instancePath + "/photos", schemaPath: "#/properties/photos/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                             return false;
                           }
                         }
@@ -11940,15 +12389,15 @@ var AtlasRuntime = (() => {
                           if (errors === _errs28) {
                             if (Array.isArray(data11)) {
                               if (data11.length > 46) {
-                                validate44.errors = [{ instancePath: instancePath + "/blocks", schemaPath: "#/properties/blocks/maxItems", keyword: "maxItems", params: { limit: 46 }, message: "must NOT have more than 46 items" }];
+                                validate46.errors = [{ instancePath: instancePath + "/blocks", schemaPath: "#/properties/blocks/maxItems", keyword: "maxItems", params: { limit: 46 }, message: "must NOT have more than 46 items" }];
                                 return false;
                               } else {
                                 var valid6 = true;
                                 const len1 = data11.length;
                                 for (let i1 = 0; i1 < len1; i1++) {
                                   const _errs30 = errors;
-                                  if (!validate42(data11[i1], { instancePath: instancePath + "/blocks/" + i1, parentData: data11, parentDataProperty: i1, rootData })) {
-                                    vErrors = vErrors === null ? validate42.errors : vErrors.concat(validate42.errors);
+                                  if (!validate44(data11[i1], { instancePath: instancePath + "/blocks/" + i1, parentData: data11, parentDataProperty: i1, rootData })) {
+                                    vErrors = vErrors === null ? validate44.errors : vErrors.concat(validate44.errors);
                                     errors = vErrors.length;
                                   }
                                   var valid6 = _errs30 === errors;
@@ -11958,7 +12407,7 @@ var AtlasRuntime = (() => {
                                 }
                               }
                             } else {
-                              validate44.errors = [{ instancePath: instancePath + "/blocks", schemaPath: "#/properties/blocks/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                              validate46.errors = [{ instancePath: instancePath + "/blocks", schemaPath: "#/properties/blocks/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                               return false;
                             }
                           }
@@ -11970,7 +12419,7 @@ var AtlasRuntime = (() => {
                           if (data.layout !== void 0 && func0.call(data, "layout")) {
                             const _errs31 = errors;
                             if ("flow" !== data.layout) {
-                              validate44.errors = [{ instancePath: instancePath + "/layout", schemaPath: "#/properties/layout/const", keyword: "const", params: { allowedValue: "flow" }, message: "must be equal to constant" }];
+                              validate46.errors = [{ instancePath: instancePath + "/layout", schemaPath: "#/properties/layout/const", keyword: "const", params: { allowedValue: "flow" }, message: "must be equal to constant" }];
                               return false;
                             }
                             var valid1 = _errs31 === errors;
@@ -11982,17 +12431,17 @@ var AtlasRuntime = (() => {
                               let data14 = data.gridGap;
                               const _errs32 = errors;
                               if (!(typeof data14 == "number" && (!(data14 % 1) && !isNaN(data14)) && isFinite(data14))) {
-                                validate44.errors = [{ instancePath: instancePath + "/gridGap", schemaPath: "#/properties/gridGap/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
+                                validate46.errors = [{ instancePath: instancePath + "/gridGap", schemaPath: "#/properties/gridGap/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
                                 return false;
                               }
                               if (errors === _errs32) {
                                 if (typeof data14 == "number" && isFinite(data14)) {
                                   if (data14 > 16 || isNaN(data14)) {
-                                    validate44.errors = [{ instancePath: instancePath + "/gridGap", schemaPath: "#/properties/gridGap/maximum", keyword: "maximum", params: { comparison: "<=", limit: 16 }, message: "must be <= 16" }];
+                                    validate46.errors = [{ instancePath: instancePath + "/gridGap", schemaPath: "#/properties/gridGap/maximum", keyword: "maximum", params: { comparison: "<=", limit: 16 }, message: "must be <= 16" }];
                                     return false;
                                   } else {
                                     if (data14 < 0 || isNaN(data14)) {
-                                      validate44.errors = [{ instancePath: instancePath + "/gridGap", schemaPath: "#/properties/gridGap/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
+                                      validate46.errors = [{ instancePath: instancePath + "/gridGap", schemaPath: "#/properties/gridGap/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
                                       return false;
                                     }
                                   }
@@ -12011,7 +12460,7 @@ var AtlasRuntime = (() => {
                                     const _errs36 = errors;
                                     for (const key2 of Object.keys(data15)) {
                                       if (!(key2 === "collect" || key2 === "link")) {
-                                        validate44.errors = [{ instancePath: instancePath + "/footer", schemaPath: "#/properties/footer/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key2 }, message: "must NOT have additional properties" }];
+                                        validate46.errors = [{ instancePath: instancePath + "/footer", schemaPath: "#/properties/footer/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key2 }, message: "must NOT have additional properties" }];
                                         return false;
                                         break;
                                       }
@@ -12020,7 +12469,7 @@ var AtlasRuntime = (() => {
                                       if (data15.collect !== void 0 && func0.call(data15, "collect")) {
                                         const _errs37 = errors;
                                         if (typeof data15.collect !== "boolean") {
-                                          validate44.errors = [{ instancePath: instancePath + "/footer/collect", schemaPath: "#/properties/footer/properties/collect/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
+                                          validate46.errors = [{ instancePath: instancePath + "/footer/collect", schemaPath: "#/properties/footer/properties/collect/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
                                           return false;
                                         }
                                         var valid7 = _errs37 === errors;
@@ -12035,13 +12484,13 @@ var AtlasRuntime = (() => {
                                             if (data17 && typeof data17 == "object" && !Array.isArray(data17)) {
                                               let missing5;
                                               if ((data17.text === void 0 || !func0.call(data17, "text")) && (missing5 = "text") || (data17.href === void 0 || !func0.call(data17, "href")) && (missing5 = "href")) {
-                                                validate44.errors = [{ instancePath: instancePath + "/footer/link", schemaPath: "#/properties/footer/properties/link/required", keyword: "required", params: { missingProperty: missing5 }, message: "must have required property '" + missing5 + "'" }];
+                                                validate46.errors = [{ instancePath: instancePath + "/footer/link", schemaPath: "#/properties/footer/properties/link/required", keyword: "required", params: { missingProperty: missing5 }, message: "must have required property '" + missing5 + "'" }];
                                                 return false;
                                               } else {
                                                 const _errs41 = errors;
                                                 for (const key3 of Object.keys(data17)) {
                                                   if (!(key3 === "text" || key3 === "href")) {
-                                                    validate44.errors = [{ instancePath: instancePath + "/footer/link", schemaPath: "#/properties/footer/properties/link/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key3 }, message: "must NOT have additional properties" }];
+                                                    validate46.errors = [{ instancePath: instancePath + "/footer/link", schemaPath: "#/properties/footer/properties/link/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key3 }, message: "must NOT have additional properties" }];
                                                     return false;
                                                     break;
                                                   }
@@ -12052,17 +12501,17 @@ var AtlasRuntime = (() => {
                                                     const _errs42 = errors;
                                                     if (errors === _errs42) {
                                                       if (typeof data18 === "string") {
-                                                        if (func61(data18) > 1e3) {
-                                                          validate44.errors = [{ instancePath: instancePath + "/footer/link/text", schemaPath: "#/properties/footer/properties/link/properties/text/maxLength", keyword: "maxLength", params: { limit: 1e3 }, message: "must NOT have more than 1000 characters" }];
+                                                        if (func54(data18) > 1e3) {
+                                                          validate46.errors = [{ instancePath: instancePath + "/footer/link/text", schemaPath: "#/properties/footer/properties/link/properties/text/maxLength", keyword: "maxLength", params: { limit: 1e3 }, message: "must NOT have more than 1000 characters" }];
                                                           return false;
                                                         } else {
-                                                          if (func61(data18) < 1) {
-                                                            validate44.errors = [{ instancePath: instancePath + "/footer/link/text", schemaPath: "#/properties/footer/properties/link/properties/text/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
+                                                          if (func54(data18) < 1) {
+                                                            validate46.errors = [{ instancePath: instancePath + "/footer/link/text", schemaPath: "#/properties/footer/properties/link/properties/text/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
                                                             return false;
                                                           }
                                                         }
                                                       } else {
-                                                        validate44.errors = [{ instancePath: instancePath + "/footer/link/text", schemaPath: "#/properties/footer/properties/link/properties/text/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                                        validate46.errors = [{ instancePath: instancePath + "/footer/link/text", schemaPath: "#/properties/footer/properties/link/properties/text/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                                         return false;
                                                       }
                                                     }
@@ -12076,17 +12525,17 @@ var AtlasRuntime = (() => {
                                                       const _errs44 = errors;
                                                       if (errors === _errs44) {
                                                         if (typeof data19 === "string") {
-                                                          if (func61(data19) > 2048) {
-                                                            validate44.errors = [{ instancePath: instancePath + "/footer/link/href", schemaPath: "#/properties/footer/properties/link/properties/href/maxLength", keyword: "maxLength", params: { limit: 2048 }, message: "must NOT have more than 2048 characters" }];
+                                                          if (func54(data19) > 2048) {
+                                                            validate46.errors = [{ instancePath: instancePath + "/footer/link/href", schemaPath: "#/properties/footer/properties/link/properties/href/maxLength", keyword: "maxLength", params: { limit: 2048 }, message: "must NOT have more than 2048 characters" }];
                                                             return false;
                                                           } else {
-                                                            if (func61(data19) < 1) {
-                                                              validate44.errors = [{ instancePath: instancePath + "/footer/link/href", schemaPath: "#/properties/footer/properties/link/properties/href/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
+                                                            if (func54(data19) < 1) {
+                                                              validate46.errors = [{ instancePath: instancePath + "/footer/link/href", schemaPath: "#/properties/footer/properties/link/properties/href/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
                                                               return false;
                                                             }
                                                           }
                                                         } else {
-                                                          validate44.errors = [{ instancePath: instancePath + "/footer/link/href", schemaPath: "#/properties/footer/properties/link/properties/href/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                                          validate46.errors = [{ instancePath: instancePath + "/footer/link/href", schemaPath: "#/properties/footer/properties/link/properties/href/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                                           return false;
                                                         }
                                                       }
@@ -12098,7 +12547,7 @@ var AtlasRuntime = (() => {
                                                 }
                                               }
                                             } else {
-                                              validate44.errors = [{ instancePath: instancePath + "/footer/link", schemaPath: "#/properties/footer/properties/link/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                                              validate46.errors = [{ instancePath: instancePath + "/footer/link", schemaPath: "#/properties/footer/properties/link/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                                               return false;
                                             }
                                           }
@@ -12109,7 +12558,7 @@ var AtlasRuntime = (() => {
                                       }
                                     }
                                   } else {
-                                    validate44.errors = [{ instancePath: instancePath + "/footer", schemaPath: "#/properties/footer/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                                    validate46.errors = [{ instancePath: instancePath + "/footer", schemaPath: "#/properties/footer/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                                     return false;
                                   }
                                 }
@@ -12126,7 +12575,7 @@ var AtlasRuntime = (() => {
                                       const _errs48 = errors;
                                       for (const key4 of Object.keys(data20)) {
                                         if (!(key4 === "textColor" || key4 === "titleColor" || key4 === "subtitleColor" || key4 === "mutedColor" || key4 === "ruleColor" || key4 === "background" || key4 === "border" || key4 === "thickness")) {
-                                          validate44.errors = [{ instancePath: instancePath + "/appearance", schemaPath: "#/properties/appearance/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key4 }, message: "must NOT have additional properties" }];
+                                          validate46.errors = [{ instancePath: instancePath + "/appearance", schemaPath: "#/properties/appearance/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key4 }, message: "must NOT have additional properties" }];
                                           return false;
                                           break;
                                         }
@@ -12154,7 +12603,7 @@ var AtlasRuntime = (() => {
                                             const _errs54 = errors;
                                             if (errors === _errs54) {
                                               if (typeof data21 === "string") {
-                                                if (!pattern4.test(data21)) {
+                                                if (!pattern0.test(data21)) {
                                                   const err4 = { instancePath: instancePath + "/appearance/textColor", schemaPath: "#/$defs/HexColorV1/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' };
                                                   if (vErrors === null) {
                                                     vErrors = [err4];
@@ -12184,7 +12633,7 @@ var AtlasRuntime = (() => {
                                               vErrors.push(err6);
                                             }
                                             errors++;
-                                            validate44.errors = vErrors;
+                                            validate46.errors = vErrors;
                                             return false;
                                           } else {
                                             errors = _errs50;
@@ -12207,12 +12656,12 @@ var AtlasRuntime = (() => {
                                             const _errs57 = errors;
                                             if (errors === _errs57) {
                                               if (typeof data22 === "string") {
-                                                if (!pattern4.test(data22)) {
-                                                  validate44.errors = [{ instancePath: instancePath + "/appearance/titleColor", schemaPath: "#/$defs/HexColorV1/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
+                                                if (!pattern0.test(data22)) {
+                                                  validate46.errors = [{ instancePath: instancePath + "/appearance/titleColor", schemaPath: "#/$defs/HexColorV1/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
                                                   return false;
                                                 }
                                               } else {
-                                                validate44.errors = [{ instancePath: instancePath + "/appearance/titleColor", schemaPath: "#/$defs/HexColorV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                                validate46.errors = [{ instancePath: instancePath + "/appearance/titleColor", schemaPath: "#/$defs/HexColorV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                                 return false;
                                               }
                                             }
@@ -12227,12 +12676,12 @@ var AtlasRuntime = (() => {
                                               const _errs60 = errors;
                                               if (errors === _errs60) {
                                                 if (typeof data23 === "string") {
-                                                  if (!pattern4.test(data23)) {
-                                                    validate44.errors = [{ instancePath: instancePath + "/appearance/subtitleColor", schemaPath: "#/$defs/HexColorV1/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
+                                                  if (!pattern0.test(data23)) {
+                                                    validate46.errors = [{ instancePath: instancePath + "/appearance/subtitleColor", schemaPath: "#/$defs/HexColorV1/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
                                                     return false;
                                                   }
                                                 } else {
-                                                  validate44.errors = [{ instancePath: instancePath + "/appearance/subtitleColor", schemaPath: "#/$defs/HexColorV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                                  validate46.errors = [{ instancePath: instancePath + "/appearance/subtitleColor", schemaPath: "#/$defs/HexColorV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                                   return false;
                                                 }
                                               }
@@ -12247,12 +12696,12 @@ var AtlasRuntime = (() => {
                                                 const _errs63 = errors;
                                                 if (errors === _errs63) {
                                                   if (typeof data24 === "string") {
-                                                    if (!pattern4.test(data24)) {
-                                                      validate44.errors = [{ instancePath: instancePath + "/appearance/mutedColor", schemaPath: "#/$defs/HexColorV1/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
+                                                    if (!pattern0.test(data24)) {
+                                                      validate46.errors = [{ instancePath: instancePath + "/appearance/mutedColor", schemaPath: "#/$defs/HexColorV1/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
                                                       return false;
                                                     }
                                                   } else {
-                                                    validate44.errors = [{ instancePath: instancePath + "/appearance/mutedColor", schemaPath: "#/$defs/HexColorV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                                    validate46.errors = [{ instancePath: instancePath + "/appearance/mutedColor", schemaPath: "#/$defs/HexColorV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                                     return false;
                                                   }
                                                 }
@@ -12267,12 +12716,12 @@ var AtlasRuntime = (() => {
                                                   const _errs66 = errors;
                                                   if (errors === _errs66) {
                                                     if (typeof data25 === "string") {
-                                                      if (!pattern4.test(data25)) {
-                                                        validate44.errors = [{ instancePath: instancePath + "/appearance/ruleColor", schemaPath: "#/$defs/HexColorV1/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
+                                                      if (!pattern0.test(data25)) {
+                                                        validate46.errors = [{ instancePath: instancePath + "/appearance/ruleColor", schemaPath: "#/$defs/HexColorV1/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
                                                         return false;
                                                       }
                                                     } else {
-                                                      validate44.errors = [{ instancePath: instancePath + "/appearance/ruleColor", schemaPath: "#/$defs/HexColorV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                                      validate46.errors = [{ instancePath: instancePath + "/appearance/ruleColor", schemaPath: "#/$defs/HexColorV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                                       return false;
                                                     }
                                                   }
@@ -12287,12 +12736,12 @@ var AtlasRuntime = (() => {
                                                     const _errs69 = errors;
                                                     if (errors === _errs69) {
                                                       if (typeof data26 === "string") {
-                                                        if (!pattern4.test(data26)) {
-                                                          validate44.errors = [{ instancePath: instancePath + "/appearance/background", schemaPath: "#/$defs/HexColorV1/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
+                                                        if (!pattern0.test(data26)) {
+                                                          validate46.errors = [{ instancePath: instancePath + "/appearance/background", schemaPath: "#/$defs/HexColorV1/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
                                                           return false;
                                                         }
                                                       } else {
-                                                        validate44.errors = [{ instancePath: instancePath + "/appearance/background", schemaPath: "#/$defs/HexColorV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                                        validate46.errors = [{ instancePath: instancePath + "/appearance/background", schemaPath: "#/$defs/HexColorV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                                         return false;
                                                       }
                                                     }
@@ -12307,12 +12756,12 @@ var AtlasRuntime = (() => {
                                                       const _errs72 = errors;
                                                       if (errors === _errs72) {
                                                         if (typeof data27 === "string") {
-                                                          if (!pattern4.test(data27)) {
-                                                            validate44.errors = [{ instancePath: instancePath + "/appearance/border", schemaPath: "#/$defs/HexColorV1/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
+                                                          if (!pattern0.test(data27)) {
+                                                            validate46.errors = [{ instancePath: instancePath + "/appearance/border", schemaPath: "#/$defs/HexColorV1/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
                                                             return false;
                                                           }
                                                         } else {
-                                                          validate44.errors = [{ instancePath: instancePath + "/appearance/border", schemaPath: "#/$defs/HexColorV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                                          validate46.errors = [{ instancePath: instancePath + "/appearance/border", schemaPath: "#/$defs/HexColorV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                                           return false;
                                                         }
                                                       }
@@ -12327,16 +12776,16 @@ var AtlasRuntime = (() => {
                                                         if (errors === _errs74) {
                                                           if (typeof data28 == "number" && isFinite(data28)) {
                                                             if (data28 > 32 || isNaN(data28)) {
-                                                              validate44.errors = [{ instancePath: instancePath + "/appearance/thickness", schemaPath: "#/properties/appearance/properties/thickness/maximum", keyword: "maximum", params: { comparison: "<=", limit: 32 }, message: "must be <= 32" }];
+                                                              validate46.errors = [{ instancePath: instancePath + "/appearance/thickness", schemaPath: "#/properties/appearance/properties/thickness/maximum", keyword: "maximum", params: { comparison: "<=", limit: 32 }, message: "must be <= 32" }];
                                                               return false;
                                                             } else {
                                                               if (data28 < 0 || isNaN(data28)) {
-                                                                validate44.errors = [{ instancePath: instancePath + "/appearance/thickness", schemaPath: "#/properties/appearance/properties/thickness/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
+                                                                validate46.errors = [{ instancePath: instancePath + "/appearance/thickness", schemaPath: "#/properties/appearance/properties/thickness/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
                                                                 return false;
                                                               }
                                                             }
                                                           } else {
-                                                            validate44.errors = [{ instancePath: instancePath + "/appearance/thickness", schemaPath: "#/properties/appearance/properties/thickness/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                                                            validate46.errors = [{ instancePath: instancePath + "/appearance/thickness", schemaPath: "#/properties/appearance/properties/thickness/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                                                             return false;
                                                           }
                                                         }
@@ -12353,7 +12802,7 @@ var AtlasRuntime = (() => {
                                         }
                                       }
                                     } else {
-                                      validate44.errors = [{ instancePath: instancePath + "/appearance", schemaPath: "#/properties/appearance/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                                      validate46.errors = [{ instancePath: instancePath + "/appearance", schemaPath: "#/properties/appearance/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                                       return false;
                                     }
                                   }
@@ -12374,15 +12823,15 @@ var AtlasRuntime = (() => {
           }
         }
       } else {
-        validate44.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+        validate46.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
         return false;
       }
     }
-    validate44.errors = vErrors;
+    validate46.errors = vErrors;
     return errors === 0;
   }
-  var schema56 = { "type": "object", "properties": { "area": { "type": ["string", "number"] }, "x": { "type": "number" }, "y": { "type": "number" }, "id": { "type": ["string", "number"] }, "linkId": { "type": ["string", "number"] }, "name": { "type": "string", "minLength": 1 }, "type": { "type": ["string", "number"] }, "pinStyle": { "$ref": "#/$defs/PinStyleV1" }, "tooltip": { "$ref": "#/$defs/TooltipCardV2" }, "destinations": { "type": "array", "items": { "$ref": "#/$defs/PositionV1" } }, "routes": { "type": "array", "items": { "$ref": "#/$defs/ActivityV1" } }, "photo": { "$ref": "#/$defs/PhotoV1" }, "facts": { "type": "array", "items": { "$ref": "#/$defs/ReferenceFactV1" } }, "factSections": { "type": "array", "items": { "$ref": "#/$defs/FactSectionV1" } } }, "required": ["area", "x", "y", "name", "type"], "additionalProperties": true };
-  function validate48(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  var schema65 = { "type": "object", "properties": { "area": { "type": ["string", "number"] }, "x": { "type": "number" }, "y": { "type": "number" }, "id": { "type": ["string", "number"] }, "linkId": { "type": ["string", "number"] }, "name": { "type": "string", "minLength": 1 }, "type": { "type": ["string", "number"] }, "pinStyle": { "$ref": "#/$defs/PinStyleV1" }, "tooltip": { "$ref": "#/$defs/TooltipCardV2" }, "destinations": { "type": "array", "items": { "$ref": "#/$defs/PositionV1" } }, "routes": { "type": "array", "items": { "$ref": "#/$defs/ActivityV1" } }, "photo": { "$ref": "#/$defs/PhotoV1" }, "facts": { "type": "array", "items": { "$ref": "#/$defs/ReferenceFactV1" } }, "factSections": { "type": "array", "items": { "$ref": "#/$defs/FactSectionV1" } } }, "required": ["area", "x", "y", "name", "type"], "additionalProperties": true };
+  function validate50(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     if (errors === 0) {
@@ -12390,7 +12839,7 @@ var AtlasRuntime = (() => {
         const _errs1 = errors;
         for (const key0 of Object.keys(data)) {
           if (!(key0 === "fillColor" || key0 === "fillOpacity" || key0 === "strokeColor" || key0 === "strokeWidth")) {
-            validate48.errors = [{ instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" }];
+            validate50.errors = [{ instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" }];
             return false;
             break;
           }
@@ -12402,12 +12851,12 @@ var AtlasRuntime = (() => {
             const _errs3 = errors;
             if (errors === _errs3) {
               if (typeof data0 === "string") {
-                if (!pattern4.test(data0)) {
-                  validate48.errors = [{ instancePath: instancePath + "/fillColor", schemaPath: "#/$defs/HexColorV1/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
+                if (!pattern0.test(data0)) {
+                  validate50.errors = [{ instancePath: instancePath + "/fillColor", schemaPath: "#/$defs/HexColorV1/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
                   return false;
                 }
               } else {
-                validate48.errors = [{ instancePath: instancePath + "/fillColor", schemaPath: "#/$defs/HexColorV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                validate50.errors = [{ instancePath: instancePath + "/fillColor", schemaPath: "#/$defs/HexColorV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                 return false;
               }
             }
@@ -12422,16 +12871,16 @@ var AtlasRuntime = (() => {
               if (errors === _errs5) {
                 if (typeof data1 == "number" && isFinite(data1)) {
                   if (data1 > 1 || isNaN(data1)) {
-                    validate48.errors = [{ instancePath: instancePath + "/fillOpacity", schemaPath: "#/properties/fillOpacity/maximum", keyword: "maximum", params: { comparison: "<=", limit: 1 }, message: "must be <= 1" }];
+                    validate50.errors = [{ instancePath: instancePath + "/fillOpacity", schemaPath: "#/properties/fillOpacity/maximum", keyword: "maximum", params: { comparison: "<=", limit: 1 }, message: "must be <= 1" }];
                     return false;
                   } else {
                     if (data1 < 0 || isNaN(data1)) {
-                      validate48.errors = [{ instancePath: instancePath + "/fillOpacity", schemaPath: "#/properties/fillOpacity/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
+                      validate50.errors = [{ instancePath: instancePath + "/fillOpacity", schemaPath: "#/properties/fillOpacity/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
                       return false;
                     }
                   }
                 } else {
-                  validate48.errors = [{ instancePath: instancePath + "/fillOpacity", schemaPath: "#/properties/fillOpacity/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                  validate50.errors = [{ instancePath: instancePath + "/fillOpacity", schemaPath: "#/properties/fillOpacity/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                   return false;
                 }
               }
@@ -12446,12 +12895,12 @@ var AtlasRuntime = (() => {
                 const _errs8 = errors;
                 if (errors === _errs8) {
                   if (typeof data2 === "string") {
-                    if (!pattern4.test(data2)) {
-                      validate48.errors = [{ instancePath: instancePath + "/strokeColor", schemaPath: "#/$defs/HexColorV1/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
+                    if (!pattern0.test(data2)) {
+                      validate50.errors = [{ instancePath: instancePath + "/strokeColor", schemaPath: "#/$defs/HexColorV1/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
                       return false;
                     }
                   } else {
-                    validate48.errors = [{ instancePath: instancePath + "/strokeColor", schemaPath: "#/$defs/HexColorV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                    validate50.errors = [{ instancePath: instancePath + "/strokeColor", schemaPath: "#/$defs/HexColorV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                     return false;
                   }
                 }
@@ -12466,16 +12915,16 @@ var AtlasRuntime = (() => {
                   if (errors === _errs10) {
                     if (typeof data3 == "number" && isFinite(data3)) {
                       if (data3 > 8 || isNaN(data3)) {
-                        validate48.errors = [{ instancePath: instancePath + "/strokeWidth", schemaPath: "#/properties/strokeWidth/maximum", keyword: "maximum", params: { comparison: "<=", limit: 8 }, message: "must be <= 8" }];
+                        validate50.errors = [{ instancePath: instancePath + "/strokeWidth", schemaPath: "#/properties/strokeWidth/maximum", keyword: "maximum", params: { comparison: "<=", limit: 8 }, message: "must be <= 8" }];
                         return false;
                       } else {
                         if (data3 < 0 || isNaN(data3)) {
-                          validate48.errors = [{ instancePath: instancePath + "/strokeWidth", schemaPath: "#/properties/strokeWidth/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
+                          validate50.errors = [{ instancePath: instancePath + "/strokeWidth", schemaPath: "#/properties/strokeWidth/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
                           return false;
                         }
                       }
                     } else {
-                      validate48.errors = [{ instancePath: instancePath + "/strokeWidth", schemaPath: "#/properties/strokeWidth/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                      validate50.errors = [{ instancePath: instancePath + "/strokeWidth", schemaPath: "#/properties/strokeWidth/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                       return false;
                     }
                   }
@@ -12488,28 +12937,28 @@ var AtlasRuntime = (() => {
           }
         }
       } else {
-        validate48.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+        validate50.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
         return false;
       }
     }
-    validate48.errors = vErrors;
+    validate50.errors = vErrors;
     return errors === 0;
   }
-  function validate47(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  function validate49(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     if (errors === 0) {
       if (data && typeof data == "object" && !Array.isArray(data)) {
         let missing0;
         if ((data.area === void 0 || !func0.call(data, "area")) && (missing0 = "area") || (data.x === void 0 || !func0.call(data, "x")) && (missing0 = "x") || (data.y === void 0 || !func0.call(data, "y")) && (missing0 = "y") || (data.name === void 0 || !func0.call(data, "name")) && (missing0 = "name") || (data.type === void 0 || !func0.call(data, "type")) && (missing0 = "type")) {
-          validate47.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+          validate49.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
           return false;
         } else {
           if (data.area !== void 0 && func0.call(data, "area")) {
             let data0 = data.area;
             const _errs2 = errors;
             if (typeof data0 !== "string" && !(typeof data0 == "number" && isFinite(data0))) {
-              validate47.errors = [{ instancePath: instancePath + "/area", schemaPath: "#/properties/area/type", keyword: "type", params: { type: schema56.properties.area.type }, message: "must be string,number" }];
+              validate49.errors = [{ instancePath: instancePath + "/area", schemaPath: "#/properties/area/type", keyword: "type", params: { type: schema65.properties.area.type }, message: "must be string,number" }];
               return false;
             }
             var valid0 = _errs2 === errors;
@@ -12521,7 +12970,7 @@ var AtlasRuntime = (() => {
               let data1 = data.x;
               const _errs4 = errors;
               if (!(typeof data1 == "number" && isFinite(data1))) {
-                validate47.errors = [{ instancePath: instancePath + "/x", schemaPath: "#/properties/x/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                validate49.errors = [{ instancePath: instancePath + "/x", schemaPath: "#/properties/x/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                 return false;
               }
               var valid0 = _errs4 === errors;
@@ -12533,7 +12982,7 @@ var AtlasRuntime = (() => {
                 let data2 = data.y;
                 const _errs6 = errors;
                 if (!(typeof data2 == "number" && isFinite(data2))) {
-                  validate47.errors = [{ instancePath: instancePath + "/y", schemaPath: "#/properties/y/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                  validate49.errors = [{ instancePath: instancePath + "/y", schemaPath: "#/properties/y/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                   return false;
                 }
                 var valid0 = _errs6 === errors;
@@ -12545,7 +12994,7 @@ var AtlasRuntime = (() => {
                   let data3 = data.id;
                   const _errs8 = errors;
                   if (typeof data3 !== "string" && !(typeof data3 == "number" && isFinite(data3))) {
-                    validate47.errors = [{ instancePath: instancePath + "/id", schemaPath: "#/properties/id/type", keyword: "type", params: { type: schema56.properties.id.type }, message: "must be string,number" }];
+                    validate49.errors = [{ instancePath: instancePath + "/id", schemaPath: "#/properties/id/type", keyword: "type", params: { type: schema65.properties.id.type }, message: "must be string,number" }];
                     return false;
                   }
                   var valid0 = _errs8 === errors;
@@ -12557,7 +13006,7 @@ var AtlasRuntime = (() => {
                     let data4 = data.linkId;
                     const _errs10 = errors;
                     if (typeof data4 !== "string" && !(typeof data4 == "number" && isFinite(data4))) {
-                      validate47.errors = [{ instancePath: instancePath + "/linkId", schemaPath: "#/properties/linkId/type", keyword: "type", params: { type: schema56.properties.linkId.type }, message: "must be string,number" }];
+                      validate49.errors = [{ instancePath: instancePath + "/linkId", schemaPath: "#/properties/linkId/type", keyword: "type", params: { type: schema65.properties.linkId.type }, message: "must be string,number" }];
                       return false;
                     }
                     var valid0 = _errs10 === errors;
@@ -12570,12 +13019,12 @@ var AtlasRuntime = (() => {
                       const _errs12 = errors;
                       if (errors === _errs12) {
                         if (typeof data5 === "string") {
-                          if (func61(data5) < 1) {
-                            validate47.errors = [{ instancePath: instancePath + "/name", schemaPath: "#/properties/name/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
+                          if (func54(data5) < 1) {
+                            validate49.errors = [{ instancePath: instancePath + "/name", schemaPath: "#/properties/name/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
                             return false;
                           }
                         } else {
-                          validate47.errors = [{ instancePath: instancePath + "/name", schemaPath: "#/properties/name/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                          validate49.errors = [{ instancePath: instancePath + "/name", schemaPath: "#/properties/name/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                           return false;
                         }
                       }
@@ -12588,7 +13037,7 @@ var AtlasRuntime = (() => {
                         let data6 = data.type;
                         const _errs14 = errors;
                         if (typeof data6 !== "string" && !(typeof data6 == "number" && isFinite(data6))) {
-                          validate47.errors = [{ instancePath: instancePath + "/type", schemaPath: "#/properties/type/type", keyword: "type", params: { type: schema56.properties.type.type }, message: "must be string,number" }];
+                          validate49.errors = [{ instancePath: instancePath + "/type", schemaPath: "#/properties/type/type", keyword: "type", params: { type: schema65.properties.type.type }, message: "must be string,number" }];
                           return false;
                         }
                         var valid0 = _errs14 === errors;
@@ -12598,8 +13047,8 @@ var AtlasRuntime = (() => {
                       if (valid0) {
                         if (data.pinStyle !== void 0 && func0.call(data, "pinStyle")) {
                           const _errs16 = errors;
-                          if (!validate48(data.pinStyle, { instancePath: instancePath + "/pinStyle", parentData: data, parentDataProperty: "pinStyle", rootData })) {
-                            vErrors = vErrors === null ? validate48.errors : vErrors.concat(validate48.errors);
+                          if (!validate50(data.pinStyle, { instancePath: instancePath + "/pinStyle", parentData: data, parentDataProperty: "pinStyle", rootData })) {
+                            vErrors = vErrors === null ? validate50.errors : vErrors.concat(validate50.errors);
                             errors = vErrors.length;
                           }
                           var valid0 = _errs16 === errors;
@@ -12609,8 +13058,8 @@ var AtlasRuntime = (() => {
                         if (valid0) {
                           if (data.tooltip !== void 0 && func0.call(data, "tooltip")) {
                             const _errs17 = errors;
-                            if (!validate44(data.tooltip, { instancePath: instancePath + "/tooltip", parentData: data, parentDataProperty: "tooltip", rootData })) {
-                              vErrors = vErrors === null ? validate44.errors : vErrors.concat(validate44.errors);
+                            if (!validate46(data.tooltip, { instancePath: instancePath + "/tooltip", parentData: data, parentDataProperty: "tooltip", rootData })) {
+                              vErrors = vErrors === null ? validate46.errors : vErrors.concat(validate46.errors);
                               errors = vErrors.length;
                             }
                             var valid0 = _errs17 === errors;
@@ -12633,14 +13082,14 @@ var AtlasRuntime = (() => {
                                       if (data10 && typeof data10 == "object" && !Array.isArray(data10)) {
                                         let missing1;
                                         if ((data10.area === void 0 || !func0.call(data10, "area")) && (missing1 = "area") || (data10.x === void 0 || !func0.call(data10, "x")) && (missing1 = "x") || (data10.y === void 0 || !func0.call(data10, "y")) && (missing1 = "y")) {
-                                          validate47.errors = [{ instancePath: instancePath + "/destinations/" + i0, schemaPath: "#/$defs/PositionV1/required", keyword: "required", params: { missingProperty: missing1 }, message: "must have required property '" + missing1 + "'" }];
+                                          validate49.errors = [{ instancePath: instancePath + "/destinations/" + i0, schemaPath: "#/$defs/PositionV1/required", keyword: "required", params: { missingProperty: missing1 }, message: "must have required property '" + missing1 + "'" }];
                                           return false;
                                         } else {
                                           if (data10.area !== void 0 && func0.call(data10, "area")) {
                                             let data11 = data10.area;
                                             const _errs24 = errors;
                                             if (typeof data11 !== "string" && !(typeof data11 == "number" && isFinite(data11))) {
-                                              validate47.errors = [{ instancePath: instancePath + "/destinations/" + i0 + "/area", schemaPath: "#/$defs/PositionV1/properties/area/type", keyword: "type", params: { type: schema31.properties.area.type }, message: "must be string,number" }];
+                                              validate49.errors = [{ instancePath: instancePath + "/destinations/" + i0 + "/area", schemaPath: "#/$defs/PositionV1/properties/area/type", keyword: "type", params: { type: schema40.properties.area.type }, message: "must be string,number" }];
                                               return false;
                                             }
                                             var valid3 = _errs24 === errors;
@@ -12652,7 +13101,7 @@ var AtlasRuntime = (() => {
                                               let data12 = data10.x;
                                               const _errs26 = errors;
                                               if (!(typeof data12 == "number" && isFinite(data12))) {
-                                                validate47.errors = [{ instancePath: instancePath + "/destinations/" + i0 + "/x", schemaPath: "#/$defs/PositionV1/properties/x/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                                                validate49.errors = [{ instancePath: instancePath + "/destinations/" + i0 + "/x", schemaPath: "#/$defs/PositionV1/properties/x/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                                                 return false;
                                               }
                                               var valid3 = _errs26 === errors;
@@ -12664,7 +13113,7 @@ var AtlasRuntime = (() => {
                                                 let data13 = data10.y;
                                                 const _errs28 = errors;
                                                 if (!(typeof data13 == "number" && isFinite(data13))) {
-                                                  validate47.errors = [{ instancePath: instancePath + "/destinations/" + i0 + "/y", schemaPath: "#/$defs/PositionV1/properties/y/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                                                  validate49.errors = [{ instancePath: instancePath + "/destinations/" + i0 + "/y", schemaPath: "#/$defs/PositionV1/properties/y/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                                                   return false;
                                                 }
                                                 var valid3 = _errs28 === errors;
@@ -12675,7 +13124,7 @@ var AtlasRuntime = (() => {
                                           }
                                         }
                                       } else {
-                                        validate47.errors = [{ instancePath: instancePath + "/destinations/" + i0, schemaPath: "#/$defs/PositionV1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                                        validate49.errors = [{ instancePath: instancePath + "/destinations/" + i0, schemaPath: "#/$defs/PositionV1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                                         return false;
                                       }
                                     }
@@ -12685,7 +13134,7 @@ var AtlasRuntime = (() => {
                                     }
                                   }
                                 } else {
-                                  validate47.errors = [{ instancePath: instancePath + "/destinations", schemaPath: "#/properties/destinations/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                                  validate49.errors = [{ instancePath: instancePath + "/destinations", schemaPath: "#/properties/destinations/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                                   return false;
                                 }
                               }
@@ -12703,8 +13152,8 @@ var AtlasRuntime = (() => {
                                     const len1 = data14.length;
                                     for (let i1 = 0; i1 < len1; i1++) {
                                       const _errs32 = errors;
-                                      if (!validate37(data14[i1], { instancePath: instancePath + "/routes/" + i1, parentData: data14, parentDataProperty: i1, rootData })) {
-                                        vErrors = vErrors === null ? validate37.errors : vErrors.concat(validate37.errors);
+                                      if (!validate39(data14[i1], { instancePath: instancePath + "/routes/" + i1, parentData: data14, parentDataProperty: i1, rootData })) {
+                                        vErrors = vErrors === null ? validate39.errors : vErrors.concat(validate39.errors);
                                         errors = vErrors.length;
                                       }
                                       var valid4 = _errs32 === errors;
@@ -12713,7 +13162,7 @@ var AtlasRuntime = (() => {
                                       }
                                     }
                                   } else {
-                                    validate47.errors = [{ instancePath: instancePath + "/routes", schemaPath: "#/properties/routes/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                                    validate49.errors = [{ instancePath: instancePath + "/routes", schemaPath: "#/properties/routes/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                                     return false;
                                   }
                                 }
@@ -12730,7 +13179,7 @@ var AtlasRuntime = (() => {
                                     if (data16 && typeof data16 == "object" && !Array.isArray(data16)) {
                                       let missing2;
                                       if ((data16.source === void 0 || !func0.call(data16, "source")) && (missing2 = "source")) {
-                                        validate47.errors = [{ instancePath: instancePath + "/photo", schemaPath: "#/$defs/PhotoV1/required", keyword: "required", params: { missingProperty: missing2 }, message: "must have required property '" + missing2 + "'" }];
+                                        validate49.errors = [{ instancePath: instancePath + "/photo", schemaPath: "#/$defs/PhotoV1/required", keyword: "required", params: { missingProperty: missing2 }, message: "must have required property '" + missing2 + "'" }];
                                         return false;
                                       } else {
                                         if (data16.source !== void 0 && func0.call(data16, "source")) {
@@ -12738,12 +13187,12 @@ var AtlasRuntime = (() => {
                                           const _errs37 = errors;
                                           if (errors === _errs37) {
                                             if (typeof data17 === "string") {
-                                              if (func61(data17) < 1) {
-                                                validate47.errors = [{ instancePath: instancePath + "/photo/source", schemaPath: "#/$defs/PhotoV1/properties/source/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
+                                              if (func54(data17) < 1) {
+                                                validate49.errors = [{ instancePath: instancePath + "/photo/source", schemaPath: "#/$defs/PhotoV1/properties/source/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
                                                 return false;
                                               }
                                             } else {
-                                              validate47.errors = [{ instancePath: instancePath + "/photo/source", schemaPath: "#/$defs/PhotoV1/properties/source/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                              validate49.errors = [{ instancePath: instancePath + "/photo/source", schemaPath: "#/$defs/PhotoV1/properties/source/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                               return false;
                                             }
                                           }
@@ -12755,7 +13204,7 @@ var AtlasRuntime = (() => {
                                           if (data16.preview !== void 0 && func0.call(data16, "preview")) {
                                             const _errs39 = errors;
                                             if (typeof data16.preview !== "string") {
-                                              validate47.errors = [{ instancePath: instancePath + "/photo/preview", schemaPath: "#/$defs/PhotoV1/properties/preview/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                              validate49.errors = [{ instancePath: instancePath + "/photo/preview", schemaPath: "#/$defs/PhotoV1/properties/preview/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                               return false;
                                             }
                                             var valid6 = _errs39 === errors;
@@ -12769,11 +13218,11 @@ var AtlasRuntime = (() => {
                                               if (errors === _errs41) {
                                                 if (typeof data19 == "number" && isFinite(data19)) {
                                                   if (data19 <= 0 || isNaN(data19)) {
-                                                    validate47.errors = [{ instancePath: instancePath + "/photo/width", schemaPath: "#/$defs/PhotoV1/properties/width/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
+                                                    validate49.errors = [{ instancePath: instancePath + "/photo/width", schemaPath: "#/$defs/PhotoV1/properties/width/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
                                                     return false;
                                                   }
                                                 } else {
-                                                  validate47.errors = [{ instancePath: instancePath + "/photo/width", schemaPath: "#/$defs/PhotoV1/properties/width/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                                                  validate49.errors = [{ instancePath: instancePath + "/photo/width", schemaPath: "#/$defs/PhotoV1/properties/width/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                                                   return false;
                                                 }
                                               }
@@ -12788,11 +13237,11 @@ var AtlasRuntime = (() => {
                                                 if (errors === _errs43) {
                                                   if (typeof data20 == "number" && isFinite(data20)) {
                                                     if (data20 <= 0 || isNaN(data20)) {
-                                                      validate47.errors = [{ instancePath: instancePath + "/photo/height", schemaPath: "#/$defs/PhotoV1/properties/height/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
+                                                      validate49.errors = [{ instancePath: instancePath + "/photo/height", schemaPath: "#/$defs/PhotoV1/properties/height/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
                                                       return false;
                                                     }
                                                   } else {
-                                                    validate47.errors = [{ instancePath: instancePath + "/photo/height", schemaPath: "#/$defs/PhotoV1/properties/height/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                                                    validate49.errors = [{ instancePath: instancePath + "/photo/height", schemaPath: "#/$defs/PhotoV1/properties/height/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                                                     return false;
                                                   }
                                                 }
@@ -12805,7 +13254,7 @@ var AtlasRuntime = (() => {
                                         }
                                       }
                                     } else {
-                                      validate47.errors = [{ instancePath: instancePath + "/photo", schemaPath: "#/$defs/PhotoV1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                                      validate49.errors = [{ instancePath: instancePath + "/photo", schemaPath: "#/$defs/PhotoV1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                                       return false;
                                     }
                                   }
@@ -12829,7 +13278,7 @@ var AtlasRuntime = (() => {
                                             if (data22 && typeof data22 == "object" && !Array.isArray(data22)) {
                                               let missing3;
                                               if ((data22.label === void 0 || !func0.call(data22, "label")) && (missing3 = "label") || (data22.value === void 0 || !func0.call(data22, "value")) && (missing3 = "value")) {
-                                                validate47.errors = [{ instancePath: instancePath + "/facts/" + i2, schemaPath: "#/$defs/ReferenceFactV1/required", keyword: "required", params: { missingProperty: missing3 }, message: "must have required property '" + missing3 + "'" }];
+                                                validate49.errors = [{ instancePath: instancePath + "/facts/" + i2, schemaPath: "#/$defs/ReferenceFactV1/required", keyword: "required", params: { missingProperty: missing3 }, message: "must have required property '" + missing3 + "'" }];
                                                 return false;
                                               } else {
                                                 if (data22.label !== void 0 && func0.call(data22, "label")) {
@@ -12837,12 +13286,12 @@ var AtlasRuntime = (() => {
                                                   const _errs51 = errors;
                                                   if (errors === _errs51) {
                                                     if (typeof data23 === "string") {
-                                                      if (func61(data23) < 1) {
-                                                        validate47.errors = [{ instancePath: instancePath + "/facts/" + i2 + "/label", schemaPath: "#/$defs/ReferenceFactV1/properties/label/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
+                                                      if (func54(data23) < 1) {
+                                                        validate49.errors = [{ instancePath: instancePath + "/facts/" + i2 + "/label", schemaPath: "#/$defs/ReferenceFactV1/properties/label/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
                                                         return false;
                                                       }
                                                     } else {
-                                                      validate47.errors = [{ instancePath: instancePath + "/facts/" + i2 + "/label", schemaPath: "#/$defs/ReferenceFactV1/properties/label/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                                      validate49.errors = [{ instancePath: instancePath + "/facts/" + i2 + "/label", schemaPath: "#/$defs/ReferenceFactV1/properties/label/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                                       return false;
                                                     }
                                                   }
@@ -12855,7 +13304,7 @@ var AtlasRuntime = (() => {
                                                     let data24 = data22.value;
                                                     const _errs53 = errors;
                                                     if (typeof data24 !== "string" && !(typeof data24 == "number" && isFinite(data24)) && typeof data24 !== "boolean" && data24 !== null) {
-                                                      validate47.errors = [{ instancePath: instancePath + "/facts/" + i2 + "/value", schemaPath: "#/$defs/ReferenceFactV1/properties/value/type", keyword: "type", params: { type: schema15.properties.value.type }, message: "must be string,number,boolean,null" }];
+                                                      validate49.errors = [{ instancePath: instancePath + "/facts/" + i2 + "/value", schemaPath: "#/$defs/ReferenceFactV1/properties/value/type", keyword: "type", params: { type: schema24.properties.value.type }, message: "must be string,number,boolean,null" }];
                                                       return false;
                                                     }
                                                     var valid9 = _errs53 === errors;
@@ -12866,7 +13315,7 @@ var AtlasRuntime = (() => {
                                                     if (data22.note !== void 0 && func0.call(data22, "note")) {
                                                       const _errs55 = errors;
                                                       if (typeof data22.note !== "string") {
-                                                        validate47.errors = [{ instancePath: instancePath + "/facts/" + i2 + "/note", schemaPath: "#/$defs/ReferenceFactV1/properties/note/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                                        validate49.errors = [{ instancePath: instancePath + "/facts/" + i2 + "/note", schemaPath: "#/$defs/ReferenceFactV1/properties/note/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                                         return false;
                                                       }
                                                       var valid9 = _errs55 === errors;
@@ -12877,7 +13326,7 @@ var AtlasRuntime = (() => {
                                                 }
                                               }
                                             } else {
-                                              validate47.errors = [{ instancePath: instancePath + "/facts/" + i2, schemaPath: "#/$defs/ReferenceFactV1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                                              validate49.errors = [{ instancePath: instancePath + "/facts/" + i2, schemaPath: "#/$defs/ReferenceFactV1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                                               return false;
                                             }
                                           }
@@ -12887,7 +13336,7 @@ var AtlasRuntime = (() => {
                                           }
                                         }
                                       } else {
-                                        validate47.errors = [{ instancePath: instancePath + "/facts", schemaPath: "#/properties/facts/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                                        validate49.errors = [{ instancePath: instancePath + "/facts", schemaPath: "#/properties/facts/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                                         return false;
                                       }
                                     }
@@ -12905,8 +13354,8 @@ var AtlasRuntime = (() => {
                                           const len3 = data26.length;
                                           for (let i3 = 0; i3 < len3; i3++) {
                                             const _errs59 = errors;
-                                            if (!validate15(data26[i3], { instancePath: instancePath + "/factSections/" + i3, parentData: data26, parentDataProperty: i3, rootData })) {
-                                              vErrors = vErrors === null ? validate15.errors : vErrors.concat(validate15.errors);
+                                            if (!validate17(data26[i3], { instancePath: instancePath + "/factSections/" + i3, parentData: data26, parentDataProperty: i3, rootData })) {
+                                              vErrors = vErrors === null ? validate17.errors : vErrors.concat(validate17.errors);
                                               errors = vErrors.length;
                                             }
                                             var valid10 = _errs59 === errors;
@@ -12915,7 +13364,7 @@ var AtlasRuntime = (() => {
                                             }
                                           }
                                         } else {
-                                          validate47.errors = [{ instancePath: instancePath + "/factSections", schemaPath: "#/properties/factSections/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                                          validate49.errors = [{ instancePath: instancePath + "/factSections", schemaPath: "#/properties/factSections/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                                           return false;
                                         }
                                       }
@@ -12938,20 +13387,20 @@ var AtlasRuntime = (() => {
           }
         }
       } else {
-        validate47.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+        validate49.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
         return false;
       }
     }
-    validate47.errors = vErrors;
+    validate49.errors = vErrors;
     return errors === 0;
   }
-  var schema63 = { "allOf": [{ "$ref": "#/$defs/ActivityV1" }, { "type": "object", "properties": { "type": { "type": ["string", "number"] }, "pin": { "$ref": "#/$defs/PositionV1" }, "interior": { "$ref": "#/$defs/PositionV1" } }, "required": ["type", "pin"], "additionalProperties": true }] };
-  function validate53(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  var schema72 = { "allOf": [{ "$ref": "#/$defs/ActivityV1" }, { "type": "object", "properties": { "type": { "type": ["string", "number"] }, "pin": { "$ref": "#/$defs/PositionV1" }, "interior": { "$ref": "#/$defs/PositionV1" } }, "required": ["type", "pin"], "additionalProperties": true }] };
+  function validate55(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     const _errs0 = errors;
-    if (!validate37(data, { instancePath, parentData, parentDataProperty, rootData })) {
-      vErrors = vErrors === null ? validate37.errors : vErrors.concat(validate37.errors);
+    if (!validate39(data, { instancePath, parentData, parentDataProperty, rootData })) {
+      vErrors = vErrors === null ? validate39.errors : vErrors.concat(validate39.errors);
       errors = vErrors.length;
     }
     var valid0 = _errs0 === errors;
@@ -12961,14 +13410,14 @@ var AtlasRuntime = (() => {
         if (data && typeof data == "object" && !Array.isArray(data)) {
           let missing0;
           if ((data.type === void 0 || !func0.call(data, "type")) && (missing0 = "type") || (data.pin === void 0 || !func0.call(data, "pin")) && (missing0 = "pin")) {
-            validate53.errors = [{ instancePath, schemaPath: "#/allOf/1/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+            validate55.errors = [{ instancePath, schemaPath: "#/allOf/1/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
             return false;
           } else {
             if (data.type !== void 0 && func0.call(data, "type")) {
               let data0 = data.type;
               const _errs4 = errors;
               if (typeof data0 !== "string" && !(typeof data0 == "number" && isFinite(data0))) {
-                validate53.errors = [{ instancePath: instancePath + "/type", schemaPath: "#/allOf/1/properties/type/type", keyword: "type", params: { type: schema63.allOf[1].properties.type.type }, message: "must be string,number" }];
+                validate55.errors = [{ instancePath: instancePath + "/type", schemaPath: "#/allOf/1/properties/type/type", keyword: "type", params: { type: schema72.allOf[1].properties.type.type }, message: "must be string,number" }];
                 return false;
               }
               var valid1 = _errs4 === errors;
@@ -12984,14 +13433,14 @@ var AtlasRuntime = (() => {
                   if (data1 && typeof data1 == "object" && !Array.isArray(data1)) {
                     let missing1;
                     if ((data1.area === void 0 || !func0.call(data1, "area")) && (missing1 = "area") || (data1.x === void 0 || !func0.call(data1, "x")) && (missing1 = "x") || (data1.y === void 0 || !func0.call(data1, "y")) && (missing1 = "y")) {
-                      validate53.errors = [{ instancePath: instancePath + "/pin", schemaPath: "#/$defs/PositionV1/required", keyword: "required", params: { missingProperty: missing1 }, message: "must have required property '" + missing1 + "'" }];
+                      validate55.errors = [{ instancePath: instancePath + "/pin", schemaPath: "#/$defs/PositionV1/required", keyword: "required", params: { missingProperty: missing1 }, message: "must have required property '" + missing1 + "'" }];
                       return false;
                     } else {
                       if (data1.area !== void 0 && func0.call(data1, "area")) {
                         let data2 = data1.area;
                         const _errs10 = errors;
                         if (typeof data2 !== "string" && !(typeof data2 == "number" && isFinite(data2))) {
-                          validate53.errors = [{ instancePath: instancePath + "/pin/area", schemaPath: "#/$defs/PositionV1/properties/area/type", keyword: "type", params: { type: schema31.properties.area.type }, message: "must be string,number" }];
+                          validate55.errors = [{ instancePath: instancePath + "/pin/area", schemaPath: "#/$defs/PositionV1/properties/area/type", keyword: "type", params: { type: schema40.properties.area.type }, message: "must be string,number" }];
                           return false;
                         }
                         var valid3 = _errs10 === errors;
@@ -13003,7 +13452,7 @@ var AtlasRuntime = (() => {
                           let data3 = data1.x;
                           const _errs12 = errors;
                           if (!(typeof data3 == "number" && isFinite(data3))) {
-                            validate53.errors = [{ instancePath: instancePath + "/pin/x", schemaPath: "#/$defs/PositionV1/properties/x/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                            validate55.errors = [{ instancePath: instancePath + "/pin/x", schemaPath: "#/$defs/PositionV1/properties/x/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                             return false;
                           }
                           var valid3 = _errs12 === errors;
@@ -13015,7 +13464,7 @@ var AtlasRuntime = (() => {
                             let data4 = data1.y;
                             const _errs14 = errors;
                             if (!(typeof data4 == "number" && isFinite(data4))) {
-                              validate53.errors = [{ instancePath: instancePath + "/pin/y", schemaPath: "#/$defs/PositionV1/properties/y/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                              validate55.errors = [{ instancePath: instancePath + "/pin/y", schemaPath: "#/$defs/PositionV1/properties/y/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                               return false;
                             }
                             var valid3 = _errs14 === errors;
@@ -13026,7 +13475,7 @@ var AtlasRuntime = (() => {
                       }
                     }
                   } else {
-                    validate53.errors = [{ instancePath: instancePath + "/pin", schemaPath: "#/$defs/PositionV1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                    validate55.errors = [{ instancePath: instancePath + "/pin", schemaPath: "#/$defs/PositionV1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                     return false;
                   }
                 }
@@ -13043,14 +13492,14 @@ var AtlasRuntime = (() => {
                     if (data5 && typeof data5 == "object" && !Array.isArray(data5)) {
                       let missing2;
                       if ((data5.area === void 0 || !func0.call(data5, "area")) && (missing2 = "area") || (data5.x === void 0 || !func0.call(data5, "x")) && (missing2 = "x") || (data5.y === void 0 || !func0.call(data5, "y")) && (missing2 = "y")) {
-                        validate53.errors = [{ instancePath: instancePath + "/interior", schemaPath: "#/$defs/PositionV1/required", keyword: "required", params: { missingProperty: missing2 }, message: "must have required property '" + missing2 + "'" }];
+                        validate55.errors = [{ instancePath: instancePath + "/interior", schemaPath: "#/$defs/PositionV1/required", keyword: "required", params: { missingProperty: missing2 }, message: "must have required property '" + missing2 + "'" }];
                         return false;
                       } else {
                         if (data5.area !== void 0 && func0.call(data5, "area")) {
                           let data6 = data5.area;
                           const _errs20 = errors;
                           if (typeof data6 !== "string" && !(typeof data6 == "number" && isFinite(data6))) {
-                            validate53.errors = [{ instancePath: instancePath + "/interior/area", schemaPath: "#/$defs/PositionV1/properties/area/type", keyword: "type", params: { type: schema31.properties.area.type }, message: "must be string,number" }];
+                            validate55.errors = [{ instancePath: instancePath + "/interior/area", schemaPath: "#/$defs/PositionV1/properties/area/type", keyword: "type", params: { type: schema40.properties.area.type }, message: "must be string,number" }];
                             return false;
                           }
                           var valid5 = _errs20 === errors;
@@ -13062,7 +13511,7 @@ var AtlasRuntime = (() => {
                             let data7 = data5.x;
                             const _errs22 = errors;
                             if (!(typeof data7 == "number" && isFinite(data7))) {
-                              validate53.errors = [{ instancePath: instancePath + "/interior/x", schemaPath: "#/$defs/PositionV1/properties/x/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                              validate55.errors = [{ instancePath: instancePath + "/interior/x", schemaPath: "#/$defs/PositionV1/properties/x/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                               return false;
                             }
                             var valid5 = _errs22 === errors;
@@ -13074,7 +13523,7 @@ var AtlasRuntime = (() => {
                               let data8 = data5.y;
                               const _errs24 = errors;
                               if (!(typeof data8 == "number" && isFinite(data8))) {
-                                validate53.errors = [{ instancePath: instancePath + "/interior/y", schemaPath: "#/$defs/PositionV1/properties/y/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                                validate55.errors = [{ instancePath: instancePath + "/interior/y", schemaPath: "#/$defs/PositionV1/properties/y/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                                 return false;
                               }
                               var valid5 = _errs24 === errors;
@@ -13085,7 +13534,7 @@ var AtlasRuntime = (() => {
                         }
                       }
                     } else {
-                      validate53.errors = [{ instancePath: instancePath + "/interior", schemaPath: "#/$defs/PositionV1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                      validate55.errors = [{ instancePath: instancePath + "/interior", schemaPath: "#/$defs/PositionV1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                       return false;
                     }
                   }
@@ -13097,16 +13546,16 @@ var AtlasRuntime = (() => {
             }
           }
         } else {
-          validate53.errors = [{ instancePath, schemaPath: "#/allOf/1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+          validate55.errors = [{ instancePath, schemaPath: "#/allOf/1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
           return false;
         }
       }
       var valid0 = _errs1 === errors;
     }
-    validate53.errors = vErrors;
+    validate55.errors = vErrors;
     return errors === 0;
   }
-  function validate57(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  function validate59(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     if (errors === 0) {
@@ -13114,7 +13563,7 @@ var AtlasRuntime = (() => {
         const _errs1 = errors;
         for (const key0 of Object.keys(data)) {
           if (!(key0 === "fillColor" || key0 === "fillOpacity" || key0 === "strokeColor" || key0 === "strokeWidth" || key0 === "shadow")) {
-            validate57.errors = [{ instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" }];
+            validate59.errors = [{ instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" }];
             return false;
             break;
           }
@@ -13126,12 +13575,12 @@ var AtlasRuntime = (() => {
             const _errs3 = errors;
             if (errors === _errs3) {
               if (typeof data0 === "string") {
-                if (!pattern4.test(data0)) {
-                  validate57.errors = [{ instancePath: instancePath + "/fillColor", schemaPath: "#/$defs/HexColorV1/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
+                if (!pattern0.test(data0)) {
+                  validate59.errors = [{ instancePath: instancePath + "/fillColor", schemaPath: "#/$defs/HexColorV1/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
                   return false;
                 }
               } else {
-                validate57.errors = [{ instancePath: instancePath + "/fillColor", schemaPath: "#/$defs/HexColorV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                validate59.errors = [{ instancePath: instancePath + "/fillColor", schemaPath: "#/$defs/HexColorV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                 return false;
               }
             }
@@ -13146,16 +13595,16 @@ var AtlasRuntime = (() => {
               if (errors === _errs5) {
                 if (typeof data1 == "number" && isFinite(data1)) {
                   if (data1 > 1 || isNaN(data1)) {
-                    validate57.errors = [{ instancePath: instancePath + "/fillOpacity", schemaPath: "#/properties/fillOpacity/maximum", keyword: "maximum", params: { comparison: "<=", limit: 1 }, message: "must be <= 1" }];
+                    validate59.errors = [{ instancePath: instancePath + "/fillOpacity", schemaPath: "#/properties/fillOpacity/maximum", keyword: "maximum", params: { comparison: "<=", limit: 1 }, message: "must be <= 1" }];
                     return false;
                   } else {
                     if (data1 < 0 || isNaN(data1)) {
-                      validate57.errors = [{ instancePath: instancePath + "/fillOpacity", schemaPath: "#/properties/fillOpacity/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
+                      validate59.errors = [{ instancePath: instancePath + "/fillOpacity", schemaPath: "#/properties/fillOpacity/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
                       return false;
                     }
                   }
                 } else {
-                  validate57.errors = [{ instancePath: instancePath + "/fillOpacity", schemaPath: "#/properties/fillOpacity/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                  validate59.errors = [{ instancePath: instancePath + "/fillOpacity", schemaPath: "#/properties/fillOpacity/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                   return false;
                 }
               }
@@ -13170,12 +13619,12 @@ var AtlasRuntime = (() => {
                 const _errs8 = errors;
                 if (errors === _errs8) {
                   if (typeof data2 === "string") {
-                    if (!pattern4.test(data2)) {
-                      validate57.errors = [{ instancePath: instancePath + "/strokeColor", schemaPath: "#/$defs/HexColorV1/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
+                    if (!pattern0.test(data2)) {
+                      validate59.errors = [{ instancePath: instancePath + "/strokeColor", schemaPath: "#/$defs/HexColorV1/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
                       return false;
                     }
                   } else {
-                    validate57.errors = [{ instancePath: instancePath + "/strokeColor", schemaPath: "#/$defs/HexColorV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                    validate59.errors = [{ instancePath: instancePath + "/strokeColor", schemaPath: "#/$defs/HexColorV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                     return false;
                   }
                 }
@@ -13190,16 +13639,16 @@ var AtlasRuntime = (() => {
                   if (errors === _errs10) {
                     if (typeof data3 == "number" && isFinite(data3)) {
                       if (data3 > 32 || isNaN(data3)) {
-                        validate57.errors = [{ instancePath: instancePath + "/strokeWidth", schemaPath: "#/properties/strokeWidth/maximum", keyword: "maximum", params: { comparison: "<=", limit: 32 }, message: "must be <= 32" }];
+                        validate59.errors = [{ instancePath: instancePath + "/strokeWidth", schemaPath: "#/properties/strokeWidth/maximum", keyword: "maximum", params: { comparison: "<=", limit: 32 }, message: "must be <= 32" }];
                         return false;
                       } else {
                         if (data3 < 0 || isNaN(data3)) {
-                          validate57.errors = [{ instancePath: instancePath + "/strokeWidth", schemaPath: "#/properties/strokeWidth/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
+                          validate59.errors = [{ instancePath: instancePath + "/strokeWidth", schemaPath: "#/properties/strokeWidth/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
                           return false;
                         }
                       }
                     } else {
-                      validate57.errors = [{ instancePath: instancePath + "/strokeWidth", schemaPath: "#/properties/strokeWidth/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                      validate59.errors = [{ instancePath: instancePath + "/strokeWidth", schemaPath: "#/properties/strokeWidth/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                       return false;
                     }
                   }
@@ -13211,7 +13660,7 @@ var AtlasRuntime = (() => {
                   if (data.shadow !== void 0 && func0.call(data, "shadow")) {
                     const _errs12 = errors;
                     if (typeof data.shadow !== "boolean") {
-                      validate57.errors = [{ instancePath: instancePath + "/shadow", schemaPath: "#/properties/shadow/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
+                      validate59.errors = [{ instancePath: instancePath + "/shadow", schemaPath: "#/properties/shadow/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
                       return false;
                     }
                     var valid0 = _errs12 === errors;
@@ -13224,29 +13673,29 @@ var AtlasRuntime = (() => {
           }
         }
       } else {
-        validate57.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+        validate59.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
         return false;
       }
     }
-    validate57.errors = vErrors;
+    validate59.errors = vErrors;
     return errors === 0;
   }
-  var schema79 = { "type": "object", "properties": { "area": { "type": ["string", "number"] }, "x": { "type": "number" }, "y": { "type": "number" }, "id": { "type": ["string", "number", "null"] }, "name": { "type": "string" }, "layer": { "type": ["string", "number", "null"] }, "curve": { "type": "array", "items": { "$ref": "#/$defs/PointV1" }, "minItems": 1 }, "geometry": { "type": "array", "items": { "$ref": "#/$defs/PointV1" }, "minItems": 1 }, "areaStyle": { "$ref": "#/$defs/AreaStyleV1" }, "textColor": { "$ref": "#/$defs/HexColorV1" }, "textStrokeColor": { "$ref": "#/$defs/HexColorV1" }, "fontSize": { "type": ["number", "null"], "exclusiveMinimum": 0 }, "textLength": { "type": ["number", "null"] }, "textPosition": { "type": "number", "minimum": 0, "maximum": 100 }, "angle": { "type": ["number", "null"] }, "widthScale": { "type": ["number", "null"] }, "facts": { "type": "array", "items": { "$ref": "#/$defs/ReferenceFactV1" } }, "factSections": { "type": "array", "items": { "$ref": "#/$defs/FactSectionV1" } } }, "required": ["area", "name"], "additionalProperties": true };
-  function validate59(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  var schema88 = { "type": "object", "properties": { "area": { "type": ["string", "number"] }, "x": { "type": "number" }, "y": { "type": "number" }, "id": { "type": ["string", "number", "null"] }, "name": { "type": "string" }, "layer": { "type": ["string", "number", "null"] }, "curve": { "type": "array", "items": { "$ref": "#/$defs/PointV1" }, "minItems": 1 }, "geometry": { "type": "array", "items": { "$ref": "#/$defs/PointV1" }, "minItems": 1 }, "areaStyle": { "$ref": "#/$defs/AreaStyleV1" }, "textColor": { "$ref": "#/$defs/HexColorV1" }, "textStrokeColor": { "$ref": "#/$defs/HexColorV1" }, "fontSize": { "type": ["number", "null"], "exclusiveMinimum": 0 }, "textLength": { "type": ["number", "null"] }, "textPosition": { "type": "number", "minimum": 0, "maximum": 100 }, "angle": { "type": ["number", "null"] }, "widthScale": { "type": ["number", "null"] }, "facts": { "type": "array", "items": { "$ref": "#/$defs/ReferenceFactV1" } }, "factSections": { "type": "array", "items": { "$ref": "#/$defs/FactSectionV1" } } }, "required": ["area", "name"], "additionalProperties": true };
+  function validate61(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     if (errors === 0) {
       if (data && typeof data == "object" && !Array.isArray(data)) {
         let missing0;
         if ((data.area === void 0 || !func0.call(data, "area")) && (missing0 = "area") || (data.name === void 0 || !func0.call(data, "name")) && (missing0 = "name")) {
-          validate59.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+          validate61.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
           return false;
         } else {
           if (data.area !== void 0 && func0.call(data, "area")) {
             let data0 = data.area;
             const _errs2 = errors;
             if (typeof data0 !== "string" && !(typeof data0 == "number" && isFinite(data0))) {
-              validate59.errors = [{ instancePath: instancePath + "/area", schemaPath: "#/properties/area/type", keyword: "type", params: { type: schema79.properties.area.type }, message: "must be string,number" }];
+              validate61.errors = [{ instancePath: instancePath + "/area", schemaPath: "#/properties/area/type", keyword: "type", params: { type: schema88.properties.area.type }, message: "must be string,number" }];
               return false;
             }
             var valid0 = _errs2 === errors;
@@ -13258,7 +13707,7 @@ var AtlasRuntime = (() => {
               let data1 = data.x;
               const _errs4 = errors;
               if (!(typeof data1 == "number" && isFinite(data1))) {
-                validate59.errors = [{ instancePath: instancePath + "/x", schemaPath: "#/properties/x/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                validate61.errors = [{ instancePath: instancePath + "/x", schemaPath: "#/properties/x/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                 return false;
               }
               var valid0 = _errs4 === errors;
@@ -13270,7 +13719,7 @@ var AtlasRuntime = (() => {
                 let data2 = data.y;
                 const _errs6 = errors;
                 if (!(typeof data2 == "number" && isFinite(data2))) {
-                  validate59.errors = [{ instancePath: instancePath + "/y", schemaPath: "#/properties/y/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                  validate61.errors = [{ instancePath: instancePath + "/y", schemaPath: "#/properties/y/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                   return false;
                 }
                 var valid0 = _errs6 === errors;
@@ -13282,7 +13731,7 @@ var AtlasRuntime = (() => {
                   let data3 = data.id;
                   const _errs8 = errors;
                   if (typeof data3 !== "string" && !(typeof data3 == "number" && isFinite(data3)) && data3 !== null) {
-                    validate59.errors = [{ instancePath: instancePath + "/id", schemaPath: "#/properties/id/type", keyword: "type", params: { type: schema79.properties.id.type }, message: "must be string,number,null" }];
+                    validate61.errors = [{ instancePath: instancePath + "/id", schemaPath: "#/properties/id/type", keyword: "type", params: { type: schema88.properties.id.type }, message: "must be string,number,null" }];
                     return false;
                   }
                   var valid0 = _errs8 === errors;
@@ -13293,7 +13742,7 @@ var AtlasRuntime = (() => {
                   if (data.name !== void 0 && func0.call(data, "name")) {
                     const _errs10 = errors;
                     if (typeof data.name !== "string") {
-                      validate59.errors = [{ instancePath: instancePath + "/name", schemaPath: "#/properties/name/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                      validate61.errors = [{ instancePath: instancePath + "/name", schemaPath: "#/properties/name/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                       return false;
                     }
                     var valid0 = _errs10 === errors;
@@ -13305,7 +13754,7 @@ var AtlasRuntime = (() => {
                       let data5 = data.layer;
                       const _errs12 = errors;
                       if (typeof data5 !== "string" && !(typeof data5 == "number" && isFinite(data5)) && data5 !== null) {
-                        validate59.errors = [{ instancePath: instancePath + "/layer", schemaPath: "#/properties/layer/type", keyword: "type", params: { type: schema79.properties.layer.type }, message: "must be string,number,null" }];
+                        validate61.errors = [{ instancePath: instancePath + "/layer", schemaPath: "#/properties/layer/type", keyword: "type", params: { type: schema88.properties.layer.type }, message: "must be string,number,null" }];
                         return false;
                       }
                       var valid0 = _errs12 === errors;
@@ -13319,7 +13768,7 @@ var AtlasRuntime = (() => {
                         if (errors === _errs14) {
                           if (Array.isArray(data6)) {
                             if (data6.length < 1) {
-                              validate59.errors = [{ instancePath: instancePath + "/curve", schemaPath: "#/properties/curve/minItems", keyword: "minItems", params: { limit: 1 }, message: "must NOT have fewer than 1 items" }];
+                              validate61.errors = [{ instancePath: instancePath + "/curve", schemaPath: "#/properties/curve/minItems", keyword: "minItems", params: { limit: 1 }, message: "must NOT have fewer than 1 items" }];
                               return false;
                             } else {
                               var valid1 = true;
@@ -13331,7 +13780,7 @@ var AtlasRuntime = (() => {
                                 if (errors === _errs17) {
                                   if (Array.isArray(data7)) {
                                     if (data7.length < 2) {
-                                      validate59.errors = [{ instancePath: instancePath + "/curve/" + i0, schemaPath: "#/$defs/PointV1/minItems", keyword: "minItems", params: { limit: 2 }, message: "must NOT have fewer than 2 items" }];
+                                      validate61.errors = [{ instancePath: instancePath + "/curve/" + i0, schemaPath: "#/$defs/PointV1/minItems", keyword: "minItems", params: { limit: 2 }, message: "must NOT have fewer than 2 items" }];
                                       return false;
                                     } else {
                                       const len2 = data7.length;
@@ -13339,7 +13788,7 @@ var AtlasRuntime = (() => {
                                         let data8 = data7[0];
                                         const _errs19 = errors;
                                         if (!(typeof data8 == "number" && isFinite(data8))) {
-                                          validate59.errors = [{ instancePath: instancePath + "/curve/" + i0 + "/0", schemaPath: "#/$defs/PointV1/items/0/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                                          validate61.errors = [{ instancePath: instancePath + "/curve/" + i0 + "/0", schemaPath: "#/$defs/PointV1/items/0/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                                           return false;
                                         }
                                         var valid3 = _errs19 === errors;
@@ -13349,7 +13798,7 @@ var AtlasRuntime = (() => {
                                           let data9 = data7[1];
                                           const _errs21 = errors;
                                           if (!(typeof data9 == "number" && isFinite(data9))) {
-                                            validate59.errors = [{ instancePath: instancePath + "/curve/" + i0 + "/1", schemaPath: "#/$defs/PointV1/items/1/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                                            validate61.errors = [{ instancePath: instancePath + "/curve/" + i0 + "/1", schemaPath: "#/$defs/PointV1/items/1/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                                             return false;
                                           }
                                           var valid3 = _errs21 === errors;
@@ -13357,7 +13806,7 @@ var AtlasRuntime = (() => {
                                       }
                                     }
                                   } else {
-                                    validate59.errors = [{ instancePath: instancePath + "/curve/" + i0, schemaPath: "#/$defs/PointV1/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                                    validate61.errors = [{ instancePath: instancePath + "/curve/" + i0, schemaPath: "#/$defs/PointV1/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                                     return false;
                                   }
                                 }
@@ -13368,7 +13817,7 @@ var AtlasRuntime = (() => {
                               }
                             }
                           } else {
-                            validate59.errors = [{ instancePath: instancePath + "/curve", schemaPath: "#/properties/curve/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                            validate61.errors = [{ instancePath: instancePath + "/curve", schemaPath: "#/properties/curve/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                             return false;
                           }
                         }
@@ -13383,7 +13832,7 @@ var AtlasRuntime = (() => {
                           if (errors === _errs23) {
                             if (Array.isArray(data10)) {
                               if (data10.length < 1) {
-                                validate59.errors = [{ instancePath: instancePath + "/geometry", schemaPath: "#/properties/geometry/minItems", keyword: "minItems", params: { limit: 1 }, message: "must NOT have fewer than 1 items" }];
+                                validate61.errors = [{ instancePath: instancePath + "/geometry", schemaPath: "#/properties/geometry/minItems", keyword: "minItems", params: { limit: 1 }, message: "must NOT have fewer than 1 items" }];
                                 return false;
                               } else {
                                 var valid4 = true;
@@ -13395,7 +13844,7 @@ var AtlasRuntime = (() => {
                                   if (errors === _errs26) {
                                     if (Array.isArray(data11)) {
                                       if (data11.length < 2) {
-                                        validate59.errors = [{ instancePath: instancePath + "/geometry/" + i1, schemaPath: "#/$defs/PointV1/minItems", keyword: "minItems", params: { limit: 2 }, message: "must NOT have fewer than 2 items" }];
+                                        validate61.errors = [{ instancePath: instancePath + "/geometry/" + i1, schemaPath: "#/$defs/PointV1/minItems", keyword: "minItems", params: { limit: 2 }, message: "must NOT have fewer than 2 items" }];
                                         return false;
                                       } else {
                                         const len5 = data11.length;
@@ -13403,7 +13852,7 @@ var AtlasRuntime = (() => {
                                           let data12 = data11[0];
                                           const _errs28 = errors;
                                           if (!(typeof data12 == "number" && isFinite(data12))) {
-                                            validate59.errors = [{ instancePath: instancePath + "/geometry/" + i1 + "/0", schemaPath: "#/$defs/PointV1/items/0/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                                            validate61.errors = [{ instancePath: instancePath + "/geometry/" + i1 + "/0", schemaPath: "#/$defs/PointV1/items/0/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                                             return false;
                                           }
                                           var valid6 = _errs28 === errors;
@@ -13413,7 +13862,7 @@ var AtlasRuntime = (() => {
                                             let data13 = data11[1];
                                             const _errs30 = errors;
                                             if (!(typeof data13 == "number" && isFinite(data13))) {
-                                              validate59.errors = [{ instancePath: instancePath + "/geometry/" + i1 + "/1", schemaPath: "#/$defs/PointV1/items/1/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                                              validate61.errors = [{ instancePath: instancePath + "/geometry/" + i1 + "/1", schemaPath: "#/$defs/PointV1/items/1/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                                               return false;
                                             }
                                             var valid6 = _errs30 === errors;
@@ -13421,7 +13870,7 @@ var AtlasRuntime = (() => {
                                         }
                                       }
                                     } else {
-                                      validate59.errors = [{ instancePath: instancePath + "/geometry/" + i1, schemaPath: "#/$defs/PointV1/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                                      validate61.errors = [{ instancePath: instancePath + "/geometry/" + i1, schemaPath: "#/$defs/PointV1/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                                       return false;
                                     }
                                   }
@@ -13432,7 +13881,7 @@ var AtlasRuntime = (() => {
                                 }
                               }
                             } else {
-                              validate59.errors = [{ instancePath: instancePath + "/geometry", schemaPath: "#/properties/geometry/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                              validate61.errors = [{ instancePath: instancePath + "/geometry", schemaPath: "#/properties/geometry/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                               return false;
                             }
                           }
@@ -13443,8 +13892,8 @@ var AtlasRuntime = (() => {
                         if (valid0) {
                           if (data.areaStyle !== void 0 && func0.call(data, "areaStyle")) {
                             const _errs32 = errors;
-                            if (!validate57(data.areaStyle, { instancePath: instancePath + "/areaStyle", parentData: data, parentDataProperty: "areaStyle", rootData })) {
-                              vErrors = vErrors === null ? validate57.errors : vErrors.concat(validate57.errors);
+                            if (!validate59(data.areaStyle, { instancePath: instancePath + "/areaStyle", parentData: data, parentDataProperty: "areaStyle", rootData })) {
+                              vErrors = vErrors === null ? validate59.errors : vErrors.concat(validate59.errors);
                               errors = vErrors.length;
                             }
                             var valid0 = _errs32 === errors;
@@ -13458,12 +13907,12 @@ var AtlasRuntime = (() => {
                               const _errs34 = errors;
                               if (errors === _errs34) {
                                 if (typeof data15 === "string") {
-                                  if (!pattern4.test(data15)) {
-                                    validate59.errors = [{ instancePath: instancePath + "/textColor", schemaPath: "#/$defs/HexColorV1/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
+                                  if (!pattern0.test(data15)) {
+                                    validate61.errors = [{ instancePath: instancePath + "/textColor", schemaPath: "#/$defs/HexColorV1/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
                                     return false;
                                   }
                                 } else {
-                                  validate59.errors = [{ instancePath: instancePath + "/textColor", schemaPath: "#/$defs/HexColorV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                  validate61.errors = [{ instancePath: instancePath + "/textColor", schemaPath: "#/$defs/HexColorV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                   return false;
                                 }
                               }
@@ -13478,12 +13927,12 @@ var AtlasRuntime = (() => {
                                 const _errs37 = errors;
                                 if (errors === _errs37) {
                                   if (typeof data16 === "string") {
-                                    if (!pattern4.test(data16)) {
-                                      validate59.errors = [{ instancePath: instancePath + "/textStrokeColor", schemaPath: "#/$defs/HexColorV1/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
+                                    if (!pattern0.test(data16)) {
+                                      validate61.errors = [{ instancePath: instancePath + "/textStrokeColor", schemaPath: "#/$defs/HexColorV1/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
                                       return false;
                                     }
                                   } else {
-                                    validate59.errors = [{ instancePath: instancePath + "/textStrokeColor", schemaPath: "#/$defs/HexColorV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                    validate61.errors = [{ instancePath: instancePath + "/textStrokeColor", schemaPath: "#/$defs/HexColorV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                     return false;
                                   }
                                 }
@@ -13496,13 +13945,13 @@ var AtlasRuntime = (() => {
                                   let data17 = data.fontSize;
                                   const _errs39 = errors;
                                   if (!(typeof data17 == "number" && isFinite(data17)) && data17 !== null) {
-                                    validate59.errors = [{ instancePath: instancePath + "/fontSize", schemaPath: "#/properties/fontSize/type", keyword: "type", params: { type: schema79.properties.fontSize.type }, message: "must be number,null" }];
+                                    validate61.errors = [{ instancePath: instancePath + "/fontSize", schemaPath: "#/properties/fontSize/type", keyword: "type", params: { type: schema88.properties.fontSize.type }, message: "must be number,null" }];
                                     return false;
                                   }
                                   if (errors === _errs39) {
                                     if (typeof data17 == "number" && isFinite(data17)) {
                                       if (data17 <= 0 || isNaN(data17)) {
-                                        validate59.errors = [{ instancePath: instancePath + "/fontSize", schemaPath: "#/properties/fontSize/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
+                                        validate61.errors = [{ instancePath: instancePath + "/fontSize", schemaPath: "#/properties/fontSize/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
                                         return false;
                                       }
                                     }
@@ -13516,7 +13965,7 @@ var AtlasRuntime = (() => {
                                     let data18 = data.textLength;
                                     const _errs41 = errors;
                                     if (!(typeof data18 == "number" && isFinite(data18)) && data18 !== null) {
-                                      validate59.errors = [{ instancePath: instancePath + "/textLength", schemaPath: "#/properties/textLength/type", keyword: "type", params: { type: schema79.properties.textLength.type }, message: "must be number,null" }];
+                                      validate61.errors = [{ instancePath: instancePath + "/textLength", schemaPath: "#/properties/textLength/type", keyword: "type", params: { type: schema88.properties.textLength.type }, message: "must be number,null" }];
                                       return false;
                                     }
                                     var valid0 = _errs41 === errors;
@@ -13530,16 +13979,16 @@ var AtlasRuntime = (() => {
                                       if (errors === _errs43) {
                                         if (typeof data19 == "number" && isFinite(data19)) {
                                           if (data19 > 100 || isNaN(data19)) {
-                                            validate59.errors = [{ instancePath: instancePath + "/textPosition", schemaPath: "#/properties/textPosition/maximum", keyword: "maximum", params: { comparison: "<=", limit: 100 }, message: "must be <= 100" }];
+                                            validate61.errors = [{ instancePath: instancePath + "/textPosition", schemaPath: "#/properties/textPosition/maximum", keyword: "maximum", params: { comparison: "<=", limit: 100 }, message: "must be <= 100" }];
                                             return false;
                                           } else {
                                             if (data19 < 0 || isNaN(data19)) {
-                                              validate59.errors = [{ instancePath: instancePath + "/textPosition", schemaPath: "#/properties/textPosition/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
+                                              validate61.errors = [{ instancePath: instancePath + "/textPosition", schemaPath: "#/properties/textPosition/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
                                               return false;
                                             }
                                           }
                                         } else {
-                                          validate59.errors = [{ instancePath: instancePath + "/textPosition", schemaPath: "#/properties/textPosition/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                                          validate61.errors = [{ instancePath: instancePath + "/textPosition", schemaPath: "#/properties/textPosition/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                                           return false;
                                         }
                                       }
@@ -13552,7 +14001,7 @@ var AtlasRuntime = (() => {
                                         let data20 = data.angle;
                                         const _errs45 = errors;
                                         if (!(typeof data20 == "number" && isFinite(data20)) && data20 !== null) {
-                                          validate59.errors = [{ instancePath: instancePath + "/angle", schemaPath: "#/properties/angle/type", keyword: "type", params: { type: schema79.properties.angle.type }, message: "must be number,null" }];
+                                          validate61.errors = [{ instancePath: instancePath + "/angle", schemaPath: "#/properties/angle/type", keyword: "type", params: { type: schema88.properties.angle.type }, message: "must be number,null" }];
                                           return false;
                                         }
                                         var valid0 = _errs45 === errors;
@@ -13564,7 +14013,7 @@ var AtlasRuntime = (() => {
                                           let data21 = data.widthScale;
                                           const _errs47 = errors;
                                           if (!(typeof data21 == "number" && isFinite(data21)) && data21 !== null) {
-                                            validate59.errors = [{ instancePath: instancePath + "/widthScale", schemaPath: "#/properties/widthScale/type", keyword: "type", params: { type: schema79.properties.widthScale.type }, message: "must be number,null" }];
+                                            validate61.errors = [{ instancePath: instancePath + "/widthScale", schemaPath: "#/properties/widthScale/type", keyword: "type", params: { type: schema88.properties.widthScale.type }, message: "must be number,null" }];
                                             return false;
                                           }
                                           var valid0 = _errs47 === errors;
@@ -13587,7 +14036,7 @@ var AtlasRuntime = (() => {
                                                     if (data23 && typeof data23 == "object" && !Array.isArray(data23)) {
                                                       let missing1;
                                                       if ((data23.label === void 0 || !func0.call(data23, "label")) && (missing1 = "label") || (data23.value === void 0 || !func0.call(data23, "value")) && (missing1 = "value")) {
-                                                        validate59.errors = [{ instancePath: instancePath + "/facts/" + i2, schemaPath: "#/$defs/ReferenceFactV1/required", keyword: "required", params: { missingProperty: missing1 }, message: "must have required property '" + missing1 + "'" }];
+                                                        validate61.errors = [{ instancePath: instancePath + "/facts/" + i2, schemaPath: "#/$defs/ReferenceFactV1/required", keyword: "required", params: { missingProperty: missing1 }, message: "must have required property '" + missing1 + "'" }];
                                                         return false;
                                                       } else {
                                                         if (data23.label !== void 0 && func0.call(data23, "label")) {
@@ -13595,12 +14044,12 @@ var AtlasRuntime = (() => {
                                                           const _errs55 = errors;
                                                           if (errors === _errs55) {
                                                             if (typeof data24 === "string") {
-                                                              if (func61(data24) < 1) {
-                                                                validate59.errors = [{ instancePath: instancePath + "/facts/" + i2 + "/label", schemaPath: "#/$defs/ReferenceFactV1/properties/label/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
+                                                              if (func54(data24) < 1) {
+                                                                validate61.errors = [{ instancePath: instancePath + "/facts/" + i2 + "/label", schemaPath: "#/$defs/ReferenceFactV1/properties/label/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
                                                                 return false;
                                                               }
                                                             } else {
-                                                              validate59.errors = [{ instancePath: instancePath + "/facts/" + i2 + "/label", schemaPath: "#/$defs/ReferenceFactV1/properties/label/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                                              validate61.errors = [{ instancePath: instancePath + "/facts/" + i2 + "/label", schemaPath: "#/$defs/ReferenceFactV1/properties/label/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                                               return false;
                                                             }
                                                           }
@@ -13613,7 +14062,7 @@ var AtlasRuntime = (() => {
                                                             let data25 = data23.value;
                                                             const _errs57 = errors;
                                                             if (typeof data25 !== "string" && !(typeof data25 == "number" && isFinite(data25)) && typeof data25 !== "boolean" && data25 !== null) {
-                                                              validate59.errors = [{ instancePath: instancePath + "/facts/" + i2 + "/value", schemaPath: "#/$defs/ReferenceFactV1/properties/value/type", keyword: "type", params: { type: schema15.properties.value.type }, message: "must be string,number,boolean,null" }];
+                                                              validate61.errors = [{ instancePath: instancePath + "/facts/" + i2 + "/value", schemaPath: "#/$defs/ReferenceFactV1/properties/value/type", keyword: "type", params: { type: schema24.properties.value.type }, message: "must be string,number,boolean,null" }];
                                                               return false;
                                                             }
                                                             var valid11 = _errs57 === errors;
@@ -13624,7 +14073,7 @@ var AtlasRuntime = (() => {
                                                             if (data23.note !== void 0 && func0.call(data23, "note")) {
                                                               const _errs59 = errors;
                                                               if (typeof data23.note !== "string") {
-                                                                validate59.errors = [{ instancePath: instancePath + "/facts/" + i2 + "/note", schemaPath: "#/$defs/ReferenceFactV1/properties/note/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                                                validate61.errors = [{ instancePath: instancePath + "/facts/" + i2 + "/note", schemaPath: "#/$defs/ReferenceFactV1/properties/note/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                                                 return false;
                                                               }
                                                               var valid11 = _errs59 === errors;
@@ -13635,7 +14084,7 @@ var AtlasRuntime = (() => {
                                                         }
                                                       }
                                                     } else {
-                                                      validate59.errors = [{ instancePath: instancePath + "/facts/" + i2, schemaPath: "#/$defs/ReferenceFactV1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                                                      validate61.errors = [{ instancePath: instancePath + "/facts/" + i2, schemaPath: "#/$defs/ReferenceFactV1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                                                       return false;
                                                     }
                                                   }
@@ -13645,7 +14094,7 @@ var AtlasRuntime = (() => {
                                                   }
                                                 }
                                               } else {
-                                                validate59.errors = [{ instancePath: instancePath + "/facts", schemaPath: "#/properties/facts/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                                                validate61.errors = [{ instancePath: instancePath + "/facts", schemaPath: "#/properties/facts/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                                                 return false;
                                               }
                                             }
@@ -13663,8 +14112,8 @@ var AtlasRuntime = (() => {
                                                   const len7 = data27.length;
                                                   for (let i3 = 0; i3 < len7; i3++) {
                                                     const _errs63 = errors;
-                                                    if (!validate15(data27[i3], { instancePath: instancePath + "/factSections/" + i3, parentData: data27, parentDataProperty: i3, rootData })) {
-                                                      vErrors = vErrors === null ? validate15.errors : vErrors.concat(validate15.errors);
+                                                    if (!validate17(data27[i3], { instancePath: instancePath + "/factSections/" + i3, parentData: data27, parentDataProperty: i3, rootData })) {
+                                                      vErrors = vErrors === null ? validate17.errors : vErrors.concat(validate17.errors);
                                                       errors = vErrors.length;
                                                     }
                                                     var valid12 = _errs63 === errors;
@@ -13673,7 +14122,7 @@ var AtlasRuntime = (() => {
                                                     }
                                                   }
                                                 } else {
-                                                  validate59.errors = [{ instancePath: instancePath + "/factSections", schemaPath: "#/properties/factSections/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                                                  validate61.errors = [{ instancePath: instancePath + "/factSections", schemaPath: "#/properties/factSections/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                                                   return false;
                                                 }
                                               }
@@ -13700,20 +14149,20 @@ var AtlasRuntime = (() => {
           }
         }
       } else {
-        validate59.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+        validate61.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
         return false;
       }
     }
-    validate59.errors = vErrors;
+    validate61.errors = vErrors;
     return errors === 0;
   }
-  var pattern30 = new RegExp("\\S", "u");
-  function validate62(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  var pattern39 = new RegExp("\\S", "u");
+  function validate64(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     const _errs0 = errors;
-    if (!validate59(data, { instancePath, parentData, parentDataProperty, rootData })) {
-      vErrors = vErrors === null ? validate59.errors : vErrors.concat(validate59.errors);
+    if (!validate61(data, { instancePath, parentData, parentDataProperty, rootData })) {
+      vErrors = vErrors === null ? validate61.errors : vErrors.concat(validate61.errors);
       errors = vErrors.length;
     }
     var valid0 = _errs0 === errors;
@@ -13723,7 +14172,7 @@ var AtlasRuntime = (() => {
         if (data && typeof data == "object" && !Array.isArray(data)) {
           let missing0;
           if ((data.id === void 0 || !func0.call(data, "id")) && (missing0 = "id") || (data.x === void 0 || !func0.call(data, "x")) && (missing0 = "x") || (data.y === void 0 || !func0.call(data, "y")) && (missing0 = "y")) {
-            validate62.errors = [{ instancePath, schemaPath: "#/allOf/1/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+            validate64.errors = [{ instancePath, schemaPath: "#/allOf/1/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
             return false;
           } else {
             if (data.id !== void 0 && func0.call(data, "id")) {
@@ -13734,7 +14183,7 @@ var AtlasRuntime = (() => {
               const _errs5 = errors;
               if (errors === _errs5) {
                 if (typeof data0 === "string") {
-                  if (!pattern30.test(data0)) {
+                  if (!pattern39.test(data0)) {
                     const err0 = { instancePath: instancePath + "/id", schemaPath: "#/allOf/1/properties/id/anyOf/0/pattern", keyword: "pattern", params: { pattern: "\\S" }, message: 'must match pattern "\\S"' };
                     if (vErrors === null) {
                       vErrors = [err0];
@@ -13777,7 +14226,7 @@ var AtlasRuntime = (() => {
                   vErrors.push(err3);
                 }
                 errors++;
-                validate62.errors = vErrors;
+                validate64.errors = vErrors;
                 return false;
               } else {
                 errors = _errs4;
@@ -13798,7 +14247,7 @@ var AtlasRuntime = (() => {
                 let data1 = data.x;
                 const _errs9 = errors;
                 if (!(typeof data1 == "number" && isFinite(data1))) {
-                  validate62.errors = [{ instancePath: instancePath + "/x", schemaPath: "#/allOf/1/properties/x/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                  validate64.errors = [{ instancePath: instancePath + "/x", schemaPath: "#/allOf/1/properties/x/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                   return false;
                 }
                 var valid1 = _errs9 === errors;
@@ -13810,7 +14259,7 @@ var AtlasRuntime = (() => {
                   let data2 = data.y;
                   const _errs11 = errors;
                   if (!(typeof data2 == "number" && isFinite(data2))) {
-                    validate62.errors = [{ instancePath: instancePath + "/y", schemaPath: "#/allOf/1/properties/y/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                    validate64.errors = [{ instancePath: instancePath + "/y", schemaPath: "#/allOf/1/properties/y/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                     return false;
                   }
                   var valid1 = _errs11 === errors;
@@ -13821,17 +14270,17 @@ var AtlasRuntime = (() => {
             }
           }
         } else {
-          validate62.errors = [{ instancePath, schemaPath: "#/allOf/1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+          validate64.errors = [{ instancePath, schemaPath: "#/allOf/1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
           return false;
         }
       }
       var valid0 = _errs1 === errors;
     }
-    validate62.errors = vErrors;
+    validate64.errors = vErrors;
     return errors === 0;
   }
-  var schema86 = { "type": "object", "properties": { "key": { "type": ["string", "number"] }, "id": { "type": ["string", "number"] }, "type": { "type": "string" }, "area": { "type": ["string", "number"] }, "name": { "type": "string" }, "layer": { "type": ["string", "number"] }, "bounds": { "type": "array", "items": { "type": "number" }, "minItems": 4, "maxItems": 4 }, "facts": { "type": "array", "items": { "$ref": "#/$defs/ReferenceFactV1" } }, "factSections": { "type": "array", "items": { "$ref": "#/$defs/FactSectionV1" } } }, "additionalProperties": true };
-  function validate64(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  var schema95 = { "type": "object", "properties": { "key": { "type": ["string", "number"] }, "id": { "type": ["string", "number"] }, "type": { "type": "string" }, "area": { "type": ["string", "number"] }, "name": { "type": "string" }, "layer": { "type": ["string", "number"] }, "bounds": { "type": "array", "items": { "type": "number" }, "minItems": 4, "maxItems": 4 }, "facts": { "type": "array", "items": { "$ref": "#/$defs/ReferenceFactV1" } }, "factSections": { "type": "array", "items": { "$ref": "#/$defs/FactSectionV1" } } }, "additionalProperties": true };
+  function validate66(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     if (errors === 0) {
@@ -13840,7 +14289,7 @@ var AtlasRuntime = (() => {
           let data0 = data.key;
           const _errs2 = errors;
           if (typeof data0 !== "string" && !(typeof data0 == "number" && isFinite(data0))) {
-            validate64.errors = [{ instancePath: instancePath + "/key", schemaPath: "#/properties/key/type", keyword: "type", params: { type: schema86.properties.key.type }, message: "must be string,number" }];
+            validate66.errors = [{ instancePath: instancePath + "/key", schemaPath: "#/properties/key/type", keyword: "type", params: { type: schema95.properties.key.type }, message: "must be string,number" }];
             return false;
           }
           var valid0 = _errs2 === errors;
@@ -13852,7 +14301,7 @@ var AtlasRuntime = (() => {
             let data1 = data.id;
             const _errs4 = errors;
             if (typeof data1 !== "string" && !(typeof data1 == "number" && isFinite(data1))) {
-              validate64.errors = [{ instancePath: instancePath + "/id", schemaPath: "#/properties/id/type", keyword: "type", params: { type: schema86.properties.id.type }, message: "must be string,number" }];
+              validate66.errors = [{ instancePath: instancePath + "/id", schemaPath: "#/properties/id/type", keyword: "type", params: { type: schema95.properties.id.type }, message: "must be string,number" }];
               return false;
             }
             var valid0 = _errs4 === errors;
@@ -13863,7 +14312,7 @@ var AtlasRuntime = (() => {
             if (data.type !== void 0 && func0.call(data, "type")) {
               const _errs6 = errors;
               if (typeof data.type !== "string") {
-                validate64.errors = [{ instancePath: instancePath + "/type", schemaPath: "#/properties/type/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                validate66.errors = [{ instancePath: instancePath + "/type", schemaPath: "#/properties/type/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                 return false;
               }
               var valid0 = _errs6 === errors;
@@ -13875,7 +14324,7 @@ var AtlasRuntime = (() => {
                 let data3 = data.area;
                 const _errs8 = errors;
                 if (typeof data3 !== "string" && !(typeof data3 == "number" && isFinite(data3))) {
-                  validate64.errors = [{ instancePath: instancePath + "/area", schemaPath: "#/properties/area/type", keyword: "type", params: { type: schema86.properties.area.type }, message: "must be string,number" }];
+                  validate66.errors = [{ instancePath: instancePath + "/area", schemaPath: "#/properties/area/type", keyword: "type", params: { type: schema95.properties.area.type }, message: "must be string,number" }];
                   return false;
                 }
                 var valid0 = _errs8 === errors;
@@ -13886,7 +14335,7 @@ var AtlasRuntime = (() => {
                 if (data.name !== void 0 && func0.call(data, "name")) {
                   const _errs10 = errors;
                   if (typeof data.name !== "string") {
-                    validate64.errors = [{ instancePath: instancePath + "/name", schemaPath: "#/properties/name/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                    validate66.errors = [{ instancePath: instancePath + "/name", schemaPath: "#/properties/name/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                     return false;
                   }
                   var valid0 = _errs10 === errors;
@@ -13898,7 +14347,7 @@ var AtlasRuntime = (() => {
                     let data5 = data.layer;
                     const _errs12 = errors;
                     if (typeof data5 !== "string" && !(typeof data5 == "number" && isFinite(data5))) {
-                      validate64.errors = [{ instancePath: instancePath + "/layer", schemaPath: "#/properties/layer/type", keyword: "type", params: { type: schema86.properties.layer.type }, message: "must be string,number" }];
+                      validate66.errors = [{ instancePath: instancePath + "/layer", schemaPath: "#/properties/layer/type", keyword: "type", params: { type: schema95.properties.layer.type }, message: "must be string,number" }];
                       return false;
                     }
                     var valid0 = _errs12 === errors;
@@ -13912,11 +14361,11 @@ var AtlasRuntime = (() => {
                       if (errors === _errs14) {
                         if (Array.isArray(data6)) {
                           if (data6.length > 4) {
-                            validate64.errors = [{ instancePath: instancePath + "/bounds", schemaPath: "#/properties/bounds/maxItems", keyword: "maxItems", params: { limit: 4 }, message: "must NOT have more than 4 items" }];
+                            validate66.errors = [{ instancePath: instancePath + "/bounds", schemaPath: "#/properties/bounds/maxItems", keyword: "maxItems", params: { limit: 4 }, message: "must NOT have more than 4 items" }];
                             return false;
                           } else {
                             if (data6.length < 4) {
-                              validate64.errors = [{ instancePath: instancePath + "/bounds", schemaPath: "#/properties/bounds/minItems", keyword: "minItems", params: { limit: 4 }, message: "must NOT have fewer than 4 items" }];
+                              validate66.errors = [{ instancePath: instancePath + "/bounds", schemaPath: "#/properties/bounds/minItems", keyword: "minItems", params: { limit: 4 }, message: "must NOT have fewer than 4 items" }];
                               return false;
                             } else {
                               var valid1 = true;
@@ -13925,7 +14374,7 @@ var AtlasRuntime = (() => {
                                 let data7 = data6[i0];
                                 const _errs16 = errors;
                                 if (!(typeof data7 == "number" && isFinite(data7))) {
-                                  validate64.errors = [{ instancePath: instancePath + "/bounds/" + i0, schemaPath: "#/properties/bounds/items/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                                  validate66.errors = [{ instancePath: instancePath + "/bounds/" + i0, schemaPath: "#/properties/bounds/items/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                                   return false;
                                 }
                                 var valid1 = _errs16 === errors;
@@ -13936,7 +14385,7 @@ var AtlasRuntime = (() => {
                             }
                           }
                         } else {
-                          validate64.errors = [{ instancePath: instancePath + "/bounds", schemaPath: "#/properties/bounds/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                          validate66.errors = [{ instancePath: instancePath + "/bounds", schemaPath: "#/properties/bounds/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                           return false;
                         }
                       }
@@ -13960,7 +14409,7 @@ var AtlasRuntime = (() => {
                                 if (data9 && typeof data9 == "object" && !Array.isArray(data9)) {
                                   let missing0;
                                   if ((data9.label === void 0 || !func0.call(data9, "label")) && (missing0 = "label") || (data9.value === void 0 || !func0.call(data9, "value")) && (missing0 = "value")) {
-                                    validate64.errors = [{ instancePath: instancePath + "/facts/" + i1, schemaPath: "#/$defs/ReferenceFactV1/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+                                    validate66.errors = [{ instancePath: instancePath + "/facts/" + i1, schemaPath: "#/$defs/ReferenceFactV1/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
                                     return false;
                                   } else {
                                     if (data9.label !== void 0 && func0.call(data9, "label")) {
@@ -13968,12 +14417,12 @@ var AtlasRuntime = (() => {
                                       const _errs24 = errors;
                                       if (errors === _errs24) {
                                         if (typeof data10 === "string") {
-                                          if (func61(data10) < 1) {
-                                            validate64.errors = [{ instancePath: instancePath + "/facts/" + i1 + "/label", schemaPath: "#/$defs/ReferenceFactV1/properties/label/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
+                                          if (func54(data10) < 1) {
+                                            validate66.errors = [{ instancePath: instancePath + "/facts/" + i1 + "/label", schemaPath: "#/$defs/ReferenceFactV1/properties/label/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
                                             return false;
                                           }
                                         } else {
-                                          validate64.errors = [{ instancePath: instancePath + "/facts/" + i1 + "/label", schemaPath: "#/$defs/ReferenceFactV1/properties/label/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                          validate66.errors = [{ instancePath: instancePath + "/facts/" + i1 + "/label", schemaPath: "#/$defs/ReferenceFactV1/properties/label/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                           return false;
                                         }
                                       }
@@ -13986,7 +14435,7 @@ var AtlasRuntime = (() => {
                                         let data11 = data9.value;
                                         const _errs26 = errors;
                                         if (typeof data11 !== "string" && !(typeof data11 == "number" && isFinite(data11)) && typeof data11 !== "boolean" && data11 !== null) {
-                                          validate64.errors = [{ instancePath: instancePath + "/facts/" + i1 + "/value", schemaPath: "#/$defs/ReferenceFactV1/properties/value/type", keyword: "type", params: { type: schema15.properties.value.type }, message: "must be string,number,boolean,null" }];
+                                          validate66.errors = [{ instancePath: instancePath + "/facts/" + i1 + "/value", schemaPath: "#/$defs/ReferenceFactV1/properties/value/type", keyword: "type", params: { type: schema24.properties.value.type }, message: "must be string,number,boolean,null" }];
                                           return false;
                                         }
                                         var valid4 = _errs26 === errors;
@@ -13997,7 +14446,7 @@ var AtlasRuntime = (() => {
                                         if (data9.note !== void 0 && func0.call(data9, "note")) {
                                           const _errs28 = errors;
                                           if (typeof data9.note !== "string") {
-                                            validate64.errors = [{ instancePath: instancePath + "/facts/" + i1 + "/note", schemaPath: "#/$defs/ReferenceFactV1/properties/note/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                            validate66.errors = [{ instancePath: instancePath + "/facts/" + i1 + "/note", schemaPath: "#/$defs/ReferenceFactV1/properties/note/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                             return false;
                                           }
                                           var valid4 = _errs28 === errors;
@@ -14008,7 +14457,7 @@ var AtlasRuntime = (() => {
                                     }
                                   }
                                 } else {
-                                  validate64.errors = [{ instancePath: instancePath + "/facts/" + i1, schemaPath: "#/$defs/ReferenceFactV1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                                  validate66.errors = [{ instancePath: instancePath + "/facts/" + i1, schemaPath: "#/$defs/ReferenceFactV1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                                   return false;
                                 }
                               }
@@ -14018,7 +14467,7 @@ var AtlasRuntime = (() => {
                               }
                             }
                           } else {
-                            validate64.errors = [{ instancePath: instancePath + "/facts", schemaPath: "#/properties/facts/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                            validate66.errors = [{ instancePath: instancePath + "/facts", schemaPath: "#/properties/facts/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                             return false;
                           }
                         }
@@ -14036,8 +14485,8 @@ var AtlasRuntime = (() => {
                               const len2 = data13.length;
                               for (let i2 = 0; i2 < len2; i2++) {
                                 const _errs32 = errors;
-                                if (!validate15(data13[i2], { instancePath: instancePath + "/factSections/" + i2, parentData: data13, parentDataProperty: i2, rootData })) {
-                                  vErrors = vErrors === null ? validate15.errors : vErrors.concat(validate15.errors);
+                                if (!validate17(data13[i2], { instancePath: instancePath + "/factSections/" + i2, parentData: data13, parentDataProperty: i2, rootData })) {
+                                  vErrors = vErrors === null ? validate17.errors : vErrors.concat(validate17.errors);
                                   errors = vErrors.length;
                                 }
                                 var valid5 = _errs32 === errors;
@@ -14046,7 +14495,7 @@ var AtlasRuntime = (() => {
                                 }
                               }
                             } else {
-                              validate64.errors = [{ instancePath: instancePath + "/factSections", schemaPath: "#/properties/factSections/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                              validate66.errors = [{ instancePath: instancePath + "/factSections", schemaPath: "#/properties/factSections/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                               return false;
                             }
                           }
@@ -14063,15 +14512,15 @@ var AtlasRuntime = (() => {
           }
         }
       } else {
-        validate64.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+        validate66.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
         return false;
       }
     }
-    validate64.errors = vErrors;
+    validate66.errors = vErrors;
     return errors === 0;
   }
-  var TransientLocationSetV1 = validate71;
-  function validate71(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  var TransientLocationSetV1 = validate73;
+  function validate73(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     if (errors === 0) {
@@ -14085,8 +14534,8 @@ var AtlasRuntime = (() => {
               const len0 = data0.length;
               for (let i0 = 0; i0 < len0; i0++) {
                 const _errs4 = errors;
-                if (!validate59(data0[i0], { instancePath: instancePath + "/streets/" + i0, parentData: data0, parentDataProperty: i0, rootData })) {
-                  vErrors = vErrors === null ? validate59.errors : vErrors.concat(validate59.errors);
+                if (!validate61(data0[i0], { instancePath: instancePath + "/streets/" + i0, parentData: data0, parentDataProperty: i0, rootData })) {
+                  vErrors = vErrors === null ? validate61.errors : vErrors.concat(validate61.errors);
                   errors = vErrors.length;
                 }
                 var valid1 = _errs4 === errors;
@@ -14095,7 +14544,7 @@ var AtlasRuntime = (() => {
                 }
               }
             } else {
-              validate71.errors = [{ instancePath: instancePath + "/streets", schemaPath: "#/properties/streets/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+              validate73.errors = [{ instancePath: instancePath + "/streets", schemaPath: "#/properties/streets/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
               return false;
             }
           }
@@ -14113,8 +14562,8 @@ var AtlasRuntime = (() => {
                 const len1 = data2.length;
                 for (let i1 = 0; i1 < len1; i1++) {
                   const _errs7 = errors;
-                  if (!validate59(data2[i1], { instancePath: instancePath + "/districts/" + i1, parentData: data2, parentDataProperty: i1, rootData })) {
-                    vErrors = vErrors === null ? validate59.errors : vErrors.concat(validate59.errors);
+                  if (!validate61(data2[i1], { instancePath: instancePath + "/districts/" + i1, parentData: data2, parentDataProperty: i1, rootData })) {
+                    vErrors = vErrors === null ? validate61.errors : vErrors.concat(validate61.errors);
                     errors = vErrors.length;
                   }
                   var valid2 = _errs7 === errors;
@@ -14123,7 +14572,7 @@ var AtlasRuntime = (() => {
                   }
                 }
               } else {
-                validate71.errors = [{ instancePath: instancePath + "/districts", schemaPath: "#/properties/districts/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                validate73.errors = [{ instancePath: instancePath + "/districts", schemaPath: "#/properties/districts/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                 return false;
               }
             }
@@ -14141,8 +14590,8 @@ var AtlasRuntime = (() => {
                   const len2 = data4.length;
                   for (let i2 = 0; i2 < len2; i2++) {
                     const _errs10 = errors;
-                    if (!validate62(data4[i2], { instancePath: instancePath + "/labels/" + i2, parentData: data4, parentDataProperty: i2, rootData })) {
-                      vErrors = vErrors === null ? validate62.errors : vErrors.concat(validate62.errors);
+                    if (!validate64(data4[i2], { instancePath: instancePath + "/labels/" + i2, parentData: data4, parentDataProperty: i2, rootData })) {
+                      vErrors = vErrors === null ? validate64.errors : vErrors.concat(validate64.errors);
                       errors = vErrors.length;
                     }
                     var valid3 = _errs10 === errors;
@@ -14151,7 +14600,7 @@ var AtlasRuntime = (() => {
                     }
                   }
                 } else {
-                  validate71.errors = [{ instancePath: instancePath + "/labels", schemaPath: "#/properties/labels/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                  validate73.errors = [{ instancePath: instancePath + "/labels", schemaPath: "#/properties/labels/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                   return false;
                 }
               }
@@ -14169,8 +14618,8 @@ var AtlasRuntime = (() => {
                     const len3 = data6.length;
                     for (let i3 = 0; i3 < len3; i3++) {
                       const _errs13 = errors;
-                      if (!validate64(data6[i3], { instancePath: instancePath + "/locations/" + i3, parentData: data6, parentDataProperty: i3, rootData })) {
-                        vErrors = vErrors === null ? validate64.errors : vErrors.concat(validate64.errors);
+                      if (!validate66(data6[i3], { instancePath: instancePath + "/locations/" + i3, parentData: data6, parentDataProperty: i3, rootData })) {
+                        vErrors = vErrors === null ? validate66.errors : vErrors.concat(validate66.errors);
                         errors = vErrors.length;
                       }
                       var valid4 = _errs13 === errors;
@@ -14179,7 +14628,7 @@ var AtlasRuntime = (() => {
                       }
                     }
                   } else {
-                    validate71.errors = [{ instancePath: instancePath + "/locations", schemaPath: "#/properties/locations/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                    validate73.errors = [{ instancePath: instancePath + "/locations", schemaPath: "#/properties/locations/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                     return false;
                   }
                 }
@@ -14191,22 +14640,22 @@ var AtlasRuntime = (() => {
           }
         }
       } else {
-        validate71.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+        validate73.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
         return false;
       }
     }
-    validate71.errors = vErrors;
+    validate73.errors = vErrors;
     return errors === 0;
   }
-  var schema90 = { "type": "object", "properties": { "from": { "type": "array", "items": [{ "type": ["string", "number"] }, { "type": "number" }, { "type": "number" }], "minItems": 3, "additionalItems": true }, "to": { "type": "array", "items": [{ "type": ["string", "number"] }, { "type": "number" }, { "type": "number" }], "minItems": 3, "additionalItems": true }, "via": { "type": "array", "items": { "$ref": "#/$defs/PointV1" } }, "appearance": { "type": "object", "properties": { "lineColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }, "endpointColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }, "dash": { "type": "array", "items": { "type": "number", "exclusiveMinimum": 0 }, "minItems": 2, "maxItems": 2 } }, "additionalProperties": false } }, "required": ["from", "to"], "additionalProperties": true };
-  function validate76(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  var schema99 = { "type": "object", "properties": { "from": { "type": "array", "items": [{ "type": ["string", "number"] }, { "type": "number" }, { "type": "number" }], "minItems": 3, "additionalItems": true }, "to": { "type": "array", "items": [{ "type": ["string", "number"] }, { "type": "number" }, { "type": "number" }], "minItems": 3, "additionalItems": true }, "via": { "type": "array", "items": { "$ref": "#/$defs/PointV1" } }, "appearance": { "type": "object", "properties": { "lineColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }, "endpointColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }, "dash": { "type": "array", "items": { "type": "number", "exclusiveMinimum": 0 }, "minItems": 2, "maxItems": 2 } }, "additionalProperties": false } }, "required": ["from", "to"], "additionalProperties": true };
+  function validate78(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     if (errors === 0) {
       if (data && typeof data == "object" && !Array.isArray(data)) {
         let missing0;
         if ((data.from === void 0 || !func0.call(data, "from")) && (missing0 = "from") || (data.to === void 0 || !func0.call(data, "to")) && (missing0 = "to")) {
-          validate76.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+          validate78.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
           return false;
         } else {
           if (data.from !== void 0 && func0.call(data, "from")) {
@@ -14215,7 +14664,7 @@ var AtlasRuntime = (() => {
             if (errors === _errs2) {
               if (Array.isArray(data0)) {
                 if (data0.length < 3) {
-                  validate76.errors = [{ instancePath: instancePath + "/from", schemaPath: "#/properties/from/minItems", keyword: "minItems", params: { limit: 3 }, message: "must NOT have fewer than 3 items" }];
+                  validate78.errors = [{ instancePath: instancePath + "/from", schemaPath: "#/properties/from/minItems", keyword: "minItems", params: { limit: 3 }, message: "must NOT have fewer than 3 items" }];
                   return false;
                 } else {
                   const len1 = data0.length;
@@ -14223,7 +14672,7 @@ var AtlasRuntime = (() => {
                     let data1 = data0[0];
                     const _errs4 = errors;
                     if (typeof data1 !== "string" && !(typeof data1 == "number" && isFinite(data1))) {
-                      validate76.errors = [{ instancePath: instancePath + "/from/0", schemaPath: "#/properties/from/items/0/type", keyword: "type", params: { type: schema90.properties.from.items[0].type }, message: "must be string,number" }];
+                      validate78.errors = [{ instancePath: instancePath + "/from/0", schemaPath: "#/properties/from/items/0/type", keyword: "type", params: { type: schema99.properties.from.items[0].type }, message: "must be string,number" }];
                       return false;
                     }
                     var valid1 = _errs4 === errors;
@@ -14233,7 +14682,7 @@ var AtlasRuntime = (() => {
                       let data2 = data0[1];
                       const _errs6 = errors;
                       if (!(typeof data2 == "number" && isFinite(data2))) {
-                        validate76.errors = [{ instancePath: instancePath + "/from/1", schemaPath: "#/properties/from/items/1/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                        validate78.errors = [{ instancePath: instancePath + "/from/1", schemaPath: "#/properties/from/items/1/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                         return false;
                       }
                       var valid1 = _errs6 === errors;
@@ -14243,7 +14692,7 @@ var AtlasRuntime = (() => {
                         let data3 = data0[2];
                         const _errs8 = errors;
                         if (!(typeof data3 == "number" && isFinite(data3))) {
-                          validate76.errors = [{ instancePath: instancePath + "/from/2", schemaPath: "#/properties/from/items/2/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                          validate78.errors = [{ instancePath: instancePath + "/from/2", schemaPath: "#/properties/from/items/2/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                           return false;
                         }
                         var valid1 = _errs8 === errors;
@@ -14252,7 +14701,7 @@ var AtlasRuntime = (() => {
                   }
                 }
               } else {
-                validate76.errors = [{ instancePath: instancePath + "/from", schemaPath: "#/properties/from/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                validate78.errors = [{ instancePath: instancePath + "/from", schemaPath: "#/properties/from/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                 return false;
               }
             }
@@ -14267,7 +14716,7 @@ var AtlasRuntime = (() => {
               if (errors === _errs10) {
                 if (Array.isArray(data4)) {
                   if (data4.length < 3) {
-                    validate76.errors = [{ instancePath: instancePath + "/to", schemaPath: "#/properties/to/minItems", keyword: "minItems", params: { limit: 3 }, message: "must NOT have fewer than 3 items" }];
+                    validate78.errors = [{ instancePath: instancePath + "/to", schemaPath: "#/properties/to/minItems", keyword: "minItems", params: { limit: 3 }, message: "must NOT have fewer than 3 items" }];
                     return false;
                   } else {
                     const len3 = data4.length;
@@ -14275,7 +14724,7 @@ var AtlasRuntime = (() => {
                       let data5 = data4[0];
                       const _errs12 = errors;
                       if (typeof data5 !== "string" && !(typeof data5 == "number" && isFinite(data5))) {
-                        validate76.errors = [{ instancePath: instancePath + "/to/0", schemaPath: "#/properties/to/items/0/type", keyword: "type", params: { type: schema90.properties.to.items[0].type }, message: "must be string,number" }];
+                        validate78.errors = [{ instancePath: instancePath + "/to/0", schemaPath: "#/properties/to/items/0/type", keyword: "type", params: { type: schema99.properties.to.items[0].type }, message: "must be string,number" }];
                         return false;
                       }
                       var valid2 = _errs12 === errors;
@@ -14285,7 +14734,7 @@ var AtlasRuntime = (() => {
                         let data6 = data4[1];
                         const _errs14 = errors;
                         if (!(typeof data6 == "number" && isFinite(data6))) {
-                          validate76.errors = [{ instancePath: instancePath + "/to/1", schemaPath: "#/properties/to/items/1/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                          validate78.errors = [{ instancePath: instancePath + "/to/1", schemaPath: "#/properties/to/items/1/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                           return false;
                         }
                         var valid2 = _errs14 === errors;
@@ -14295,7 +14744,7 @@ var AtlasRuntime = (() => {
                           let data7 = data4[2];
                           const _errs16 = errors;
                           if (!(typeof data7 == "number" && isFinite(data7))) {
-                            validate76.errors = [{ instancePath: instancePath + "/to/2", schemaPath: "#/properties/to/items/2/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                            validate78.errors = [{ instancePath: instancePath + "/to/2", schemaPath: "#/properties/to/items/2/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                             return false;
                           }
                           var valid2 = _errs16 === errors;
@@ -14304,7 +14753,7 @@ var AtlasRuntime = (() => {
                     }
                   }
                 } else {
-                  validate76.errors = [{ instancePath: instancePath + "/to", schemaPath: "#/properties/to/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                  validate78.errors = [{ instancePath: instancePath + "/to", schemaPath: "#/properties/to/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                   return false;
                 }
               }
@@ -14327,7 +14776,7 @@ var AtlasRuntime = (() => {
                       if (errors === _errs21) {
                         if (Array.isArray(data9)) {
                           if (data9.length < 2) {
-                            validate76.errors = [{ instancePath: instancePath + "/via/" + i0, schemaPath: "#/$defs/PointV1/minItems", keyword: "minItems", params: { limit: 2 }, message: "must NOT have fewer than 2 items" }];
+                            validate78.errors = [{ instancePath: instancePath + "/via/" + i0, schemaPath: "#/$defs/PointV1/minItems", keyword: "minItems", params: { limit: 2 }, message: "must NOT have fewer than 2 items" }];
                             return false;
                           } else {
                             const len6 = data9.length;
@@ -14335,7 +14784,7 @@ var AtlasRuntime = (() => {
                               let data10 = data9[0];
                               const _errs23 = errors;
                               if (!(typeof data10 == "number" && isFinite(data10))) {
-                                validate76.errors = [{ instancePath: instancePath + "/via/" + i0 + "/0", schemaPath: "#/$defs/PointV1/items/0/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                                validate78.errors = [{ instancePath: instancePath + "/via/" + i0 + "/0", schemaPath: "#/$defs/PointV1/items/0/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                                 return false;
                               }
                               var valid5 = _errs23 === errors;
@@ -14345,7 +14794,7 @@ var AtlasRuntime = (() => {
                                 let data11 = data9[1];
                                 const _errs25 = errors;
                                 if (!(typeof data11 == "number" && isFinite(data11))) {
-                                  validate76.errors = [{ instancePath: instancePath + "/via/" + i0 + "/1", schemaPath: "#/$defs/PointV1/items/1/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                                  validate78.errors = [{ instancePath: instancePath + "/via/" + i0 + "/1", schemaPath: "#/$defs/PointV1/items/1/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                                   return false;
                                 }
                                 var valid5 = _errs25 === errors;
@@ -14353,7 +14802,7 @@ var AtlasRuntime = (() => {
                             }
                           }
                         } else {
-                          validate76.errors = [{ instancePath: instancePath + "/via/" + i0, schemaPath: "#/$defs/PointV1/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                          validate78.errors = [{ instancePath: instancePath + "/via/" + i0, schemaPath: "#/$defs/PointV1/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                           return false;
                         }
                       }
@@ -14363,7 +14812,7 @@ var AtlasRuntime = (() => {
                       }
                     }
                   } else {
-                    validate76.errors = [{ instancePath: instancePath + "/via", schemaPath: "#/properties/via/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                    validate78.errors = [{ instancePath: instancePath + "/via", schemaPath: "#/properties/via/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                     return false;
                   }
                 }
@@ -14380,7 +14829,7 @@ var AtlasRuntime = (() => {
                       const _errs29 = errors;
                       for (const key0 of Object.keys(data12)) {
                         if (!(key0 === "lineColor" || key0 === "endpointColor" || key0 === "dash")) {
-                          validate76.errors = [{ instancePath: instancePath + "/appearance", schemaPath: "#/properties/appearance/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" }];
+                          validate78.errors = [{ instancePath: instancePath + "/appearance", schemaPath: "#/properties/appearance/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" }];
                           return false;
                           break;
                         }
@@ -14391,12 +14840,12 @@ var AtlasRuntime = (() => {
                           const _errs30 = errors;
                           if (errors === _errs30) {
                             if (typeof data13 === "string") {
-                              if (!pattern4.test(data13)) {
-                                validate76.errors = [{ instancePath: instancePath + "/appearance/lineColor", schemaPath: "#/properties/appearance/properties/lineColor/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
+                              if (!pattern0.test(data13)) {
+                                validate78.errors = [{ instancePath: instancePath + "/appearance/lineColor", schemaPath: "#/properties/appearance/properties/lineColor/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
                                 return false;
                               }
                             } else {
-                              validate76.errors = [{ instancePath: instancePath + "/appearance/lineColor", schemaPath: "#/properties/appearance/properties/lineColor/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                              validate78.errors = [{ instancePath: instancePath + "/appearance/lineColor", schemaPath: "#/properties/appearance/properties/lineColor/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                               return false;
                             }
                           }
@@ -14410,12 +14859,12 @@ var AtlasRuntime = (() => {
                             const _errs32 = errors;
                             if (errors === _errs32) {
                               if (typeof data14 === "string") {
-                                if (!pattern4.test(data14)) {
-                                  validate76.errors = [{ instancePath: instancePath + "/appearance/endpointColor", schemaPath: "#/properties/appearance/properties/endpointColor/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
+                                if (!pattern0.test(data14)) {
+                                  validate78.errors = [{ instancePath: instancePath + "/appearance/endpointColor", schemaPath: "#/properties/appearance/properties/endpointColor/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
                                   return false;
                                 }
                               } else {
-                                validate76.errors = [{ instancePath: instancePath + "/appearance/endpointColor", schemaPath: "#/properties/appearance/properties/endpointColor/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                validate78.errors = [{ instancePath: instancePath + "/appearance/endpointColor", schemaPath: "#/properties/appearance/properties/endpointColor/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                 return false;
                               }
                             }
@@ -14430,11 +14879,11 @@ var AtlasRuntime = (() => {
                               if (errors === _errs34) {
                                 if (Array.isArray(data15)) {
                                   if (data15.length > 2) {
-                                    validate76.errors = [{ instancePath: instancePath + "/appearance/dash", schemaPath: "#/properties/appearance/properties/dash/maxItems", keyword: "maxItems", params: { limit: 2 }, message: "must NOT have more than 2 items" }];
+                                    validate78.errors = [{ instancePath: instancePath + "/appearance/dash", schemaPath: "#/properties/appearance/properties/dash/maxItems", keyword: "maxItems", params: { limit: 2 }, message: "must NOT have more than 2 items" }];
                                     return false;
                                   } else {
                                     if (data15.length < 2) {
-                                      validate76.errors = [{ instancePath: instancePath + "/appearance/dash", schemaPath: "#/properties/appearance/properties/dash/minItems", keyword: "minItems", params: { limit: 2 }, message: "must NOT have fewer than 2 items" }];
+                                      validate78.errors = [{ instancePath: instancePath + "/appearance/dash", schemaPath: "#/properties/appearance/properties/dash/minItems", keyword: "minItems", params: { limit: 2 }, message: "must NOT have fewer than 2 items" }];
                                       return false;
                                     } else {
                                       var valid7 = true;
@@ -14445,11 +14894,11 @@ var AtlasRuntime = (() => {
                                         if (errors === _errs36) {
                                           if (typeof data16 == "number" && isFinite(data16)) {
                                             if (data16 <= 0 || isNaN(data16)) {
-                                              validate76.errors = [{ instancePath: instancePath + "/appearance/dash/" + i1, schemaPath: "#/properties/appearance/properties/dash/items/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
+                                              validate78.errors = [{ instancePath: instancePath + "/appearance/dash/" + i1, schemaPath: "#/properties/appearance/properties/dash/items/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
                                               return false;
                                             }
                                           } else {
-                                            validate76.errors = [{ instancePath: instancePath + "/appearance/dash/" + i1, schemaPath: "#/properties/appearance/properties/dash/items/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                                            validate78.errors = [{ instancePath: instancePath + "/appearance/dash/" + i1, schemaPath: "#/properties/appearance/properties/dash/items/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                                             return false;
                                           }
                                         }
@@ -14461,7 +14910,7 @@ var AtlasRuntime = (() => {
                                     }
                                   }
                                 } else {
-                                  validate76.errors = [{ instancePath: instancePath + "/appearance/dash", schemaPath: "#/properties/appearance/properties/dash/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                                  validate78.errors = [{ instancePath: instancePath + "/appearance/dash", schemaPath: "#/properties/appearance/properties/dash/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                                   return false;
                                 }
                               }
@@ -14473,7 +14922,7 @@ var AtlasRuntime = (() => {
                         }
                       }
                     } else {
-                      validate76.errors = [{ instancePath: instancePath + "/appearance", schemaPath: "#/properties/appearance/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                      validate78.errors = [{ instancePath: instancePath + "/appearance", schemaPath: "#/properties/appearance/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                       return false;
                     }
                   }
@@ -14486,29 +14935,29 @@ var AtlasRuntime = (() => {
           }
         }
       } else {
-        validate76.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+        validate78.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
         return false;
       }
     }
-    validate76.errors = vErrors;
+    validate78.errors = vErrors;
     return errors === 0;
   }
-  var SceneV1 = validate77;
-  var schema92 = { "type": "object", "properties": { "version": { "const": 1 }, "world": { "$ref": "#/$defs/WorldV1" }, "artwork": { "$ref": "#/$defs/SceneArtworkV1" }, "tiles": { "type": ["array", "null"], "items": { "$ref": "#/$defs/SceneAreaV1" } }, "streets": { "type": "array", "items": { "$ref": "#/$defs/LabelV1" } }, "districts": { "type": "array", "items": { "$ref": "#/$defs/LabelV1" } }, "labels": { "type": "array", "items": { "$ref": "#/$defs/PointLabelV1" } }, "locations": { "type": "array", "items": { "$ref": "#/$defs/LocationMetadataV1" } }, "routes": { "type": ["array", "null"], "items": { "$ref": "#/$defs/RouteV1" } }, "panels": { "type": ["array", "null"], "items": { "$ref": "#/$defs/PanelV1" } }, "overviewImages": { "type": ["array", "null"], "items": { "type": "object", "properties": { "source": { "type": "string", "minLength": 1 }, "width": { "type": "number", "exclusiveMinimum": 0 }, "height": { "type": "number", "exclusiveMinimum": 0 } }, "additionalProperties": true } }, "config": { "type": ["object", "null"], "properties": { "mapLabelScale": { "type": ["number", "null"] }, "mapLabelFontSize": { "type": ["number", "null"], "exclusiveMinimum": 0 }, "streetCaptionSizing": { "const": "authored" }, "maxScale": { "type": ["number", "null"], "exclusiveMinimum": 0 } }, "additionalProperties": true } }, "required": ["world"], "additionalProperties": true };
-  function validate77(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  var SceneV1 = validate79;
+  var schema101 = { "type": "object", "properties": { "version": { "const": 1 }, "world": { "$ref": "#/$defs/WorldV1" }, "artwork": { "$ref": "#/$defs/SceneArtworkV1" }, "tiles": { "type": ["array", "null"], "items": { "$ref": "#/$defs/SceneAreaV1" } }, "streets": { "type": "array", "items": { "$ref": "#/$defs/LabelV1" } }, "districts": { "type": "array", "items": { "$ref": "#/$defs/LabelV1" } }, "labels": { "type": "array", "items": { "$ref": "#/$defs/PointLabelV1" } }, "locations": { "type": "array", "items": { "$ref": "#/$defs/LocationMetadataV1" } }, "routes": { "type": ["array", "null"], "items": { "$ref": "#/$defs/RouteV1" } }, "panels": { "type": ["array", "null"], "items": { "$ref": "#/$defs/PanelV1" } }, "overviewImages": { "type": ["array", "null"], "items": { "type": "object", "properties": { "source": { "type": "string", "minLength": 1 }, "width": { "type": "number", "exclusiveMinimum": 0 }, "height": { "type": "number", "exclusiveMinimum": 0 } }, "additionalProperties": true } }, "config": { "type": ["object", "null"], "properties": { "mapLabelScale": { "type": ["number", "null"] }, "mapLabelFontSize": { "type": ["number", "null"], "exclusiveMinimum": 0 }, "preferClosestPlace": { "type": "boolean" }, "labelStyle": { "$ref": "#/$defs/LabelStyleV1" }, "panelStyle": { "$ref": "#/$defs/PanelStyleV1" }, "streetCaptionSizing": { "const": "authored" }, "maxScale": { "type": ["number", "null"], "exclusiveMinimum": 0 } }, "additionalProperties": true } }, "required": ["world"], "additionalProperties": true };
+  function validate79(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     if (errors === 0) {
       if (data && typeof data == "object" && !Array.isArray(data)) {
         let missing0;
         if ((data.world === void 0 || !func0.call(data, "world")) && (missing0 = "world")) {
-          validate77.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+          validate79.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
           return false;
         } else {
           if (data.version !== void 0 && func0.call(data, "version")) {
             const _errs2 = errors;
             if (1 !== data.version) {
-              validate77.errors = [{ instancePath: instancePath + "/version", schemaPath: "#/properties/version/const", keyword: "const", params: { allowedValue: 1 }, message: "must be equal to constant" }];
+              validate79.errors = [{ instancePath: instancePath + "/version", schemaPath: "#/properties/version/const", keyword: "const", params: { allowedValue: 1 }, message: "must be equal to constant" }];
               return false;
             }
             var valid0 = _errs2 === errors;
@@ -14524,7 +14973,7 @@ var AtlasRuntime = (() => {
                 if (data1 && typeof data1 == "object" && !Array.isArray(data1)) {
                   let missing1;
                   if ((data1.width === void 0 || !func0.call(data1, "width")) && (missing1 = "width") || (data1.height === void 0 || !func0.call(data1, "height")) && (missing1 = "height")) {
-                    validate77.errors = [{ instancePath: instancePath + "/world", schemaPath: "#/$defs/WorldV1/required", keyword: "required", params: { missingProperty: missing1 }, message: "must have required property '" + missing1 + "'" }];
+                    validate79.errors = [{ instancePath: instancePath + "/world", schemaPath: "#/$defs/WorldV1/required", keyword: "required", params: { missingProperty: missing1 }, message: "must have required property '" + missing1 + "'" }];
                     return false;
                   } else {
                     if (data1.width !== void 0 && func0.call(data1, "width")) {
@@ -14533,11 +14982,11 @@ var AtlasRuntime = (() => {
                       if (errors === _errs7) {
                         if (typeof data2 == "number" && isFinite(data2)) {
                           if (data2 <= 0 || isNaN(data2)) {
-                            validate77.errors = [{ instancePath: instancePath + "/world/width", schemaPath: "#/$defs/WorldV1/properties/width/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
+                            validate79.errors = [{ instancePath: instancePath + "/world/width", schemaPath: "#/$defs/WorldV1/properties/width/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
                             return false;
                           }
                         } else {
-                          validate77.errors = [{ instancePath: instancePath + "/world/width", schemaPath: "#/$defs/WorldV1/properties/width/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                          validate79.errors = [{ instancePath: instancePath + "/world/width", schemaPath: "#/$defs/WorldV1/properties/width/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                           return false;
                         }
                       }
@@ -14552,11 +15001,11 @@ var AtlasRuntime = (() => {
                         if (errors === _errs9) {
                           if (typeof data3 == "number" && isFinite(data3)) {
                             if (data3 <= 0 || isNaN(data3)) {
-                              validate77.errors = [{ instancePath: instancePath + "/world/height", schemaPath: "#/$defs/WorldV1/properties/height/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
+                              validate79.errors = [{ instancePath: instancePath + "/world/height", schemaPath: "#/$defs/WorldV1/properties/height/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
                               return false;
                             }
                           } else {
-                            validate77.errors = [{ instancePath: instancePath + "/world/height", schemaPath: "#/$defs/WorldV1/properties/height/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                            validate79.errors = [{ instancePath: instancePath + "/world/height", schemaPath: "#/$defs/WorldV1/properties/height/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                             return false;
                           }
                         }
@@ -14567,7 +15016,7 @@ var AtlasRuntime = (() => {
                     }
                   }
                 } else {
-                  validate77.errors = [{ instancePath: instancePath + "/world", schemaPath: "#/$defs/WorldV1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                  validate79.errors = [{ instancePath: instancePath + "/world", schemaPath: "#/$defs/WorldV1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                   return false;
                 }
               }
@@ -14578,8 +15027,8 @@ var AtlasRuntime = (() => {
             if (valid0) {
               if (data.artwork !== void 0 && func0.call(data, "artwork")) {
                 const _errs11 = errors;
-                if (!validate24(data.artwork, { instancePath: instancePath + "/artwork", parentData: data, parentDataProperty: "artwork", rootData })) {
-                  vErrors = vErrors === null ? validate24.errors : vErrors.concat(validate24.errors);
+                if (!validate26(data.artwork, { instancePath: instancePath + "/artwork", parentData: data, parentDataProperty: "artwork", rootData })) {
+                  vErrors = vErrors === null ? validate26.errors : vErrors.concat(validate26.errors);
                   errors = vErrors.length;
                 }
                 var valid0 = _errs11 === errors;
@@ -14591,7 +15040,7 @@ var AtlasRuntime = (() => {
                   let data5 = data.tiles;
                   const _errs12 = errors;
                   if (!Array.isArray(data5) && data5 !== null) {
-                    validate77.errors = [{ instancePath: instancePath + "/tiles", schemaPath: "#/properties/tiles/type", keyword: "type", params: { type: schema92.properties.tiles.type }, message: "must be array,null" }];
+                    validate79.errors = [{ instancePath: instancePath + "/tiles", schemaPath: "#/properties/tiles/type", keyword: "type", params: { type: schema101.properties.tiles.type }, message: "must be array,null" }];
                     return false;
                   }
                   if (errors === _errs12) {
@@ -14600,8 +15049,8 @@ var AtlasRuntime = (() => {
                       const len0 = data5.length;
                       for (let i0 = 0; i0 < len0; i0++) {
                         const _errs14 = errors;
-                        if (!validate32(data5[i0], { instancePath: instancePath + "/tiles/" + i0, parentData: data5, parentDataProperty: i0, rootData })) {
-                          vErrors = vErrors === null ? validate32.errors : vErrors.concat(validate32.errors);
+                        if (!validate34(data5[i0], { instancePath: instancePath + "/tiles/" + i0, parentData: data5, parentDataProperty: i0, rootData })) {
+                          vErrors = vErrors === null ? validate34.errors : vErrors.concat(validate34.errors);
                           errors = vErrors.length;
                         }
                         var valid3 = _errs14 === errors;
@@ -14625,8 +15074,8 @@ var AtlasRuntime = (() => {
                         const len1 = data7.length;
                         for (let i1 = 0; i1 < len1; i1++) {
                           const _errs17 = errors;
-                          if (!validate59(data7[i1], { instancePath: instancePath + "/streets/" + i1, parentData: data7, parentDataProperty: i1, rootData })) {
-                            vErrors = vErrors === null ? validate59.errors : vErrors.concat(validate59.errors);
+                          if (!validate61(data7[i1], { instancePath: instancePath + "/streets/" + i1, parentData: data7, parentDataProperty: i1, rootData })) {
+                            vErrors = vErrors === null ? validate61.errors : vErrors.concat(validate61.errors);
                             errors = vErrors.length;
                           }
                           var valid4 = _errs17 === errors;
@@ -14635,7 +15084,7 @@ var AtlasRuntime = (() => {
                           }
                         }
                       } else {
-                        validate77.errors = [{ instancePath: instancePath + "/streets", schemaPath: "#/properties/streets/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                        validate79.errors = [{ instancePath: instancePath + "/streets", schemaPath: "#/properties/streets/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                         return false;
                       }
                     }
@@ -14653,8 +15102,8 @@ var AtlasRuntime = (() => {
                           const len2 = data9.length;
                           for (let i2 = 0; i2 < len2; i2++) {
                             const _errs20 = errors;
-                            if (!validate59(data9[i2], { instancePath: instancePath + "/districts/" + i2, parentData: data9, parentDataProperty: i2, rootData })) {
-                              vErrors = vErrors === null ? validate59.errors : vErrors.concat(validate59.errors);
+                            if (!validate61(data9[i2], { instancePath: instancePath + "/districts/" + i2, parentData: data9, parentDataProperty: i2, rootData })) {
+                              vErrors = vErrors === null ? validate61.errors : vErrors.concat(validate61.errors);
                               errors = vErrors.length;
                             }
                             var valid5 = _errs20 === errors;
@@ -14663,7 +15112,7 @@ var AtlasRuntime = (() => {
                             }
                           }
                         } else {
-                          validate77.errors = [{ instancePath: instancePath + "/districts", schemaPath: "#/properties/districts/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                          validate79.errors = [{ instancePath: instancePath + "/districts", schemaPath: "#/properties/districts/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                           return false;
                         }
                       }
@@ -14681,8 +15130,8 @@ var AtlasRuntime = (() => {
                             const len3 = data11.length;
                             for (let i3 = 0; i3 < len3; i3++) {
                               const _errs23 = errors;
-                              if (!validate62(data11[i3], { instancePath: instancePath + "/labels/" + i3, parentData: data11, parentDataProperty: i3, rootData })) {
-                                vErrors = vErrors === null ? validate62.errors : vErrors.concat(validate62.errors);
+                              if (!validate64(data11[i3], { instancePath: instancePath + "/labels/" + i3, parentData: data11, parentDataProperty: i3, rootData })) {
+                                vErrors = vErrors === null ? validate64.errors : vErrors.concat(validate64.errors);
                                 errors = vErrors.length;
                               }
                               var valid6 = _errs23 === errors;
@@ -14691,7 +15140,7 @@ var AtlasRuntime = (() => {
                               }
                             }
                           } else {
-                            validate77.errors = [{ instancePath: instancePath + "/labels", schemaPath: "#/properties/labels/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                            validate79.errors = [{ instancePath: instancePath + "/labels", schemaPath: "#/properties/labels/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                             return false;
                           }
                         }
@@ -14709,8 +15158,8 @@ var AtlasRuntime = (() => {
                               const len4 = data13.length;
                               for (let i4 = 0; i4 < len4; i4++) {
                                 const _errs26 = errors;
-                                if (!validate64(data13[i4], { instancePath: instancePath + "/locations/" + i4, parentData: data13, parentDataProperty: i4, rootData })) {
-                                  vErrors = vErrors === null ? validate64.errors : vErrors.concat(validate64.errors);
+                                if (!validate66(data13[i4], { instancePath: instancePath + "/locations/" + i4, parentData: data13, parentDataProperty: i4, rootData })) {
+                                  vErrors = vErrors === null ? validate66.errors : vErrors.concat(validate66.errors);
                                   errors = vErrors.length;
                                 }
                                 var valid7 = _errs26 === errors;
@@ -14719,7 +15168,7 @@ var AtlasRuntime = (() => {
                                 }
                               }
                             } else {
-                              validate77.errors = [{ instancePath: instancePath + "/locations", schemaPath: "#/properties/locations/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                              validate79.errors = [{ instancePath: instancePath + "/locations", schemaPath: "#/properties/locations/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                               return false;
                             }
                           }
@@ -14732,7 +15181,7 @@ var AtlasRuntime = (() => {
                             let data15 = data.routes;
                             const _errs27 = errors;
                             if (!Array.isArray(data15) && data15 !== null) {
-                              validate77.errors = [{ instancePath: instancePath + "/routes", schemaPath: "#/properties/routes/type", keyword: "type", params: { type: schema92.properties.routes.type }, message: "must be array,null" }];
+                              validate79.errors = [{ instancePath: instancePath + "/routes", schemaPath: "#/properties/routes/type", keyword: "type", params: { type: schema101.properties.routes.type }, message: "must be array,null" }];
                               return false;
                             }
                             if (errors === _errs27) {
@@ -14741,8 +15190,8 @@ var AtlasRuntime = (() => {
                                 const len5 = data15.length;
                                 for (let i5 = 0; i5 < len5; i5++) {
                                   const _errs29 = errors;
-                                  if (!validate76(data15[i5], { instancePath: instancePath + "/routes/" + i5, parentData: data15, parentDataProperty: i5, rootData })) {
-                                    vErrors = vErrors === null ? validate76.errors : vErrors.concat(validate76.errors);
+                                  if (!validate78(data15[i5], { instancePath: instancePath + "/routes/" + i5, parentData: data15, parentDataProperty: i5, rootData })) {
+                                    vErrors = vErrors === null ? validate78.errors : vErrors.concat(validate78.errors);
                                     errors = vErrors.length;
                                   }
                                   var valid8 = _errs29 === errors;
@@ -14761,7 +15210,7 @@ var AtlasRuntime = (() => {
                               let data17 = data.panels;
                               const _errs30 = errors;
                               if (!Array.isArray(data17) && data17 !== null) {
-                                validate77.errors = [{ instancePath: instancePath + "/panels", schemaPath: "#/properties/panels/type", keyword: "type", params: { type: schema92.properties.panels.type }, message: "must be array,null" }];
+                                validate79.errors = [{ instancePath: instancePath + "/panels", schemaPath: "#/properties/panels/type", keyword: "type", params: { type: schema101.properties.panels.type }, message: "must be array,null" }];
                                 return false;
                               }
                               if (errors === _errs30) {
@@ -14776,14 +15225,14 @@ var AtlasRuntime = (() => {
                                       if (data18 && typeof data18 == "object" && !Array.isArray(data18)) {
                                         let missing2;
                                         if ((data18.x === void 0 || !func0.call(data18, "x")) && (missing2 = "x") || (data18.y === void 0 || !func0.call(data18, "y")) && (missing2 = "y") || (data18.w === void 0 || !func0.call(data18, "w")) && (missing2 = "w") || (data18.h === void 0 || !func0.call(data18, "h")) && (missing2 = "h")) {
-                                          validate77.errors = [{ instancePath: instancePath + "/panels/" + i6, schemaPath: "#/$defs/PanelV1/required", keyword: "required", params: { missingProperty: missing2 }, message: "must have required property '" + missing2 + "'" }];
+                                          validate79.errors = [{ instancePath: instancePath + "/panels/" + i6, schemaPath: "#/$defs/PanelV1/required", keyword: "required", params: { missingProperty: missing2 }, message: "must have required property '" + missing2 + "'" }];
                                           return false;
                                         } else {
                                           if (data18.x !== void 0 && func0.call(data18, "x")) {
                                             let data19 = data18.x;
                                             const _errs36 = errors;
                                             if (!(typeof data19 == "number" && isFinite(data19))) {
-                                              validate77.errors = [{ instancePath: instancePath + "/panels/" + i6 + "/x", schemaPath: "#/$defs/PanelV1/properties/x/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                                              validate79.errors = [{ instancePath: instancePath + "/panels/" + i6 + "/x", schemaPath: "#/$defs/PanelV1/properties/x/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                                               return false;
                                             }
                                             var valid11 = _errs36 === errors;
@@ -14795,7 +15244,7 @@ var AtlasRuntime = (() => {
                                               let data20 = data18.y;
                                               const _errs38 = errors;
                                               if (!(typeof data20 == "number" && isFinite(data20))) {
-                                                validate77.errors = [{ instancePath: instancePath + "/panels/" + i6 + "/y", schemaPath: "#/$defs/PanelV1/properties/y/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                                                validate79.errors = [{ instancePath: instancePath + "/panels/" + i6 + "/y", schemaPath: "#/$defs/PanelV1/properties/y/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                                                 return false;
                                               }
                                               var valid11 = _errs38 === errors;
@@ -14809,11 +15258,11 @@ var AtlasRuntime = (() => {
                                                 if (errors === _errs40) {
                                                   if (typeof data21 == "number" && isFinite(data21)) {
                                                     if (data21 <= 0 || isNaN(data21)) {
-                                                      validate77.errors = [{ instancePath: instancePath + "/panels/" + i6 + "/w", schemaPath: "#/$defs/PanelV1/properties/w/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
+                                                      validate79.errors = [{ instancePath: instancePath + "/panels/" + i6 + "/w", schemaPath: "#/$defs/PanelV1/properties/w/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
                                                       return false;
                                                     }
                                                   } else {
-                                                    validate77.errors = [{ instancePath: instancePath + "/panels/" + i6 + "/w", schemaPath: "#/$defs/PanelV1/properties/w/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                                                    validate79.errors = [{ instancePath: instancePath + "/panels/" + i6 + "/w", schemaPath: "#/$defs/PanelV1/properties/w/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                                                     return false;
                                                   }
                                                 }
@@ -14828,11 +15277,11 @@ var AtlasRuntime = (() => {
                                                   if (errors === _errs42) {
                                                     if (typeof data22 == "number" && isFinite(data22)) {
                                                       if (data22 <= 0 || isNaN(data22)) {
-                                                        validate77.errors = [{ instancePath: instancePath + "/panels/" + i6 + "/h", schemaPath: "#/$defs/PanelV1/properties/h/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
+                                                        validate79.errors = [{ instancePath: instancePath + "/panels/" + i6 + "/h", schemaPath: "#/$defs/PanelV1/properties/h/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
                                                         return false;
                                                       }
                                                     } else {
-                                                      validate77.errors = [{ instancePath: instancePath + "/panels/" + i6 + "/h", schemaPath: "#/$defs/PanelV1/properties/h/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                                                      validate79.errors = [{ instancePath: instancePath + "/panels/" + i6 + "/h", schemaPath: "#/$defs/PanelV1/properties/h/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                                                       return false;
                                                     }
                                                   }
@@ -14844,7 +15293,7 @@ var AtlasRuntime = (() => {
                                                   if (data18.label !== void 0 && func0.call(data18, "label")) {
                                                     const _errs44 = errors;
                                                     if (typeof data18.label !== "string") {
-                                                      validate77.errors = [{ instancePath: instancePath + "/panels/" + i6 + "/label", schemaPath: "#/$defs/PanelV1/properties/label/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                                      validate79.errors = [{ instancePath: instancePath + "/panels/" + i6 + "/label", schemaPath: "#/$defs/PanelV1/properties/label/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                                       return false;
                                                     }
                                                     var valid11 = _errs44 === errors;
@@ -14857,7 +15306,7 @@ var AtlasRuntime = (() => {
                                           }
                                         }
                                       } else {
-                                        validate77.errors = [{ instancePath: instancePath + "/panels/" + i6, schemaPath: "#/$defs/PanelV1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                                        validate79.errors = [{ instancePath: instancePath + "/panels/" + i6, schemaPath: "#/$defs/PanelV1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                                         return false;
                                       }
                                     }
@@ -14877,7 +15326,7 @@ var AtlasRuntime = (() => {
                                 let data24 = data.overviewImages;
                                 const _errs46 = errors;
                                 if (!Array.isArray(data24) && data24 !== null) {
-                                  validate77.errors = [{ instancePath: instancePath + "/overviewImages", schemaPath: "#/properties/overviewImages/type", keyword: "type", params: { type: schema92.properties.overviewImages.type }, message: "must be array,null" }];
+                                  validate79.errors = [{ instancePath: instancePath + "/overviewImages", schemaPath: "#/properties/overviewImages/type", keyword: "type", params: { type: schema101.properties.overviewImages.type }, message: "must be array,null" }];
                                   return false;
                                 }
                                 if (errors === _errs46) {
@@ -14894,12 +15343,12 @@ var AtlasRuntime = (() => {
                                             const _errs51 = errors;
                                             if (errors === _errs51) {
                                               if (typeof data26 === "string") {
-                                                if (func61(data26) < 1) {
-                                                  validate77.errors = [{ instancePath: instancePath + "/overviewImages/" + i7 + "/source", schemaPath: "#/properties/overviewImages/items/properties/source/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
+                                                if (func54(data26) < 1) {
+                                                  validate79.errors = [{ instancePath: instancePath + "/overviewImages/" + i7 + "/source", schemaPath: "#/properties/overviewImages/items/properties/source/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
                                                   return false;
                                                 }
                                               } else {
-                                                validate77.errors = [{ instancePath: instancePath + "/overviewImages/" + i7 + "/source", schemaPath: "#/properties/overviewImages/items/properties/source/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                                validate79.errors = [{ instancePath: instancePath + "/overviewImages/" + i7 + "/source", schemaPath: "#/properties/overviewImages/items/properties/source/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                                 return false;
                                               }
                                             }
@@ -14914,11 +15363,11 @@ var AtlasRuntime = (() => {
                                               if (errors === _errs53) {
                                                 if (typeof data27 == "number" && isFinite(data27)) {
                                                   if (data27 <= 0 || isNaN(data27)) {
-                                                    validate77.errors = [{ instancePath: instancePath + "/overviewImages/" + i7 + "/width", schemaPath: "#/properties/overviewImages/items/properties/width/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
+                                                    validate79.errors = [{ instancePath: instancePath + "/overviewImages/" + i7 + "/width", schemaPath: "#/properties/overviewImages/items/properties/width/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
                                                     return false;
                                                   }
                                                 } else {
-                                                  validate77.errors = [{ instancePath: instancePath + "/overviewImages/" + i7 + "/width", schemaPath: "#/properties/overviewImages/items/properties/width/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                                                  validate79.errors = [{ instancePath: instancePath + "/overviewImages/" + i7 + "/width", schemaPath: "#/properties/overviewImages/items/properties/width/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                                                   return false;
                                                 }
                                               }
@@ -14933,11 +15382,11 @@ var AtlasRuntime = (() => {
                                                 if (errors === _errs55) {
                                                   if (typeof data28 == "number" && isFinite(data28)) {
                                                     if (data28 <= 0 || isNaN(data28)) {
-                                                      validate77.errors = [{ instancePath: instancePath + "/overviewImages/" + i7 + "/height", schemaPath: "#/properties/overviewImages/items/properties/height/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
+                                                      validate79.errors = [{ instancePath: instancePath + "/overviewImages/" + i7 + "/height", schemaPath: "#/properties/overviewImages/items/properties/height/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
                                                       return false;
                                                     }
                                                   } else {
-                                                    validate77.errors = [{ instancePath: instancePath + "/overviewImages/" + i7 + "/height", schemaPath: "#/properties/overviewImages/items/properties/height/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                                                    validate79.errors = [{ instancePath: instancePath + "/overviewImages/" + i7 + "/height", schemaPath: "#/properties/overviewImages/items/properties/height/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                                                     return false;
                                                   }
                                                 }
@@ -14948,7 +15397,7 @@ var AtlasRuntime = (() => {
                                             }
                                           }
                                         } else {
-                                          validate77.errors = [{ instancePath: instancePath + "/overviewImages/" + i7, schemaPath: "#/properties/overviewImages/items/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                                          validate79.errors = [{ instancePath: instancePath + "/overviewImages/" + i7, schemaPath: "#/properties/overviewImages/items/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                                           return false;
                                         }
                                       }
@@ -14968,7 +15417,7 @@ var AtlasRuntime = (() => {
                                   let data29 = data.config;
                                   const _errs57 = errors;
                                   if (!(data29 && typeof data29 == "object" && !Array.isArray(data29)) && data29 !== null) {
-                                    validate77.errors = [{ instancePath: instancePath + "/config", schemaPath: "#/properties/config/type", keyword: "type", params: { type: schema92.properties.config.type }, message: "must be object,null" }];
+                                    validate79.errors = [{ instancePath: instancePath + "/config", schemaPath: "#/properties/config/type", keyword: "type", params: { type: schema101.properties.config.type }, message: "must be object,null" }];
                                     return false;
                                   }
                                   if (errors === _errs57) {
@@ -14977,7 +15426,7 @@ var AtlasRuntime = (() => {
                                         let data30 = data29.mapLabelScale;
                                         const _errs60 = errors;
                                         if (!(typeof data30 == "number" && isFinite(data30)) && data30 !== null) {
-                                          validate77.errors = [{ instancePath: instancePath + "/config/mapLabelScale", schemaPath: "#/properties/config/properties/mapLabelScale/type", keyword: "type", params: { type: schema92.properties.config.properties.mapLabelScale.type }, message: "must be number,null" }];
+                                          validate79.errors = [{ instancePath: instancePath + "/config/mapLabelScale", schemaPath: "#/properties/config/properties/mapLabelScale/type", keyword: "type", params: { type: schema101.properties.config.properties.mapLabelScale.type }, message: "must be number,null" }];
                                           return false;
                                         }
                                         var valid14 = _errs60 === errors;
@@ -14989,13 +15438,13 @@ var AtlasRuntime = (() => {
                                           let data31 = data29.mapLabelFontSize;
                                           const _errs62 = errors;
                                           if (!(typeof data31 == "number" && isFinite(data31)) && data31 !== null) {
-                                            validate77.errors = [{ instancePath: instancePath + "/config/mapLabelFontSize", schemaPath: "#/properties/config/properties/mapLabelFontSize/type", keyword: "type", params: { type: schema92.properties.config.properties.mapLabelFontSize.type }, message: "must be number,null" }];
+                                            validate79.errors = [{ instancePath: instancePath + "/config/mapLabelFontSize", schemaPath: "#/properties/config/properties/mapLabelFontSize/type", keyword: "type", params: { type: schema101.properties.config.properties.mapLabelFontSize.type }, message: "must be number,null" }];
                                             return false;
                                           }
                                           if (errors === _errs62) {
                                             if (typeof data31 == "number" && isFinite(data31)) {
                                               if (data31 <= 0 || isNaN(data31)) {
-                                                validate77.errors = [{ instancePath: instancePath + "/config/mapLabelFontSize", schemaPath: "#/properties/config/properties/mapLabelFontSize/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
+                                                validate79.errors = [{ instancePath: instancePath + "/config/mapLabelFontSize", schemaPath: "#/properties/config/properties/mapLabelFontSize/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
                                                 return false;
                                               }
                                             }
@@ -15005,10 +15454,10 @@ var AtlasRuntime = (() => {
                                           var valid14 = true;
                                         }
                                         if (valid14) {
-                                          if (data29.streetCaptionSizing !== void 0 && func0.call(data29, "streetCaptionSizing")) {
+                                          if (data29.preferClosestPlace !== void 0 && func0.call(data29, "preferClosestPlace")) {
                                             const _errs64 = errors;
-                                            if ("authored" !== data29.streetCaptionSizing) {
-                                              validate77.errors = [{ instancePath: instancePath + "/config/streetCaptionSizing", schemaPath: "#/properties/config/properties/streetCaptionSizing/const", keyword: "const", params: { allowedValue: "authored" }, message: "must be equal to constant" }];
+                                            if (typeof data29.preferClosestPlace !== "boolean") {
+                                              validate79.errors = [{ instancePath: instancePath + "/config/preferClosestPlace", schemaPath: "#/properties/config/properties/preferClosestPlace/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
                                               return false;
                                             }
                                             var valid14 = _errs64 === errors;
@@ -15016,24 +15465,60 @@ var AtlasRuntime = (() => {
                                             var valid14 = true;
                                           }
                                           if (valid14) {
-                                            if (data29.maxScale !== void 0 && func0.call(data29, "maxScale")) {
-                                              let data33 = data29.maxScale;
-                                              const _errs65 = errors;
-                                              if (!(typeof data33 == "number" && isFinite(data33)) && data33 !== null) {
-                                                validate77.errors = [{ instancePath: instancePath + "/config/maxScale", schemaPath: "#/properties/config/properties/maxScale/type", keyword: "type", params: { type: schema92.properties.config.properties.maxScale.type }, message: "must be number,null" }];
-                                                return false;
+                                            if (data29.labelStyle !== void 0 && func0.call(data29, "labelStyle")) {
+                                              const _errs66 = errors;
+                                              if (!validate14(data29.labelStyle, { instancePath: instancePath + "/config/labelStyle", parentData: data29, parentDataProperty: "labelStyle", rootData })) {
+                                                vErrors = vErrors === null ? validate14.errors : vErrors.concat(validate14.errors);
+                                                errors = vErrors.length;
                                               }
-                                              if (errors === _errs65) {
-                                                if (typeof data33 == "number" && isFinite(data33)) {
-                                                  if (data33 <= 0 || isNaN(data33)) {
-                                                    validate77.errors = [{ instancePath: instancePath + "/config/maxScale", schemaPath: "#/properties/config/properties/maxScale/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
+                                              var valid14 = _errs66 === errors;
+                                            } else {
+                                              var valid14 = true;
+                                            }
+                                            if (valid14) {
+                                              if (data29.panelStyle !== void 0 && func0.call(data29, "panelStyle")) {
+                                                const _errs67 = errors;
+                                                if (!validate13(data29.panelStyle, { instancePath: instancePath + "/config/panelStyle", parentData: data29, parentDataProperty: "panelStyle", rootData })) {
+                                                  vErrors = vErrors === null ? validate13.errors : vErrors.concat(validate13.errors);
+                                                  errors = vErrors.length;
+                                                }
+                                                var valid14 = _errs67 === errors;
+                                              } else {
+                                                var valid14 = true;
+                                              }
+                                              if (valid14) {
+                                                if (data29.streetCaptionSizing !== void 0 && func0.call(data29, "streetCaptionSizing")) {
+                                                  const _errs68 = errors;
+                                                  if ("authored" !== data29.streetCaptionSizing) {
+                                                    validate79.errors = [{ instancePath: instancePath + "/config/streetCaptionSizing", schemaPath: "#/properties/config/properties/streetCaptionSizing/const", keyword: "const", params: { allowedValue: "authored" }, message: "must be equal to constant" }];
                                                     return false;
+                                                  }
+                                                  var valid14 = _errs68 === errors;
+                                                } else {
+                                                  var valid14 = true;
+                                                }
+                                                if (valid14) {
+                                                  if (data29.maxScale !== void 0 && func0.call(data29, "maxScale")) {
+                                                    let data36 = data29.maxScale;
+                                                    const _errs69 = errors;
+                                                    if (!(typeof data36 == "number" && isFinite(data36)) && data36 !== null) {
+                                                      validate79.errors = [{ instancePath: instancePath + "/config/maxScale", schemaPath: "#/properties/config/properties/maxScale/type", keyword: "type", params: { type: schema101.properties.config.properties.maxScale.type }, message: "must be number,null" }];
+                                                      return false;
+                                                    }
+                                                    if (errors === _errs69) {
+                                                      if (typeof data36 == "number" && isFinite(data36)) {
+                                                        if (data36 <= 0 || isNaN(data36)) {
+                                                          validate79.errors = [{ instancePath: instancePath + "/config/maxScale", schemaPath: "#/properties/config/properties/maxScale/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
+                                                          return false;
+                                                        }
+                                                      }
+                                                    }
+                                                    var valid14 = _errs69 === errors;
+                                                  } else {
+                                                    var valid14 = true;
                                                   }
                                                 }
                                               }
-                                              var valid14 = _errs65 === errors;
-                                            } else {
-                                              var valid14 = true;
                                             }
                                           }
                                         }
@@ -15057,22 +15542,22 @@ var AtlasRuntime = (() => {
           }
         }
       } else {
-        validate77.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+        validate79.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
         return false;
       }
     }
-    validate77.errors = vErrors;
+    validate79.errors = vErrors;
     return errors === 0;
   }
-  var MapPayloadV1 = validate94;
-  function validate94(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  var MapPayloadV1 = validate100;
+  function validate100(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     if (errors === 0) {
       if (data && typeof data == "object" && !Array.isArray(data)) {
         let missing0;
         if ((data.world === void 0 || !func0.call(data, "world")) && (missing0 = "world") || (data.tiles === void 0 || !func0.call(data, "tiles")) && (missing0 = "tiles") || (data.scene === void 0 || !func0.call(data, "scene")) && (missing0 = "scene") || (data.places === void 0 || !func0.call(data, "places")) && (missing0 = "places") || (data.quests === void 0 || !func0.call(data, "quests")) && (missing0 = "quests") || (data.config === void 0 || !func0.call(data, "config")) && (missing0 = "config") || (data.objectives === void 0 || !func0.call(data, "objectives")) && (missing0 = "objectives") || (data.placeTypes === void 0 || !func0.call(data, "placeTypes")) && (missing0 = "placeTypes") || (data.questTypes === void 0 || !func0.call(data, "questTypes")) && (missing0 = "questTypes")) {
-          validate94.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+          validate100.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
           return false;
         } else {
           if (data.world !== void 0 && func0.call(data, "world")) {
@@ -15083,7 +15568,7 @@ var AtlasRuntime = (() => {
               if (data0 && typeof data0 == "object" && !Array.isArray(data0)) {
                 let missing1;
                 if ((data0.width === void 0 || !func0.call(data0, "width")) && (missing1 = "width") || (data0.height === void 0 || !func0.call(data0, "height")) && (missing1 = "height")) {
-                  validate94.errors = [{ instancePath: instancePath + "/world", schemaPath: "#/$defs/WorldV1/required", keyword: "required", params: { missingProperty: missing1 }, message: "must have required property '" + missing1 + "'" }];
+                  validate100.errors = [{ instancePath: instancePath + "/world", schemaPath: "#/$defs/WorldV1/required", keyword: "required", params: { missingProperty: missing1 }, message: "must have required property '" + missing1 + "'" }];
                   return false;
                 } else {
                   if (data0.width !== void 0 && func0.call(data0, "width")) {
@@ -15092,11 +15577,11 @@ var AtlasRuntime = (() => {
                     if (errors === _errs6) {
                       if (typeof data1 == "number" && isFinite(data1)) {
                         if (data1 <= 0 || isNaN(data1)) {
-                          validate94.errors = [{ instancePath: instancePath + "/world/width", schemaPath: "#/$defs/WorldV1/properties/width/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
+                          validate100.errors = [{ instancePath: instancePath + "/world/width", schemaPath: "#/$defs/WorldV1/properties/width/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
                           return false;
                         }
                       } else {
-                        validate94.errors = [{ instancePath: instancePath + "/world/width", schemaPath: "#/$defs/WorldV1/properties/width/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                        validate100.errors = [{ instancePath: instancePath + "/world/width", schemaPath: "#/$defs/WorldV1/properties/width/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                         return false;
                       }
                     }
@@ -15111,11 +15596,11 @@ var AtlasRuntime = (() => {
                       if (errors === _errs8) {
                         if (typeof data2 == "number" && isFinite(data2)) {
                           if (data2 <= 0 || isNaN(data2)) {
-                            validate94.errors = [{ instancePath: instancePath + "/world/height", schemaPath: "#/$defs/WorldV1/properties/height/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
+                            validate100.errors = [{ instancePath: instancePath + "/world/height", schemaPath: "#/$defs/WorldV1/properties/height/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
                             return false;
                           }
                         } else {
-                          validate94.errors = [{ instancePath: instancePath + "/world/height", schemaPath: "#/$defs/WorldV1/properties/height/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                          validate100.errors = [{ instancePath: instancePath + "/world/height", schemaPath: "#/$defs/WorldV1/properties/height/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                           return false;
                         }
                       }
@@ -15126,7 +15611,7 @@ var AtlasRuntime = (() => {
                   }
                 }
               } else {
-                validate94.errors = [{ instancePath: instancePath + "/world", schemaPath: "#/$defs/WorldV1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                validate100.errors = [{ instancePath: instancePath + "/world", schemaPath: "#/$defs/WorldV1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                 return false;
               }
             }
@@ -15141,15 +15626,15 @@ var AtlasRuntime = (() => {
               if (errors === _errs10) {
                 if (Array.isArray(data3)) {
                   if (data3.length < 1) {
-                    validate94.errors = [{ instancePath: instancePath + "/tiles", schemaPath: "#/properties/tiles/minItems", keyword: "minItems", params: { limit: 1 }, message: "must NOT have fewer than 1 items" }];
+                    validate100.errors = [{ instancePath: instancePath + "/tiles", schemaPath: "#/properties/tiles/minItems", keyword: "minItems", params: { limit: 1 }, message: "must NOT have fewer than 1 items" }];
                     return false;
                   } else {
                     var valid3 = true;
                     const len0 = data3.length;
                     for (let i0 = 0; i0 < len0; i0++) {
                       const _errs12 = errors;
-                      if (!validate22(data3[i0], { instancePath: instancePath + "/tiles/" + i0, parentData: data3, parentDataProperty: i0, rootData })) {
-                        vErrors = vErrors === null ? validate22.errors : vErrors.concat(validate22.errors);
+                      if (!validate24(data3[i0], { instancePath: instancePath + "/tiles/" + i0, parentData: data3, parentDataProperty: i0, rootData })) {
+                        vErrors = vErrors === null ? validate24.errors : vErrors.concat(validate24.errors);
                         errors = vErrors.length;
                       }
                       var valid3 = _errs12 === errors;
@@ -15159,7 +15644,7 @@ var AtlasRuntime = (() => {
                     }
                   }
                 } else {
-                  validate94.errors = [{ instancePath: instancePath + "/tiles", schemaPath: "#/properties/tiles/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                  validate100.errors = [{ instancePath: instancePath + "/tiles", schemaPath: "#/properties/tiles/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                   return false;
                 }
               }
@@ -15172,8 +15657,8 @@ var AtlasRuntime = (() => {
                 let data5 = data.scene;
                 const _errs13 = errors;
                 const _errs14 = errors;
-                if (!validate77(data5, { instancePath: instancePath + "/scene", parentData: data, parentDataProperty: "scene", rootData })) {
-                  vErrors = vErrors === null ? validate77.errors : vErrors.concat(validate77.errors);
+                if (!validate79(data5, { instancePath: instancePath + "/scene", parentData: data, parentDataProperty: "scene", rootData })) {
+                  vErrors = vErrors === null ? validate79.errors : vErrors.concat(validate79.errors);
                   errors = vErrors.length;
                 }
                 var valid4 = _errs14 === errors;
@@ -15183,18 +15668,18 @@ var AtlasRuntime = (() => {
                     if (data5 && typeof data5 == "object" && !Array.isArray(data5)) {
                       let missing2;
                       if ((data5.version === void 0 || !func0.call(data5, "version")) && (missing2 = "version") || (data5.tiles === void 0 || !func0.call(data5, "tiles")) && (missing2 = "tiles")) {
-                        validate94.errors = [{ instancePath: instancePath + "/scene", schemaPath: "#/properties/scene/allOf/1/required", keyword: "required", params: { missingProperty: missing2 }, message: "must have required property '" + missing2 + "'" }];
+                        validate100.errors = [{ instancePath: instancePath + "/scene", schemaPath: "#/properties/scene/allOf/1/required", keyword: "required", params: { missingProperty: missing2 }, message: "must have required property '" + missing2 + "'" }];
                         return false;
                       } else {
                         if (data5.tiles !== void 0 && func0.call(data5, "tiles")) {
                           if (!Array.isArray(data5.tiles)) {
-                            validate94.errors = [{ instancePath: instancePath + "/scene/tiles", schemaPath: "#/properties/scene/allOf/1/properties/tiles/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                            validate100.errors = [{ instancePath: instancePath + "/scene/tiles", schemaPath: "#/properties/scene/allOf/1/properties/tiles/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                             return false;
                           }
                         }
                       }
                     } else {
-                      validate94.errors = [{ instancePath: instancePath + "/scene", schemaPath: "#/properties/scene/allOf/1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                      validate100.errors = [{ instancePath: instancePath + "/scene", schemaPath: "#/properties/scene/allOf/1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                       return false;
                     }
                   }
@@ -15214,8 +15699,8 @@ var AtlasRuntime = (() => {
                       const len1 = data7.length;
                       for (let i1 = 0; i1 < len1; i1++) {
                         const _errs22 = errors;
-                        if (!validate47(data7[i1], { instancePath: instancePath + "/places/" + i1, parentData: data7, parentDataProperty: i1, rootData })) {
-                          vErrors = vErrors === null ? validate47.errors : vErrors.concat(validate47.errors);
+                        if (!validate49(data7[i1], { instancePath: instancePath + "/places/" + i1, parentData: data7, parentDataProperty: i1, rootData })) {
+                          vErrors = vErrors === null ? validate49.errors : vErrors.concat(validate49.errors);
                           errors = vErrors.length;
                         }
                         var valid6 = _errs22 === errors;
@@ -15224,7 +15709,7 @@ var AtlasRuntime = (() => {
                         }
                       }
                     } else {
-                      validate94.errors = [{ instancePath: instancePath + "/places", schemaPath: "#/properties/places/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                      validate100.errors = [{ instancePath: instancePath + "/places", schemaPath: "#/properties/places/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                       return false;
                     }
                   }
@@ -15242,8 +15727,8 @@ var AtlasRuntime = (() => {
                         const len2 = data9.length;
                         for (let i2 = 0; i2 < len2; i2++) {
                           const _errs25 = errors;
-                          if (!validate53(data9[i2], { instancePath: instancePath + "/quests/" + i2, parentData: data9, parentDataProperty: i2, rootData })) {
-                            vErrors = vErrors === null ? validate53.errors : vErrors.concat(validate53.errors);
+                          if (!validate55(data9[i2], { instancePath: instancePath + "/quests/" + i2, parentData: data9, parentDataProperty: i2, rootData })) {
+                            vErrors = vErrors === null ? validate55.errors : vErrors.concat(validate55.errors);
                             errors = vErrors.length;
                           }
                           var valid7 = _errs25 === errors;
@@ -15252,7 +15737,7 @@ var AtlasRuntime = (() => {
                           }
                         }
                       } else {
-                        validate94.errors = [{ instancePath: instancePath + "/quests", schemaPath: "#/properties/quests/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                        validate100.errors = [{ instancePath: instancePath + "/quests", schemaPath: "#/properties/quests/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                         return false;
                       }
                     }
@@ -15270,8 +15755,8 @@ var AtlasRuntime = (() => {
                           const len3 = data11.length;
                           for (let i3 = 0; i3 < len3; i3++) {
                             const _errs28 = errors;
-                            if (!validate64(data11[i3], { instancePath: instancePath + "/mapLocations/" + i3, parentData: data11, parentDataProperty: i3, rootData })) {
-                              vErrors = vErrors === null ? validate64.errors : vErrors.concat(validate64.errors);
+                            if (!validate66(data11[i3], { instancePath: instancePath + "/mapLocations/" + i3, parentData: data11, parentDataProperty: i3, rootData })) {
+                              vErrors = vErrors === null ? validate66.errors : vErrors.concat(validate66.errors);
                               errors = vErrors.length;
                             }
                             var valid8 = _errs28 === errors;
@@ -15280,7 +15765,7 @@ var AtlasRuntime = (() => {
                             }
                           }
                         } else {
-                          validate94.errors = [{ instancePath: instancePath + "/mapLocations", schemaPath: "#/properties/mapLocations/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                          validate100.errors = [{ instancePath: instancePath + "/mapLocations", schemaPath: "#/properties/mapLocations/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                           return false;
                         }
                       }
@@ -15295,7 +15780,7 @@ var AtlasRuntime = (() => {
                         if (errors === _errs29) {
                           if (data13 && typeof data13 == "object" && !Array.isArray(data13)) {
                           } else {
-                            validate94.errors = [{ instancePath: instancePath + "/layerLabels", schemaPath: "#/properties/layerLabels/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                            validate100.errors = [{ instancePath: instancePath + "/layerLabels", schemaPath: "#/properties/layerLabels/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                             return false;
                           }
                         }
@@ -15316,7 +15801,7 @@ var AtlasRuntime = (() => {
                                 if (errors === _errs36) {
                                   if (data15 && typeof data15 == "object" && !Array.isArray(data15)) {
                                   } else {
-                                    validate94.errors = [{ instancePath: instancePath + "/questTypes/" + key0.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/$defs/QuestTypesV1/additionalProperties/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                                    validate100.errors = [{ instancePath: instancePath + "/questTypes/" + key0.replace(/~/g, "~0").replace(/\//g, "~1"), schemaPath: "#/$defs/QuestTypesV1/additionalProperties/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                                     return false;
                                   }
                                 }
@@ -15326,7 +15811,7 @@ var AtlasRuntime = (() => {
                                 }
                               }
                             } else {
-                              validate94.errors = [{ instancePath: instancePath + "/questTypes", schemaPath: "#/$defs/QuestTypesV1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                              validate100.errors = [{ instancePath: instancePath + "/questTypes", schemaPath: "#/$defs/QuestTypesV1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                               return false;
                             }
                           }
@@ -15342,27 +15827,75 @@ var AtlasRuntime = (() => {
                               if (data16 && typeof data16 == "object" && !Array.isArray(data16)) {
                                 let missing3;
                                 if ((data16.storageNamespace === void 0 || !func0.call(data16, "storageNamespace")) && (missing3 = "storageNamespace")) {
-                                  validate94.errors = [{ instancePath: instancePath + "/config", schemaPath: "#/properties/config/required", keyword: "required", params: { missingProperty: missing3 }, message: "must have required property '" + missing3 + "'" }];
+                                  validate100.errors = [{ instancePath: instancePath + "/config", schemaPath: "#/properties/config/required", keyword: "required", params: { missingProperty: missing3 }, message: "must have required property '" + missing3 + "'" }];
                                   return false;
                                 } else {
-                                  if (data16.storageNamespace !== void 0 && func0.call(data16, "storageNamespace")) {
-                                    let data17 = data16.storageNamespace;
+                                  if (data16.panelStyle !== void 0 && func0.call(data16, "panelStyle")) {
                                     const _errs42 = errors;
-                                    if (errors === _errs42) {
-                                      if (typeof data17 === "string") {
-                                        if (!pattern30.test(data17)) {
-                                          validate94.errors = [{ instancePath: instancePath + "/config/storageNamespace", schemaPath: "#/properties/config/properties/storageNamespace/pattern", keyword: "pattern", params: { pattern: "\\S" }, message: 'must match pattern "\\S"' }];
-                                          return false;
+                                    if (!validate13(data16.panelStyle, { instancePath: instancePath + "/config/panelStyle", parentData: data16, parentDataProperty: "panelStyle", rootData })) {
+                                      vErrors = vErrors === null ? validate13.errors : vErrors.concat(validate13.errors);
+                                      errors = vErrors.length;
+                                    }
+                                    var valid11 = _errs42 === errors;
+                                  } else {
+                                    var valid11 = true;
+                                  }
+                                  if (valid11) {
+                                    if (data16.labelStyle !== void 0 && func0.call(data16, "labelStyle")) {
+                                      const _errs43 = errors;
+                                      if (!validate14(data16.labelStyle, { instancePath: instancePath + "/config/labelStyle", parentData: data16, parentDataProperty: "labelStyle", rootData })) {
+                                        vErrors = vErrors === null ? validate14.errors : vErrors.concat(validate14.errors);
+                                        errors = vErrors.length;
+                                      }
+                                      var valid11 = _errs43 === errors;
+                                    } else {
+                                      var valid11 = true;
+                                    }
+                                    if (valid11) {
+                                      if (data16.primaryColor !== void 0 && func0.call(data16, "primaryColor")) {
+                                        let data19 = data16.primaryColor;
+                                        const _errs44 = errors;
+                                        const _errs45 = errors;
+                                        if (errors === _errs45) {
+                                          if (typeof data19 === "string") {
+                                            if (!pattern0.test(data19)) {
+                                              validate100.errors = [{ instancePath: instancePath + "/config/primaryColor", schemaPath: "#/$defs/HexColorV1/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
+                                              return false;
+                                            }
+                                          } else {
+                                            validate100.errors = [{ instancePath: instancePath + "/config/primaryColor", schemaPath: "#/$defs/HexColorV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                            return false;
+                                          }
                                         }
+                                        var valid11 = _errs44 === errors;
                                       } else {
-                                        validate94.errors = [{ instancePath: instancePath + "/config/storageNamespace", schemaPath: "#/properties/config/properties/storageNamespace/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
-                                        return false;
+                                        var valid11 = true;
+                                      }
+                                      if (valid11) {
+                                        if (data16.storageNamespace !== void 0 && func0.call(data16, "storageNamespace")) {
+                                          let data20 = data16.storageNamespace;
+                                          const _errs47 = errors;
+                                          if (errors === _errs47) {
+                                            if (typeof data20 === "string") {
+                                              if (!pattern39.test(data20)) {
+                                                validate100.errors = [{ instancePath: instancePath + "/config/storageNamespace", schemaPath: "#/properties/config/properties/storageNamespace/pattern", keyword: "pattern", params: { pattern: "\\S" }, message: 'must match pattern "\\S"' }];
+                                                return false;
+                                              }
+                                            } else {
+                                              validate100.errors = [{ instancePath: instancePath + "/config/storageNamespace", schemaPath: "#/properties/config/properties/storageNamespace/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                              return false;
+                                            }
+                                          }
+                                          var valid11 = _errs47 === errors;
+                                        } else {
+                                          var valid11 = true;
+                                        }
                                       }
                                     }
                                   }
                                 }
                               } else {
-                                validate94.errors = [{ instancePath: instancePath + "/config", schemaPath: "#/properties/config/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                                validate100.errors = [{ instancePath: instancePath + "/config", schemaPath: "#/properties/config/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                                 return false;
                               }
                             }
@@ -15372,61 +15905,61 @@ var AtlasRuntime = (() => {
                           }
                           if (valid0) {
                             if (data.objectives !== void 0 && func0.call(data, "objectives")) {
-                              let data18 = data.objectives;
-                              const _errs44 = errors;
-                              if (errors === _errs44) {
-                                if (data18 && typeof data18 == "object" && !Array.isArray(data18)) {
+                              let data21 = data.objectives;
+                              const _errs49 = errors;
+                              if (errors === _errs49) {
+                                if (data21 && typeof data21 == "object" && !Array.isArray(data21)) {
                                 } else {
-                                  validate94.errors = [{ instancePath: instancePath + "/objectives", schemaPath: "#/properties/objectives/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                                  validate100.errors = [{ instancePath: instancePath + "/objectives", schemaPath: "#/properties/objectives/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                                   return false;
                                 }
                               }
-                              var valid0 = _errs44 === errors;
+                              var valid0 = _errs49 === errors;
                             } else {
                               var valid0 = true;
                             }
                             if (valid0) {
                               if (data.placeTypes !== void 0 && func0.call(data, "placeTypes")) {
-                                let data19 = data.placeTypes;
-                                const _errs47 = errors;
-                                if (errors === _errs47) {
-                                  if (data19 && typeof data19 == "object" && !Array.isArray(data19)) {
+                                let data22 = data.placeTypes;
+                                const _errs52 = errors;
+                                if (errors === _errs52) {
+                                  if (data22 && typeof data22 == "object" && !Array.isArray(data22)) {
                                   } else {
-                                    validate94.errors = [{ instancePath: instancePath + "/placeTypes", schemaPath: "#/properties/placeTypes/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                                    validate100.errors = [{ instancePath: instancePath + "/placeTypes", schemaPath: "#/properties/placeTypes/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                                     return false;
                                   }
                                 }
-                                var valid0 = _errs47 === errors;
+                                var valid0 = _errs52 === errors;
                               } else {
                                 var valid0 = true;
                               }
                               if (valid0) {
                                 if (data.layerIcons !== void 0 && func0.call(data, "layerIcons")) {
-                                  let data20 = data.layerIcons;
-                                  const _errs50 = errors;
-                                  if (errors === _errs50) {
-                                    if (data20 && typeof data20 == "object" && !Array.isArray(data20)) {
+                                  let data23 = data.layerIcons;
+                                  const _errs55 = errors;
+                                  if (errors === _errs55) {
+                                    if (data23 && typeof data23 == "object" && !Array.isArray(data23)) {
                                     } else {
-                                      validate94.errors = [{ instancePath: instancePath + "/layerIcons", schemaPath: "#/properties/layerIcons/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                                      validate100.errors = [{ instancePath: instancePath + "/layerIcons", schemaPath: "#/properties/layerIcons/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                                       return false;
                                     }
                                   }
-                                  var valid0 = _errs50 === errors;
+                                  var valid0 = _errs55 === errors;
                                 } else {
                                   var valid0 = true;
                                 }
                                 if (valid0) {
                                   if (data.layerColors !== void 0 && func0.call(data, "layerColors")) {
-                                    let data21 = data.layerColors;
-                                    const _errs53 = errors;
-                                    if (errors === _errs53) {
-                                      if (data21 && typeof data21 == "object" && !Array.isArray(data21)) {
+                                    let data24 = data.layerColors;
+                                    const _errs58 = errors;
+                                    if (errors === _errs58) {
+                                      if (data24 && typeof data24 == "object" && !Array.isArray(data24)) {
                                       } else {
-                                        validate94.errors = [{ instancePath: instancePath + "/layerColors", schemaPath: "#/properties/layerColors/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                                        validate100.errors = [{ instancePath: instancePath + "/layerColors", schemaPath: "#/properties/layerColors/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                                         return false;
                                       }
                                     }
-                                    var valid0 = _errs53 === errors;
+                                    var valid0 = _errs58 === errors;
                                   } else {
                                     var valid0 = true;
                                   }
@@ -15444,28 +15977,28 @@ var AtlasRuntime = (() => {
           }
         }
       } else {
-        validate94.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+        validate100.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
         return false;
       }
     }
-    validate94.errors = vErrors;
+    validate100.errors = vErrors;
     return errors === 0;
   }
-  var schema104 = { "type": "object", "properties": { "id": { "type": "string" }, "x": { "type": "number" }, "y": { "type": "number" }, "dx": { "type": "number" }, "dy": { "type": "number" }, "pinStyle": { "$ref": "#/$defs/PinStyleV1" }, "kind": { "type": ["string", "null"] }, "size": { "type": ["number", "string", "null"] }, "fontSize": { "type": ["number", "null"], "exclusiveMinimum": 0 }, "minScale": { "type": ["number", "null"] }, "lineWidth": { "type": ["number", "null"], "minimum": 0 }, "selected": { "type": ["boolean", "null"] }, "layer": { "type": ["string", "number", "null"] }, "shape": { "type": ["string", "null"] }, "color": { "type": ["string", "null"] }, "textColor": { "type": ["string", "null"] }, "iconURL": { "type": ["string", "null"] }, "lineColor": { "type": ["string", "null"] }, "text": { "type": ["string", "number", "boolean", "null"] }, "facts": { "type": "array", "items": { "$ref": "#/$defs/ReferenceFactV1" } }, "factSections": { "type": "array", "items": { "$ref": "#/$defs/FactSectionV1" } } }, "required": ["id", "x", "y"], "additionalProperties": true };
-  function validate102(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  var schema116 = { "type": "object", "properties": { "id": { "type": "string" }, "x": { "type": "number" }, "y": { "type": "number" }, "dx": { "type": "number" }, "dy": { "type": "number" }, "pinStyle": { "$ref": "#/$defs/PinStyleV1" }, "kind": { "type": ["string", "null"] }, "size": { "type": ["number", "string", "null"] }, "fontSize": { "type": ["number", "null"], "exclusiveMinimum": 0 }, "minScale": { "type": ["number", "null"] }, "lineWidth": { "type": ["number", "null"], "minimum": 0 }, "selected": { "type": ["boolean", "null"] }, "layer": { "type": ["string", "number", "null"] }, "shape": { "type": ["string", "null"] }, "color": { "type": ["string", "null"] }, "textColor": { "type": ["string", "null"] }, "iconURL": { "type": ["string", "null"] }, "lineColor": { "type": ["string", "null"] }, "text": { "type": ["string", "number", "boolean", "null"] }, "facts": { "type": "array", "items": { "$ref": "#/$defs/ReferenceFactV1" } }, "factSections": { "type": "array", "items": { "$ref": "#/$defs/FactSectionV1" } } }, "required": ["id", "x", "y"], "additionalProperties": true };
+  function validate110(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     if (errors === 0) {
       if (data && typeof data == "object" && !Array.isArray(data)) {
         let missing0;
         if ((data.id === void 0 || !func0.call(data, "id")) && (missing0 = "id") || (data.x === void 0 || !func0.call(data, "x")) && (missing0 = "x") || (data.y === void 0 || !func0.call(data, "y")) && (missing0 = "y")) {
-          validate102.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+          validate110.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
           return false;
         } else {
           if (data.id !== void 0 && func0.call(data, "id")) {
             const _errs2 = errors;
             if (typeof data.id !== "string") {
-              validate102.errors = [{ instancePath: instancePath + "/id", schemaPath: "#/properties/id/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+              validate110.errors = [{ instancePath: instancePath + "/id", schemaPath: "#/properties/id/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
               return false;
             }
             var valid0 = _errs2 === errors;
@@ -15477,7 +16010,7 @@ var AtlasRuntime = (() => {
               let data1 = data.x;
               const _errs4 = errors;
               if (!(typeof data1 == "number" && isFinite(data1))) {
-                validate102.errors = [{ instancePath: instancePath + "/x", schemaPath: "#/properties/x/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                validate110.errors = [{ instancePath: instancePath + "/x", schemaPath: "#/properties/x/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                 return false;
               }
               var valid0 = _errs4 === errors;
@@ -15489,7 +16022,7 @@ var AtlasRuntime = (() => {
                 let data2 = data.y;
                 const _errs6 = errors;
                 if (!(typeof data2 == "number" && isFinite(data2))) {
-                  validate102.errors = [{ instancePath: instancePath + "/y", schemaPath: "#/properties/y/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                  validate110.errors = [{ instancePath: instancePath + "/y", schemaPath: "#/properties/y/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                   return false;
                 }
                 var valid0 = _errs6 === errors;
@@ -15501,7 +16034,7 @@ var AtlasRuntime = (() => {
                   let data3 = data.dx;
                   const _errs8 = errors;
                   if (!(typeof data3 == "number" && isFinite(data3))) {
-                    validate102.errors = [{ instancePath: instancePath + "/dx", schemaPath: "#/properties/dx/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                    validate110.errors = [{ instancePath: instancePath + "/dx", schemaPath: "#/properties/dx/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                     return false;
                   }
                   var valid0 = _errs8 === errors;
@@ -15513,7 +16046,7 @@ var AtlasRuntime = (() => {
                     let data4 = data.dy;
                     const _errs10 = errors;
                     if (!(typeof data4 == "number" && isFinite(data4))) {
-                      validate102.errors = [{ instancePath: instancePath + "/dy", schemaPath: "#/properties/dy/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                      validate110.errors = [{ instancePath: instancePath + "/dy", schemaPath: "#/properties/dy/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                       return false;
                     }
                     var valid0 = _errs10 === errors;
@@ -15523,8 +16056,8 @@ var AtlasRuntime = (() => {
                   if (valid0) {
                     if (data.pinStyle !== void 0 && func0.call(data, "pinStyle")) {
                       const _errs12 = errors;
-                      if (!validate48(data.pinStyle, { instancePath: instancePath + "/pinStyle", parentData: data, parentDataProperty: "pinStyle", rootData })) {
-                        vErrors = vErrors === null ? validate48.errors : vErrors.concat(validate48.errors);
+                      if (!validate50(data.pinStyle, { instancePath: instancePath + "/pinStyle", parentData: data, parentDataProperty: "pinStyle", rootData })) {
+                        vErrors = vErrors === null ? validate50.errors : vErrors.concat(validate50.errors);
                         errors = vErrors.length;
                       }
                       var valid0 = _errs12 === errors;
@@ -15536,7 +16069,7 @@ var AtlasRuntime = (() => {
                         let data6 = data.kind;
                         const _errs13 = errors;
                         if (typeof data6 !== "string" && data6 !== null) {
-                          validate102.errors = [{ instancePath: instancePath + "/kind", schemaPath: "#/properties/kind/type", keyword: "type", params: { type: schema104.properties.kind.type }, message: "must be string,null" }];
+                          validate110.errors = [{ instancePath: instancePath + "/kind", schemaPath: "#/properties/kind/type", keyword: "type", params: { type: schema116.properties.kind.type }, message: "must be string,null" }];
                           return false;
                         }
                         var valid0 = _errs13 === errors;
@@ -15548,7 +16081,7 @@ var AtlasRuntime = (() => {
                           let data7 = data.size;
                           const _errs15 = errors;
                           if (!(typeof data7 == "number" && isFinite(data7)) && typeof data7 !== "string" && data7 !== null) {
-                            validate102.errors = [{ instancePath: instancePath + "/size", schemaPath: "#/properties/size/type", keyword: "type", params: { type: schema104.properties.size.type }, message: "must be number,string,null" }];
+                            validate110.errors = [{ instancePath: instancePath + "/size", schemaPath: "#/properties/size/type", keyword: "type", params: { type: schema116.properties.size.type }, message: "must be number,string,null" }];
                             return false;
                           }
                           var valid0 = _errs15 === errors;
@@ -15560,13 +16093,13 @@ var AtlasRuntime = (() => {
                             let data8 = data.fontSize;
                             const _errs17 = errors;
                             if (!(typeof data8 == "number" && isFinite(data8)) && data8 !== null) {
-                              validate102.errors = [{ instancePath: instancePath + "/fontSize", schemaPath: "#/properties/fontSize/type", keyword: "type", params: { type: schema104.properties.fontSize.type }, message: "must be number,null" }];
+                              validate110.errors = [{ instancePath: instancePath + "/fontSize", schemaPath: "#/properties/fontSize/type", keyword: "type", params: { type: schema116.properties.fontSize.type }, message: "must be number,null" }];
                               return false;
                             }
                             if (errors === _errs17) {
                               if (typeof data8 == "number" && isFinite(data8)) {
                                 if (data8 <= 0 || isNaN(data8)) {
-                                  validate102.errors = [{ instancePath: instancePath + "/fontSize", schemaPath: "#/properties/fontSize/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
+                                  validate110.errors = [{ instancePath: instancePath + "/fontSize", schemaPath: "#/properties/fontSize/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
                                   return false;
                                 }
                               }
@@ -15580,7 +16113,7 @@ var AtlasRuntime = (() => {
                               let data9 = data.minScale;
                               const _errs19 = errors;
                               if (!(typeof data9 == "number" && isFinite(data9)) && data9 !== null) {
-                                validate102.errors = [{ instancePath: instancePath + "/minScale", schemaPath: "#/properties/minScale/type", keyword: "type", params: { type: schema104.properties.minScale.type }, message: "must be number,null" }];
+                                validate110.errors = [{ instancePath: instancePath + "/minScale", schemaPath: "#/properties/minScale/type", keyword: "type", params: { type: schema116.properties.minScale.type }, message: "must be number,null" }];
                                 return false;
                               }
                               var valid0 = _errs19 === errors;
@@ -15592,13 +16125,13 @@ var AtlasRuntime = (() => {
                                 let data10 = data.lineWidth;
                                 const _errs21 = errors;
                                 if (!(typeof data10 == "number" && isFinite(data10)) && data10 !== null) {
-                                  validate102.errors = [{ instancePath: instancePath + "/lineWidth", schemaPath: "#/properties/lineWidth/type", keyword: "type", params: { type: schema104.properties.lineWidth.type }, message: "must be number,null" }];
+                                  validate110.errors = [{ instancePath: instancePath + "/lineWidth", schemaPath: "#/properties/lineWidth/type", keyword: "type", params: { type: schema116.properties.lineWidth.type }, message: "must be number,null" }];
                                   return false;
                                 }
                                 if (errors === _errs21) {
                                   if (typeof data10 == "number" && isFinite(data10)) {
                                     if (data10 < 0 || isNaN(data10)) {
-                                      validate102.errors = [{ instancePath: instancePath + "/lineWidth", schemaPath: "#/properties/lineWidth/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
+                                      validate110.errors = [{ instancePath: instancePath + "/lineWidth", schemaPath: "#/properties/lineWidth/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
                                       return false;
                                     }
                                   }
@@ -15612,7 +16145,7 @@ var AtlasRuntime = (() => {
                                   let data11 = data.selected;
                                   const _errs23 = errors;
                                   if (typeof data11 !== "boolean" && data11 !== null) {
-                                    validate102.errors = [{ instancePath: instancePath + "/selected", schemaPath: "#/properties/selected/type", keyword: "type", params: { type: schema104.properties.selected.type }, message: "must be boolean,null" }];
+                                    validate110.errors = [{ instancePath: instancePath + "/selected", schemaPath: "#/properties/selected/type", keyword: "type", params: { type: schema116.properties.selected.type }, message: "must be boolean,null" }];
                                     return false;
                                   }
                                   var valid0 = _errs23 === errors;
@@ -15624,7 +16157,7 @@ var AtlasRuntime = (() => {
                                     let data12 = data.layer;
                                     const _errs25 = errors;
                                     if (typeof data12 !== "string" && !(typeof data12 == "number" && isFinite(data12)) && data12 !== null) {
-                                      validate102.errors = [{ instancePath: instancePath + "/layer", schemaPath: "#/properties/layer/type", keyword: "type", params: { type: schema104.properties.layer.type }, message: "must be string,number,null" }];
+                                      validate110.errors = [{ instancePath: instancePath + "/layer", schemaPath: "#/properties/layer/type", keyword: "type", params: { type: schema116.properties.layer.type }, message: "must be string,number,null" }];
                                       return false;
                                     }
                                     var valid0 = _errs25 === errors;
@@ -15636,7 +16169,7 @@ var AtlasRuntime = (() => {
                                       let data13 = data.shape;
                                       const _errs27 = errors;
                                       if (typeof data13 !== "string" && data13 !== null) {
-                                        validate102.errors = [{ instancePath: instancePath + "/shape", schemaPath: "#/properties/shape/type", keyword: "type", params: { type: schema104.properties.shape.type }, message: "must be string,null" }];
+                                        validate110.errors = [{ instancePath: instancePath + "/shape", schemaPath: "#/properties/shape/type", keyword: "type", params: { type: schema116.properties.shape.type }, message: "must be string,null" }];
                                         return false;
                                       }
                                       var valid0 = _errs27 === errors;
@@ -15648,7 +16181,7 @@ var AtlasRuntime = (() => {
                                         let data14 = data.color;
                                         const _errs29 = errors;
                                         if (typeof data14 !== "string" && data14 !== null) {
-                                          validate102.errors = [{ instancePath: instancePath + "/color", schemaPath: "#/properties/color/type", keyword: "type", params: { type: schema104.properties.color.type }, message: "must be string,null" }];
+                                          validate110.errors = [{ instancePath: instancePath + "/color", schemaPath: "#/properties/color/type", keyword: "type", params: { type: schema116.properties.color.type }, message: "must be string,null" }];
                                           return false;
                                         }
                                         var valid0 = _errs29 === errors;
@@ -15660,7 +16193,7 @@ var AtlasRuntime = (() => {
                                           let data15 = data.textColor;
                                           const _errs31 = errors;
                                           if (typeof data15 !== "string" && data15 !== null) {
-                                            validate102.errors = [{ instancePath: instancePath + "/textColor", schemaPath: "#/properties/textColor/type", keyword: "type", params: { type: schema104.properties.textColor.type }, message: "must be string,null" }];
+                                            validate110.errors = [{ instancePath: instancePath + "/textColor", schemaPath: "#/properties/textColor/type", keyword: "type", params: { type: schema116.properties.textColor.type }, message: "must be string,null" }];
                                             return false;
                                           }
                                           var valid0 = _errs31 === errors;
@@ -15672,7 +16205,7 @@ var AtlasRuntime = (() => {
                                             let data16 = data.iconURL;
                                             const _errs33 = errors;
                                             if (typeof data16 !== "string" && data16 !== null) {
-                                              validate102.errors = [{ instancePath: instancePath + "/iconURL", schemaPath: "#/properties/iconURL/type", keyword: "type", params: { type: schema104.properties.iconURL.type }, message: "must be string,null" }];
+                                              validate110.errors = [{ instancePath: instancePath + "/iconURL", schemaPath: "#/properties/iconURL/type", keyword: "type", params: { type: schema116.properties.iconURL.type }, message: "must be string,null" }];
                                               return false;
                                             }
                                             var valid0 = _errs33 === errors;
@@ -15684,7 +16217,7 @@ var AtlasRuntime = (() => {
                                               let data17 = data.lineColor;
                                               const _errs35 = errors;
                                               if (typeof data17 !== "string" && data17 !== null) {
-                                                validate102.errors = [{ instancePath: instancePath + "/lineColor", schemaPath: "#/properties/lineColor/type", keyword: "type", params: { type: schema104.properties.lineColor.type }, message: "must be string,null" }];
+                                                validate110.errors = [{ instancePath: instancePath + "/lineColor", schemaPath: "#/properties/lineColor/type", keyword: "type", params: { type: schema116.properties.lineColor.type }, message: "must be string,null" }];
                                                 return false;
                                               }
                                               var valid0 = _errs35 === errors;
@@ -15696,7 +16229,7 @@ var AtlasRuntime = (() => {
                                                 let data18 = data.text;
                                                 const _errs37 = errors;
                                                 if (typeof data18 !== "string" && !(typeof data18 == "number" && isFinite(data18)) && typeof data18 !== "boolean" && data18 !== null) {
-                                                  validate102.errors = [{ instancePath: instancePath + "/text", schemaPath: "#/properties/text/type", keyword: "type", params: { type: schema104.properties.text.type }, message: "must be string,number,boolean,null" }];
+                                                  validate110.errors = [{ instancePath: instancePath + "/text", schemaPath: "#/properties/text/type", keyword: "type", params: { type: schema116.properties.text.type }, message: "must be string,number,boolean,null" }];
                                                   return false;
                                                 }
                                                 var valid0 = _errs37 === errors;
@@ -15719,7 +16252,7 @@ var AtlasRuntime = (() => {
                                                           if (data20 && typeof data20 == "object" && !Array.isArray(data20)) {
                                                             let missing1;
                                                             if ((data20.label === void 0 || !func0.call(data20, "label")) && (missing1 = "label") || (data20.value === void 0 || !func0.call(data20, "value")) && (missing1 = "value")) {
-                                                              validate102.errors = [{ instancePath: instancePath + "/facts/" + i0, schemaPath: "#/$defs/ReferenceFactV1/required", keyword: "required", params: { missingProperty: missing1 }, message: "must have required property '" + missing1 + "'" }];
+                                                              validate110.errors = [{ instancePath: instancePath + "/facts/" + i0, schemaPath: "#/$defs/ReferenceFactV1/required", keyword: "required", params: { missingProperty: missing1 }, message: "must have required property '" + missing1 + "'" }];
                                                               return false;
                                                             } else {
                                                               if (data20.label !== void 0 && func0.call(data20, "label")) {
@@ -15727,12 +16260,12 @@ var AtlasRuntime = (() => {
                                                                 const _errs45 = errors;
                                                                 if (errors === _errs45) {
                                                                   if (typeof data21 === "string") {
-                                                                    if (func61(data21) < 1) {
-                                                                      validate102.errors = [{ instancePath: instancePath + "/facts/" + i0 + "/label", schemaPath: "#/$defs/ReferenceFactV1/properties/label/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
+                                                                    if (func54(data21) < 1) {
+                                                                      validate110.errors = [{ instancePath: instancePath + "/facts/" + i0 + "/label", schemaPath: "#/$defs/ReferenceFactV1/properties/label/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
                                                                       return false;
                                                                     }
                                                                   } else {
-                                                                    validate102.errors = [{ instancePath: instancePath + "/facts/" + i0 + "/label", schemaPath: "#/$defs/ReferenceFactV1/properties/label/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                                                    validate110.errors = [{ instancePath: instancePath + "/facts/" + i0 + "/label", schemaPath: "#/$defs/ReferenceFactV1/properties/label/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                                                     return false;
                                                                   }
                                                                 }
@@ -15745,7 +16278,7 @@ var AtlasRuntime = (() => {
                                                                   let data22 = data20.value;
                                                                   const _errs47 = errors;
                                                                   if (typeof data22 !== "string" && !(typeof data22 == "number" && isFinite(data22)) && typeof data22 !== "boolean" && data22 !== null) {
-                                                                    validate102.errors = [{ instancePath: instancePath + "/facts/" + i0 + "/value", schemaPath: "#/$defs/ReferenceFactV1/properties/value/type", keyword: "type", params: { type: schema15.properties.value.type }, message: "must be string,number,boolean,null" }];
+                                                                    validate110.errors = [{ instancePath: instancePath + "/facts/" + i0 + "/value", schemaPath: "#/$defs/ReferenceFactV1/properties/value/type", keyword: "type", params: { type: schema24.properties.value.type }, message: "must be string,number,boolean,null" }];
                                                                     return false;
                                                                   }
                                                                   var valid3 = _errs47 === errors;
@@ -15756,7 +16289,7 @@ var AtlasRuntime = (() => {
                                                                   if (data20.note !== void 0 && func0.call(data20, "note")) {
                                                                     const _errs49 = errors;
                                                                     if (typeof data20.note !== "string") {
-                                                                      validate102.errors = [{ instancePath: instancePath + "/facts/" + i0 + "/note", schemaPath: "#/$defs/ReferenceFactV1/properties/note/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                                                      validate110.errors = [{ instancePath: instancePath + "/facts/" + i0 + "/note", schemaPath: "#/$defs/ReferenceFactV1/properties/note/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                                                       return false;
                                                                     }
                                                                     var valid3 = _errs49 === errors;
@@ -15767,7 +16300,7 @@ var AtlasRuntime = (() => {
                                                               }
                                                             }
                                                           } else {
-                                                            validate102.errors = [{ instancePath: instancePath + "/facts/" + i0, schemaPath: "#/$defs/ReferenceFactV1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                                                            validate110.errors = [{ instancePath: instancePath + "/facts/" + i0, schemaPath: "#/$defs/ReferenceFactV1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                                                             return false;
                                                           }
                                                         }
@@ -15777,7 +16310,7 @@ var AtlasRuntime = (() => {
                                                         }
                                                       }
                                                     } else {
-                                                      validate102.errors = [{ instancePath: instancePath + "/facts", schemaPath: "#/properties/facts/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                                                      validate110.errors = [{ instancePath: instancePath + "/facts", schemaPath: "#/properties/facts/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                                                       return false;
                                                     }
                                                   }
@@ -15795,8 +16328,8 @@ var AtlasRuntime = (() => {
                                                         const len1 = data24.length;
                                                         for (let i1 = 0; i1 < len1; i1++) {
                                                           const _errs53 = errors;
-                                                          if (!validate15(data24[i1], { instancePath: instancePath + "/factSections/" + i1, parentData: data24, parentDataProperty: i1, rootData })) {
-                                                            vErrors = vErrors === null ? validate15.errors : vErrors.concat(validate15.errors);
+                                                          if (!validate17(data24[i1], { instancePath: instancePath + "/factSections/" + i1, parentData: data24, parentDataProperty: i1, rootData })) {
+                                                            vErrors = vErrors === null ? validate17.errors : vErrors.concat(validate17.errors);
                                                             errors = vErrors.length;
                                                           }
                                                           var valid4 = _errs53 === errors;
@@ -15805,7 +16338,7 @@ var AtlasRuntime = (() => {
                                                           }
                                                         }
                                                       } else {
-                                                        validate102.errors = [{ instancePath: instancePath + "/factSections", schemaPath: "#/properties/factSections/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                                                        validate110.errors = [{ instancePath: instancePath + "/factSections", schemaPath: "#/properties/factSections/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                                                         return false;
                                                       }
                                                     }
@@ -15835,15 +16368,15 @@ var AtlasRuntime = (() => {
           }
         }
       } else {
-        validate102.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+        validate110.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
         return false;
       }
     }
-    validate102.errors = vErrors;
+    validate110.errors = vErrors;
     return errors === 0;
   }
-  var MarkerSetV1 = validate105;
-  function validate105(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  var MarkerSetV1 = validate113;
+  function validate113(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     if (errors === 0) {
@@ -15852,8 +16385,8 @@ var AtlasRuntime = (() => {
         const len0 = data.length;
         for (let i0 = 0; i0 < len0; i0++) {
           const _errs1 = errors;
-          if (!validate102(data[i0], { instancePath: instancePath + "/" + i0, parentData: data, parentDataProperty: i0, rootData })) {
-            vErrors = vErrors === null ? validate102.errors : vErrors.concat(validate102.errors);
+          if (!validate110(data[i0], { instancePath: instancePath + "/" + i0, parentData: data, parentDataProperty: i0, rootData })) {
+            vErrors = vErrors === null ? validate110.errors : vErrors.concat(validate110.errors);
             errors = vErrors.length;
           }
           var valid0 = _errs1 === errors;
@@ -15862,29 +16395,29 @@ var AtlasRuntime = (() => {
           }
         }
       } else {
-        validate105.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+        validate113.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
         return false;
       }
     }
-    validate105.errors = vErrors;
+    validate113.errors = vErrors;
     return errors === 0;
   }
-  var CameraPoseV1 = validate107;
-  function validate107(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  var CameraPoseV1 = validate115;
+  function validate115(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     if (errors === 0) {
       if (data && typeof data == "object" && !Array.isArray(data)) {
         let missing0;
         if ((data.x === void 0 || !func0.call(data, "x")) && (missing0 = "x") || (data.y === void 0 || !func0.call(data, "y")) && (missing0 = "y") || (data.scale === void 0 || !func0.call(data, "scale")) && (missing0 = "scale")) {
-          validate107.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+          validate115.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
           return false;
         } else {
           if (data.x !== void 0 && func0.call(data, "x")) {
             let data0 = data.x;
             const _errs2 = errors;
             if (!(typeof data0 == "number" && isFinite(data0))) {
-              validate107.errors = [{ instancePath: instancePath + "/x", schemaPath: "#/properties/x/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+              validate115.errors = [{ instancePath: instancePath + "/x", schemaPath: "#/properties/x/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
               return false;
             }
             var valid0 = _errs2 === errors;
@@ -15896,7 +16429,7 @@ var AtlasRuntime = (() => {
               let data1 = data.y;
               const _errs4 = errors;
               if (!(typeof data1 == "number" && isFinite(data1))) {
-                validate107.errors = [{ instancePath: instancePath + "/y", schemaPath: "#/properties/y/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                validate115.errors = [{ instancePath: instancePath + "/y", schemaPath: "#/properties/y/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                 return false;
               }
               var valid0 = _errs4 === errors;
@@ -15910,11 +16443,11 @@ var AtlasRuntime = (() => {
                 if (errors === _errs6) {
                   if (typeof data2 == "number" && isFinite(data2)) {
                     if (data2 <= 0 || isNaN(data2)) {
-                      validate107.errors = [{ instancePath: instancePath + "/scale", schemaPath: "#/properties/scale/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
+                      validate115.errors = [{ instancePath: instancePath + "/scale", schemaPath: "#/properties/scale/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
                       return false;
                     }
                   } else {
-                    validate107.errors = [{ instancePath: instancePath + "/scale", schemaPath: "#/properties/scale/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                    validate115.errors = [{ instancePath: instancePath + "/scale", schemaPath: "#/properties/scale/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                     return false;
                   }
                 }
@@ -15926,15 +16459,15 @@ var AtlasRuntime = (() => {
           }
         }
       } else {
-        validate107.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+        validate115.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
         return false;
       }
     }
-    validate107.errors = vErrors;
+    validate115.errors = vErrors;
     return errors === 0;
   }
-  var RendererOptionsV1 = validate108;
-  function validate108(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  var RendererOptionsV1 = validate116;
+  function validate116(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     if (errors === 0) {
@@ -15942,7 +16475,7 @@ var AtlasRuntime = (() => {
         if (data.interactive !== void 0 && func0.call(data, "interactive")) {
           const _errs2 = errors;
           if (typeof data.interactive !== "boolean") {
-            validate108.errors = [{ instancePath: instancePath + "/interactive", schemaPath: "#/properties/interactive/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
+            validate116.errors = [{ instancePath: instancePath + "/interactive", schemaPath: "#/properties/interactive/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
             return false;
           }
           var valid0 = _errs2 === errors;
@@ -15953,7 +16486,7 @@ var AtlasRuntime = (() => {
           if (data.editing !== void 0 && func0.call(data, "editing")) {
             const _errs4 = errors;
             if (typeof data.editing !== "boolean") {
-              validate108.errors = [{ instancePath: instancePath + "/editing", schemaPath: "#/properties/editing/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
+              validate116.errors = [{ instancePath: instancePath + "/editing", schemaPath: "#/properties/editing/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
               return false;
             }
             var valid0 = _errs4 === errors;
@@ -15964,7 +16497,7 @@ var AtlasRuntime = (() => {
             if (data.constrainToArtwork !== void 0 && func0.call(data, "constrainToArtwork")) {
               const _errs6 = errors;
               if (typeof data.constrainToArtwork !== "boolean") {
-                validate108.errors = [{ instancePath: instancePath + "/constrainToArtwork", schemaPath: "#/properties/constrainToArtwork/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
+                validate116.errors = [{ instancePath: instancePath + "/constrainToArtwork", schemaPath: "#/properties/constrainToArtwork/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
                 return false;
               }
               var valid0 = _errs6 === errors;
@@ -15978,16 +16511,16 @@ var AtlasRuntime = (() => {
                 if (errors === _errs8) {
                   if (typeof data3 == "number" && isFinite(data3)) {
                     if (data3 > 64 || isNaN(data3)) {
-                      validate108.errors = [{ instancePath: instancePath + "/projectionPadding", schemaPath: "#/properties/projectionPadding/maximum", keyword: "maximum", params: { comparison: "<=", limit: 64 }, message: "must be <= 64" }];
+                      validate116.errors = [{ instancePath: instancePath + "/projectionPadding", schemaPath: "#/properties/projectionPadding/maximum", keyword: "maximum", params: { comparison: "<=", limit: 64 }, message: "must be <= 64" }];
                       return false;
                     } else {
                       if (data3 < 1 || isNaN(data3)) {
-                        validate108.errors = [{ instancePath: instancePath + "/projectionPadding", schemaPath: "#/properties/projectionPadding/minimum", keyword: "minimum", params: { comparison: ">=", limit: 1 }, message: "must be >= 1" }];
+                        validate116.errors = [{ instancePath: instancePath + "/projectionPadding", schemaPath: "#/properties/projectionPadding/minimum", keyword: "minimum", params: { comparison: ">=", limit: 1 }, message: "must be >= 1" }];
                         return false;
                       }
                     }
                   } else {
-                    validate108.errors = [{ instancePath: instancePath + "/projectionPadding", schemaPath: "#/properties/projectionPadding/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                    validate116.errors = [{ instancePath: instancePath + "/projectionPadding", schemaPath: "#/properties/projectionPadding/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                     return false;
                   }
                 }
@@ -16001,12 +16534,12 @@ var AtlasRuntime = (() => {
                   const _errs10 = errors;
                   if (errors === _errs10) {
                     if (typeof data4 === "string") {
-                      if (func61(data4) < 1) {
-                        validate108.errors = [{ instancePath: instancePath + "/assetsBase", schemaPath: "#/properties/assetsBase/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
+                      if (func54(data4) < 1) {
+                        validate116.errors = [{ instancePath: instancePath + "/assetsBase", schemaPath: "#/properties/assetsBase/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
                         return false;
                       }
                     } else {
-                      validate108.errors = [{ instancePath: instancePath + "/assetsBase", schemaPath: "#/properties/assetsBase/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                      validate116.errors = [{ instancePath: instancePath + "/assetsBase", schemaPath: "#/properties/assetsBase/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                       return false;
                     }
                   }
@@ -16019,22 +16552,22 @@ var AtlasRuntime = (() => {
           }
         }
       } else {
-        validate108.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+        validate116.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
         return false;
       }
     }
-    validate108.errors = vErrors;
+    validate116.errors = vErrors;
     return errors === 0;
   }
-  var ScaleRangeV1 = validate109;
-  function validate109(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  var ScaleRangeV1 = validate117;
+  function validate117(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     if (errors === 0) {
       if (data && typeof data == "object" && !Array.isArray(data)) {
         let missing0;
         if ((data.minimum === void 0 || !func0.call(data, "minimum")) && (missing0 = "minimum") || (data.maximum === void 0 || !func0.call(data, "maximum")) && (missing0 = "maximum")) {
-          validate109.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+          validate117.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
           return false;
         } else {
           if (data.minimum !== void 0 && func0.call(data, "minimum")) {
@@ -16043,11 +16576,11 @@ var AtlasRuntime = (() => {
             if (errors === _errs2) {
               if (typeof data0 == "number" && isFinite(data0)) {
                 if (data0 <= 0 || isNaN(data0)) {
-                  validate109.errors = [{ instancePath: instancePath + "/minimum", schemaPath: "#/properties/minimum/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
+                  validate117.errors = [{ instancePath: instancePath + "/minimum", schemaPath: "#/properties/minimum/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
                   return false;
                 }
               } else {
-                validate109.errors = [{ instancePath: instancePath + "/minimum", schemaPath: "#/properties/minimum/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                validate117.errors = [{ instancePath: instancePath + "/minimum", schemaPath: "#/properties/minimum/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                 return false;
               }
             }
@@ -16062,11 +16595,11 @@ var AtlasRuntime = (() => {
               if (errors === _errs4) {
                 if (typeof data1 == "number" && isFinite(data1)) {
                   if (data1 <= 0 || isNaN(data1)) {
-                    validate109.errors = [{ instancePath: instancePath + "/maximum", schemaPath: "#/properties/maximum/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
+                    validate117.errors = [{ instancePath: instancePath + "/maximum", schemaPath: "#/properties/maximum/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
                     return false;
                   }
                 } else {
-                  validate109.errors = [{ instancePath: instancePath + "/maximum", schemaPath: "#/properties/maximum/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                  validate117.errors = [{ instancePath: instancePath + "/maximum", schemaPath: "#/properties/maximum/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                   return false;
                 }
               }
@@ -16077,15 +16610,15 @@ var AtlasRuntime = (() => {
           }
         }
       } else {
-        validate109.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+        validate117.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
         return false;
       }
     }
-    validate109.errors = vErrors;
+    validate117.errors = vErrors;
     return errors === 0;
   }
-  var SelectionStateV1 = validate110;
-  function validate110(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  var SelectionStateV1 = validate118;
+  function validate118(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     if (errors === 0) {
@@ -16095,7 +16628,7 @@ var AtlasRuntime = (() => {
         for (let i0 = 0; i0 < len0; i0++) {
           const _errs1 = errors;
           if (typeof data[i0] !== "string") {
-            validate110.errors = [{ instancePath: instancePath + "/" + i0, schemaPath: "#/items/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+            validate118.errors = [{ instancePath: instancePath + "/" + i0, schemaPath: "#/items/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
             return false;
           }
           var valid0 = _errs1 === errors;
@@ -16104,16 +16637,16 @@ var AtlasRuntime = (() => {
           }
         }
       } else {
-        validate110.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+        validate118.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
         return false;
       }
     }
-    validate110.errors = vErrors;
+    validate118.errors = vErrors;
     return errors === 0;
   }
-  var LayerStateV1 = validate111;
-  var schema111 = { "type": "object", "properties": { "ids": { "type": ["array", "null"], "items": { "type": ["string", "number"] } }, "options": { "type": "object", "properties": { "locationIds": { "type": ["array", "null"], "items": { "type": ["string", "number"] } }, "labelsVisible": { "type": ["boolean", "null"] }, "areaNames": { "type": ["boolean", "null"] }, "routes": { "type": ["boolean", "null"] }, "selectedLocation": { "anyOf": [{ "type": ["string", "number", "null"] }, { "type": "object", "properties": { "key": { "type": ["string", "number"] } }, "required": ["key"], "additionalProperties": true }] } }, "additionalProperties": true } }, "additionalProperties": true };
-  function validate111(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  var LayerStateV1 = validate119;
+  var schema123 = { "type": "object", "properties": { "ids": { "type": ["array", "null"], "items": { "type": ["string", "number"] } }, "options": { "type": "object", "properties": { "locationIds": { "type": ["array", "null"], "items": { "type": ["string", "number"] } }, "labelsVisible": { "type": ["boolean", "null"] }, "areaNames": { "type": ["boolean", "null"] }, "routes": { "type": ["boolean", "null"] }, "selectedLocation": { "anyOf": [{ "type": ["string", "number", "null"] }, { "type": "object", "properties": { "key": { "type": ["string", "number"] } }, "required": ["key"], "additionalProperties": true }] } }, "additionalProperties": true } }, "additionalProperties": true };
+  function validate119(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     if (errors === 0) {
@@ -16122,7 +16655,7 @@ var AtlasRuntime = (() => {
           let data0 = data.ids;
           const _errs2 = errors;
           if (!Array.isArray(data0) && data0 !== null) {
-            validate111.errors = [{ instancePath: instancePath + "/ids", schemaPath: "#/properties/ids/type", keyword: "type", params: { type: schema111.properties.ids.type }, message: "must be array,null" }];
+            validate119.errors = [{ instancePath: instancePath + "/ids", schemaPath: "#/properties/ids/type", keyword: "type", params: { type: schema123.properties.ids.type }, message: "must be array,null" }];
             return false;
           }
           if (errors === _errs2) {
@@ -16133,7 +16666,7 @@ var AtlasRuntime = (() => {
                 let data1 = data0[i0];
                 const _errs4 = errors;
                 if (typeof data1 !== "string" && !(typeof data1 == "number" && isFinite(data1))) {
-                  validate111.errors = [{ instancePath: instancePath + "/ids/" + i0, schemaPath: "#/properties/ids/items/type", keyword: "type", params: { type: schema111.properties.ids.items.type }, message: "must be string,number" }];
+                  validate119.errors = [{ instancePath: instancePath + "/ids/" + i0, schemaPath: "#/properties/ids/items/type", keyword: "type", params: { type: schema123.properties.ids.items.type }, message: "must be string,number" }];
                   return false;
                 }
                 var valid1 = _errs4 === errors;
@@ -16157,7 +16690,7 @@ var AtlasRuntime = (() => {
                   let data3 = data2.locationIds;
                   const _errs9 = errors;
                   if (!Array.isArray(data3) && data3 !== null) {
-                    validate111.errors = [{ instancePath: instancePath + "/options/locationIds", schemaPath: "#/properties/options/properties/locationIds/type", keyword: "type", params: { type: schema111.properties.options.properties.locationIds.type }, message: "must be array,null" }];
+                    validate119.errors = [{ instancePath: instancePath + "/options/locationIds", schemaPath: "#/properties/options/properties/locationIds/type", keyword: "type", params: { type: schema123.properties.options.properties.locationIds.type }, message: "must be array,null" }];
                     return false;
                   }
                   if (errors === _errs9) {
@@ -16168,7 +16701,7 @@ var AtlasRuntime = (() => {
                         let data4 = data3[i1];
                         const _errs11 = errors;
                         if (typeof data4 !== "string" && !(typeof data4 == "number" && isFinite(data4))) {
-                          validate111.errors = [{ instancePath: instancePath + "/options/locationIds/" + i1, schemaPath: "#/properties/options/properties/locationIds/items/type", keyword: "type", params: { type: schema111.properties.options.properties.locationIds.items.type }, message: "must be string,number" }];
+                          validate119.errors = [{ instancePath: instancePath + "/options/locationIds/" + i1, schemaPath: "#/properties/options/properties/locationIds/items/type", keyword: "type", params: { type: schema123.properties.options.properties.locationIds.items.type }, message: "must be string,number" }];
                           return false;
                         }
                         var valid3 = _errs11 === errors;
@@ -16187,7 +16720,7 @@ var AtlasRuntime = (() => {
                     let data5 = data2.labelsVisible;
                     const _errs13 = errors;
                     if (typeof data5 !== "boolean" && data5 !== null) {
-                      validate111.errors = [{ instancePath: instancePath + "/options/labelsVisible", schemaPath: "#/properties/options/properties/labelsVisible/type", keyword: "type", params: { type: schema111.properties.options.properties.labelsVisible.type }, message: "must be boolean,null" }];
+                      validate119.errors = [{ instancePath: instancePath + "/options/labelsVisible", schemaPath: "#/properties/options/properties/labelsVisible/type", keyword: "type", params: { type: schema123.properties.options.properties.labelsVisible.type }, message: "must be boolean,null" }];
                       return false;
                     }
                     var valid2 = _errs13 === errors;
@@ -16199,7 +16732,7 @@ var AtlasRuntime = (() => {
                       let data6 = data2.areaNames;
                       const _errs15 = errors;
                       if (typeof data6 !== "boolean" && data6 !== null) {
-                        validate111.errors = [{ instancePath: instancePath + "/options/areaNames", schemaPath: "#/properties/options/properties/areaNames/type", keyword: "type", params: { type: schema111.properties.options.properties.areaNames.type }, message: "must be boolean,null" }];
+                        validate119.errors = [{ instancePath: instancePath + "/options/areaNames", schemaPath: "#/properties/options/properties/areaNames/type", keyword: "type", params: { type: schema123.properties.options.properties.areaNames.type }, message: "must be boolean,null" }];
                         return false;
                       }
                       var valid2 = _errs15 === errors;
@@ -16211,7 +16744,7 @@ var AtlasRuntime = (() => {
                         let data7 = data2.routes;
                         const _errs17 = errors;
                         if (typeof data7 !== "boolean" && data7 !== null) {
-                          validate111.errors = [{ instancePath: instancePath + "/options/routes", schemaPath: "#/properties/options/properties/routes/type", keyword: "type", params: { type: schema111.properties.options.properties.routes.type }, message: "must be boolean,null" }];
+                          validate119.errors = [{ instancePath: instancePath + "/options/routes", schemaPath: "#/properties/options/properties/routes/type", keyword: "type", params: { type: schema123.properties.options.properties.routes.type }, message: "must be boolean,null" }];
                           return false;
                         }
                         var valid2 = _errs17 === errors;
@@ -16226,7 +16759,7 @@ var AtlasRuntime = (() => {
                           let valid4 = false;
                           const _errs21 = errors;
                           if (typeof data8 !== "string" && !(typeof data8 == "number" && isFinite(data8)) && data8 !== null) {
-                            const err0 = { instancePath: instancePath + "/options/selectedLocation", schemaPath: "#/properties/options/properties/selectedLocation/anyOf/0/type", keyword: "type", params: { type: schema111.properties.options.properties.selectedLocation.anyOf[0].type }, message: "must be string,number,null" };
+                            const err0 = { instancePath: instancePath + "/options/selectedLocation", schemaPath: "#/properties/options/properties/selectedLocation/anyOf/0/type", keyword: "type", params: { type: schema123.properties.options.properties.selectedLocation.anyOf[0].type }, message: "must be string,number,null" };
                             if (vErrors === null) {
                               vErrors = [err0];
                             } else {
@@ -16253,7 +16786,7 @@ var AtlasRuntime = (() => {
                                   if (data8.key !== void 0 && func0.call(data8, "key")) {
                                     let data9 = data8.key;
                                     if (typeof data9 !== "string" && !(typeof data9 == "number" && isFinite(data9))) {
-                                      const err2 = { instancePath: instancePath + "/options/selectedLocation/key", schemaPath: "#/properties/options/properties/selectedLocation/anyOf/1/properties/key/type", keyword: "type", params: { type: schema111.properties.options.properties.selectedLocation.anyOf[1].properties.key.type }, message: "must be string,number" };
+                                      const err2 = { instancePath: instancePath + "/options/selectedLocation/key", schemaPath: "#/properties/options/properties/selectedLocation/anyOf/1/properties/key/type", keyword: "type", params: { type: schema123.properties.options.properties.selectedLocation.anyOf[1].properties.key.type }, message: "must be string,number" };
                                       if (vErrors === null) {
                                         vErrors = [err2];
                                       } else {
@@ -16284,7 +16817,7 @@ var AtlasRuntime = (() => {
                               vErrors.push(err4);
                             }
                             errors++;
-                            validate111.errors = vErrors;
+                            validate119.errors = vErrors;
                             return false;
                           } else {
                             errors = _errs20;
@@ -16305,7 +16838,7 @@ var AtlasRuntime = (() => {
                   }
                 }
               } else {
-                validate111.errors = [{ instancePath: instancePath + "/options", schemaPath: "#/properties/options/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                validate119.errors = [{ instancePath: instancePath + "/options", schemaPath: "#/properties/options/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                 return false;
               }
             }
@@ -16315,28 +16848,28 @@ var AtlasRuntime = (() => {
           }
         }
       } else {
-        validate111.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+        validate119.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
         return false;
       }
     }
-    validate111.errors = vErrors;
+    validate119.errors = vErrors;
     return errors === 0;
   }
-  var LabelOpacityCommandV1 = validate112;
-  function validate112(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  var LabelOpacityCommandV1 = validate120;
+  function validate120(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     if (errors === 0) {
       if (data && typeof data == "object" && !Array.isArray(data)) {
         let missing0;
         if ((data.id === void 0 || !func0.call(data, "id")) && (missing0 = "id") || (data.opacity === void 0 || !func0.call(data, "opacity")) && (missing0 = "opacity")) {
-          validate112.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+          validate120.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
           return false;
         } else {
           if (data.id !== void 0 && func0.call(data, "id")) {
             const _errs2 = errors;
             if (typeof data.id !== "string") {
-              validate112.errors = [{ instancePath: instancePath + "/id", schemaPath: "#/properties/id/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+              validate120.errors = [{ instancePath: instancePath + "/id", schemaPath: "#/properties/id/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
               return false;
             }
             var valid0 = _errs2 === errors;
@@ -16348,7 +16881,7 @@ var AtlasRuntime = (() => {
               let data1 = data.opacity;
               const _errs4 = errors;
               if (!(typeof data1 == "number" && isFinite(data1))) {
-                validate112.errors = [{ instancePath: instancePath + "/opacity", schemaPath: "#/properties/opacity/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                validate120.errors = [{ instancePath: instancePath + "/opacity", schemaPath: "#/properties/opacity/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                 return false;
               }
               var valid0 = _errs4 === errors;
@@ -16358,28 +16891,28 @@ var AtlasRuntime = (() => {
           }
         }
       } else {
-        validate112.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+        validate120.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
         return false;
       }
     }
-    validate112.errors = vErrors;
+    validate120.errors = vErrors;
     return errors === 0;
   }
-  var StreamGreetingV1 = validate114;
-  function validate114(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  var StreamGreetingV1 = validate122;
+  function validate122(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     if (errors === 0) {
       if (data && typeof data == "object" && !Array.isArray(data)) {
         let missing0;
         if ((data.type === void 0 || !func0.call(data, "type")) && (missing0 = "type") || (data.version === void 0 || !func0.call(data, "version")) && (missing0 = "version") || (data.maxPending === void 0 || !func0.call(data, "maxPending")) && (missing0 = "maxPending") || (data.maxTileBytes === void 0 || !func0.call(data, "maxTileBytes")) && (missing0 = "maxTileBytes")) {
-          validate114.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+          validate122.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
           return false;
         } else {
           if (data.type !== void 0 && func0.call(data, "type")) {
             const _errs2 = errors;
             if ("ready" !== data.type) {
-              validate114.errors = [{ instancePath: instancePath + "/type", schemaPath: "#/properties/type/const", keyword: "const", params: { allowedValue: "ready" }, message: "must be equal to constant" }];
+              validate122.errors = [{ instancePath: instancePath + "/type", schemaPath: "#/properties/type/const", keyword: "const", params: { allowedValue: "ready" }, message: "must be equal to constant" }];
               return false;
             }
             var valid0 = _errs2 === errors;
@@ -16390,7 +16923,7 @@ var AtlasRuntime = (() => {
             if (data.version !== void 0 && func0.call(data, "version")) {
               const _errs3 = errors;
               if (1 !== data.version) {
-                validate114.errors = [{ instancePath: instancePath + "/version", schemaPath: "#/properties/version/const", keyword: "const", params: { allowedValue: 1 }, message: "must be equal to constant" }];
+                validate122.errors = [{ instancePath: instancePath + "/version", schemaPath: "#/properties/version/const", keyword: "const", params: { allowedValue: 1 }, message: "must be equal to constant" }];
                 return false;
               }
               var valid0 = _errs3 === errors;
@@ -16402,17 +16935,17 @@ var AtlasRuntime = (() => {
                 let data2 = data.maxPending;
                 const _errs4 = errors;
                 if (!(typeof data2 == "number" && (!(data2 % 1) && !isNaN(data2)) && isFinite(data2))) {
-                  validate114.errors = [{ instancePath: instancePath + "/maxPending", schemaPath: "#/properties/maxPending/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
+                  validate122.errors = [{ instancePath: instancePath + "/maxPending", schemaPath: "#/properties/maxPending/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
                   return false;
                 }
                 if (errors === _errs4) {
                   if (typeof data2 == "number" && isFinite(data2)) {
                     if (data2 > 16 || isNaN(data2)) {
-                      validate114.errors = [{ instancePath: instancePath + "/maxPending", schemaPath: "#/properties/maxPending/maximum", keyword: "maximum", params: { comparison: "<=", limit: 16 }, message: "must be <= 16" }];
+                      validate122.errors = [{ instancePath: instancePath + "/maxPending", schemaPath: "#/properties/maxPending/maximum", keyword: "maximum", params: { comparison: "<=", limit: 16 }, message: "must be <= 16" }];
                       return false;
                     } else {
                       if (data2 < 1 || isNaN(data2)) {
-                        validate114.errors = [{ instancePath: instancePath + "/maxPending", schemaPath: "#/properties/maxPending/minimum", keyword: "minimum", params: { comparison: ">=", limit: 1 }, message: "must be >= 1" }];
+                        validate122.errors = [{ instancePath: instancePath + "/maxPending", schemaPath: "#/properties/maxPending/minimum", keyword: "minimum", params: { comparison: ">=", limit: 1 }, message: "must be >= 1" }];
                         return false;
                       }
                     }
@@ -16426,7 +16959,7 @@ var AtlasRuntime = (() => {
                 if (data.maxTileBytes !== void 0 && func0.call(data, "maxTileBytes")) {
                   const _errs6 = errors;
                   if (2097152 !== data.maxTileBytes) {
-                    validate114.errors = [{ instancePath: instancePath + "/maxTileBytes", schemaPath: "#/properties/maxTileBytes/const", keyword: "const", params: { allowedValue: 2097152 }, message: "must be equal to constant" }];
+                    validate122.errors = [{ instancePath: instancePath + "/maxTileBytes", schemaPath: "#/properties/maxTileBytes/const", keyword: "const", params: { allowedValue: 2097152 }, message: "must be equal to constant" }];
                     return false;
                   }
                   var valid0 = _errs6 === errors;
@@ -16438,28 +16971,28 @@ var AtlasRuntime = (() => {
           }
         }
       } else {
-        validate114.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+        validate122.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
         return false;
       }
     }
-    validate114.errors = vErrors;
+    validate122.errors = vErrors;
     return errors === 0;
   }
-  var pattern41 = new RegExp("^[a-f0-9]{64}$", "u");
-  function validate126(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  var pattern53 = new RegExp("^[a-f0-9]{64}$", "u");
+  function validate134(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     if (errors === 0) {
       if (data && typeof data == "object" && !Array.isArray(data)) {
         let missing0;
         if ((data.type === void 0 || !func0.call(data, "type")) && (missing0 = "type") || (data.id === void 0 || !func0.call(data, "id")) && (missing0 = "id") || (data.geometry === void 0 || !func0.call(data, "geometry")) && (missing0 = "geometry") || (data.properties === void 0 || !func0.call(data, "properties")) && (missing0 = "properties")) {
-          validate126.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+          validate134.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
           return false;
         } else {
           if (data.type !== void 0 && func0.call(data, "type")) {
             const _errs2 = errors;
             if ("Feature" !== data.type) {
-              validate126.errors = [{ instancePath: instancePath + "/type", schemaPath: "#/properties/type/const", keyword: "const", params: { allowedValue: "Feature" }, message: "must be equal to constant" }];
+              validate134.errors = [{ instancePath: instancePath + "/type", schemaPath: "#/properties/type/const", keyword: "const", params: { allowedValue: "Feature" }, message: "must be equal to constant" }];
               return false;
             }
             var valid0 = _errs2 === errors;
@@ -16470,7 +17003,7 @@ var AtlasRuntime = (() => {
             if (data.id !== void 0 && func0.call(data, "id")) {
               const _errs3 = errors;
               if (typeof data.id !== "string") {
-                validate126.errors = [{ instancePath: instancePath + "/id", schemaPath: "#/properties/id/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                validate134.errors = [{ instancePath: instancePath + "/id", schemaPath: "#/properties/id/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                 return false;
               }
               var valid0 = _errs3 === errors;
@@ -16910,7 +17443,7 @@ var AtlasRuntime = (() => {
                     vErrors.push(err27);
                   }
                   errors++;
-                  validate126.errors = vErrors;
+                  validate134.errors = vErrors;
                   return false;
                 } else {
                   errors = _errs6;
@@ -16934,7 +17467,7 @@ var AtlasRuntime = (() => {
                     if (data15 && typeof data15 == "object" && !Array.isArray(data15)) {
                       let missing4;
                       if ((data15.fontSize === void 0 || !func0.call(data15, "fontSize")) && (missing4 = "fontSize") || (data15.haloWidth === void 0 || !func0.call(data15, "haloWidth")) && (missing4 = "haloWidth")) {
-                        validate126.errors = [{ instancePath: instancePath + "/properties", schemaPath: "#/properties/properties/required", keyword: "required", params: { missingProperty: missing4 }, message: "must have required property '" + missing4 + "'" }];
+                        validate134.errors = [{ instancePath: instancePath + "/properties", schemaPath: "#/properties/properties/required", keyword: "required", params: { missingProperty: missing4 }, message: "must have required property '" + missing4 + "'" }];
                         return false;
                       } else {
                         if (data15.fontSize !== void 0 && func0.call(data15, "fontSize")) {
@@ -16943,11 +17476,11 @@ var AtlasRuntime = (() => {
                           if (errors === _errs40) {
                             if (typeof data16 == "number" && isFinite(data16)) {
                               if (data16 < 0 || isNaN(data16)) {
-                                validate126.errors = [{ instancePath: instancePath + "/properties/fontSize", schemaPath: "#/properties/properties/properties/fontSize/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
+                                validate134.errors = [{ instancePath: instancePath + "/properties/fontSize", schemaPath: "#/properties/properties/properties/fontSize/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
                                 return false;
                               }
                             } else {
-                              validate126.errors = [{ instancePath: instancePath + "/properties/fontSize", schemaPath: "#/properties/properties/properties/fontSize/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                              validate134.errors = [{ instancePath: instancePath + "/properties/fontSize", schemaPath: "#/properties/properties/properties/fontSize/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                               return false;
                             }
                           }
@@ -16959,7 +17492,7 @@ var AtlasRuntime = (() => {
                           if (data15.atlasAreaStyled !== void 0 && func0.call(data15, "atlasAreaStyled")) {
                             const _errs42 = errors;
                             if (typeof data15.atlasAreaStyled !== "boolean") {
-                              validate126.errors = [{ instancePath: instancePath + "/properties/atlasAreaStyled", schemaPath: "#/properties/properties/properties/atlasAreaStyled/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
+                              validate134.errors = [{ instancePath: instancePath + "/properties/atlasAreaStyled", schemaPath: "#/properties/properties/properties/atlasAreaStyled/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
                               return false;
                             }
                             var valid11 = _errs42 === errors;
@@ -16973,12 +17506,12 @@ var AtlasRuntime = (() => {
                               const _errs45 = errors;
                               if (errors === _errs45) {
                                 if (typeof data18 === "string") {
-                                  if (!pattern4.test(data18)) {
-                                    validate126.errors = [{ instancePath: instancePath + "/properties/atlasAreaFillColor", schemaPath: "#/$defs/AreaStyleV1/properties/fillColor/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
+                                  if (!pattern0.test(data18)) {
+                                    validate134.errors = [{ instancePath: instancePath + "/properties/atlasAreaFillColor", schemaPath: "#/$defs/AreaStyleV1/properties/fillColor/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
                                     return false;
                                   }
                                 } else {
-                                  validate126.errors = [{ instancePath: instancePath + "/properties/atlasAreaFillColor", schemaPath: "#/$defs/AreaStyleV1/properties/fillColor/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                  validate134.errors = [{ instancePath: instancePath + "/properties/atlasAreaFillColor", schemaPath: "#/$defs/AreaStyleV1/properties/fillColor/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                   return false;
                                 }
                               }
@@ -16994,16 +17527,16 @@ var AtlasRuntime = (() => {
                                 if (errors === _errs48) {
                                   if (typeof data19 == "number" && isFinite(data19)) {
                                     if (data19 > 1 || isNaN(data19)) {
-                                      validate126.errors = [{ instancePath: instancePath + "/properties/atlasAreaFillOpacity", schemaPath: "#/$defs/AreaStyleV1/properties/fillOpacity/maximum", keyword: "maximum", params: { comparison: "<=", limit: 1 }, message: "must be <= 1" }];
+                                      validate134.errors = [{ instancePath: instancePath + "/properties/atlasAreaFillOpacity", schemaPath: "#/$defs/AreaStyleV1/properties/fillOpacity/maximum", keyword: "maximum", params: { comparison: "<=", limit: 1 }, message: "must be <= 1" }];
                                       return false;
                                     } else {
                                       if (data19 < 0 || isNaN(data19)) {
-                                        validate126.errors = [{ instancePath: instancePath + "/properties/atlasAreaFillOpacity", schemaPath: "#/$defs/AreaStyleV1/properties/fillOpacity/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
+                                        validate134.errors = [{ instancePath: instancePath + "/properties/atlasAreaFillOpacity", schemaPath: "#/$defs/AreaStyleV1/properties/fillOpacity/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
                                         return false;
                                       }
                                     }
                                   } else {
-                                    validate126.errors = [{ instancePath: instancePath + "/properties/atlasAreaFillOpacity", schemaPath: "#/$defs/AreaStyleV1/properties/fillOpacity/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                                    validate134.errors = [{ instancePath: instancePath + "/properties/atlasAreaFillOpacity", schemaPath: "#/$defs/AreaStyleV1/properties/fillOpacity/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                                     return false;
                                   }
                                 }
@@ -17018,12 +17551,12 @@ var AtlasRuntime = (() => {
                                   const _errs51 = errors;
                                   if (errors === _errs51) {
                                     if (typeof data20 === "string") {
-                                      if (!pattern4.test(data20)) {
-                                        validate126.errors = [{ instancePath: instancePath + "/properties/atlasAreaStrokeColor", schemaPath: "#/$defs/AreaStyleV1/properties/strokeColor/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
+                                      if (!pattern0.test(data20)) {
+                                        validate134.errors = [{ instancePath: instancePath + "/properties/atlasAreaStrokeColor", schemaPath: "#/$defs/AreaStyleV1/properties/strokeColor/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
                                         return false;
                                       }
                                     } else {
-                                      validate126.errors = [{ instancePath: instancePath + "/properties/atlasAreaStrokeColor", schemaPath: "#/$defs/AreaStyleV1/properties/strokeColor/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                      validate134.errors = [{ instancePath: instancePath + "/properties/atlasAreaStrokeColor", schemaPath: "#/$defs/AreaStyleV1/properties/strokeColor/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                       return false;
                                     }
                                   }
@@ -17039,16 +17572,16 @@ var AtlasRuntime = (() => {
                                     if (errors === _errs54) {
                                       if (typeof data21 == "number" && isFinite(data21)) {
                                         if (data21 > 32 || isNaN(data21)) {
-                                          validate126.errors = [{ instancePath: instancePath + "/properties/atlasAreaStrokeWidth", schemaPath: "#/$defs/AreaStyleV1/properties/strokeWidth/maximum", keyword: "maximum", params: { comparison: "<=", limit: 32 }, message: "must be <= 32" }];
+                                          validate134.errors = [{ instancePath: instancePath + "/properties/atlasAreaStrokeWidth", schemaPath: "#/$defs/AreaStyleV1/properties/strokeWidth/maximum", keyword: "maximum", params: { comparison: "<=", limit: 32 }, message: "must be <= 32" }];
                                           return false;
                                         } else {
                                           if (data21 < 0 || isNaN(data21)) {
-                                            validate126.errors = [{ instancePath: instancePath + "/properties/atlasAreaStrokeWidth", schemaPath: "#/$defs/AreaStyleV1/properties/strokeWidth/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
+                                            validate134.errors = [{ instancePath: instancePath + "/properties/atlasAreaStrokeWidth", schemaPath: "#/$defs/AreaStyleV1/properties/strokeWidth/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
                                             return false;
                                           }
                                         }
                                       } else {
-                                        validate126.errors = [{ instancePath: instancePath + "/properties/atlasAreaStrokeWidth", schemaPath: "#/$defs/AreaStyleV1/properties/strokeWidth/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                                        validate134.errors = [{ instancePath: instancePath + "/properties/atlasAreaStrokeWidth", schemaPath: "#/$defs/AreaStyleV1/properties/strokeWidth/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                                         return false;
                                       }
                                     }
@@ -17060,7 +17593,7 @@ var AtlasRuntime = (() => {
                                     if (data15.atlasAreaShadow !== void 0 && func0.call(data15, "atlasAreaShadow")) {
                                       const _errs56 = errors;
                                       if (typeof data15.atlasAreaShadow !== "boolean") {
-                                        validate126.errors = [{ instancePath: instancePath + "/properties/atlasAreaShadow", schemaPath: "#/$defs/AreaStyleV1/properties/shadow/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
+                                        validate134.errors = [{ instancePath: instancePath + "/properties/atlasAreaShadow", schemaPath: "#/$defs/AreaStyleV1/properties/shadow/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
                                         return false;
                                       }
                                       var valid11 = _errs56 === errors;
@@ -17071,7 +17604,7 @@ var AtlasRuntime = (() => {
                                       if (data15.atlasAuthoredTextColor !== void 0 && func0.call(data15, "atlasAuthoredTextColor")) {
                                         const _errs59 = errors;
                                         if (typeof data15.atlasAuthoredTextColor !== "boolean") {
-                                          validate126.errors = [{ instancePath: instancePath + "/properties/atlasAuthoredTextColor", schemaPath: "#/properties/properties/properties/atlasAuthoredTextColor/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
+                                          validate134.errors = [{ instancePath: instancePath + "/properties/atlasAuthoredTextColor", schemaPath: "#/properties/properties/properties/atlasAuthoredTextColor/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
                                           return false;
                                         }
                                         var valid11 = _errs59 === errors;
@@ -17082,7 +17615,7 @@ var AtlasRuntime = (() => {
                                         if (data15.atlasAuthoredHaloColor !== void 0 && func0.call(data15, "atlasAuthoredHaloColor")) {
                                           const _errs61 = errors;
                                           if (typeof data15.atlasAuthoredHaloColor !== "boolean") {
-                                            validate126.errors = [{ instancePath: instancePath + "/properties/atlasAuthoredHaloColor", schemaPath: "#/properties/properties/properties/atlasAuthoredHaloColor/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
+                                            validate134.errors = [{ instancePath: instancePath + "/properties/atlasAuthoredHaloColor", schemaPath: "#/properties/properties/properties/atlasAuthoredHaloColor/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
                                             return false;
                                           }
                                           var valid11 = _errs61 === errors;
@@ -17096,12 +17629,12 @@ var AtlasRuntime = (() => {
                                             const _errs64 = errors;
                                             if (errors === _errs64) {
                                               if (typeof data25 === "string") {
-                                                if (!pattern4.test(data25)) {
-                                                  validate126.errors = [{ instancePath: instancePath + "/properties/labelColor", schemaPath: "#/$defs/HexColorV1/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
+                                                if (!pattern0.test(data25)) {
+                                                  validate134.errors = [{ instancePath: instancePath + "/properties/labelColor", schemaPath: "#/$defs/HexColorV1/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
                                                   return false;
                                                 }
                                               } else {
-                                                validate126.errors = [{ instancePath: instancePath + "/properties/labelColor", schemaPath: "#/$defs/HexColorV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                                validate134.errors = [{ instancePath: instancePath + "/properties/labelColor", schemaPath: "#/$defs/HexColorV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                                 return false;
                                               }
                                             }
@@ -17116,12 +17649,12 @@ var AtlasRuntime = (() => {
                                               const _errs67 = errors;
                                               if (errors === _errs67) {
                                                 if (typeof data26 === "string") {
-                                                  if (!pattern4.test(data26)) {
-                                                    validate126.errors = [{ instancePath: instancePath + "/properties/haloColor", schemaPath: "#/$defs/HexColorV1/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
+                                                  if (!pattern0.test(data26)) {
+                                                    validate134.errors = [{ instancePath: instancePath + "/properties/haloColor", schemaPath: "#/$defs/HexColorV1/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
                                                     return false;
                                                   }
                                                 } else {
-                                                  validate126.errors = [{ instancePath: instancePath + "/properties/haloColor", schemaPath: "#/$defs/HexColorV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                                  validate134.errors = [{ instancePath: instancePath + "/properties/haloColor", schemaPath: "#/$defs/HexColorV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                                   return false;
                                                 }
                                               }
@@ -17136,11 +17669,11 @@ var AtlasRuntime = (() => {
                                                 if (errors === _errs69) {
                                                   if (typeof data27 == "number" && isFinite(data27)) {
                                                     if (data27 < 0 || isNaN(data27)) {
-                                                      validate126.errors = [{ instancePath: instancePath + "/properties/haloWidth", schemaPath: "#/properties/properties/properties/haloWidth/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
+                                                      validate134.errors = [{ instancePath: instancePath + "/properties/haloWidth", schemaPath: "#/properties/properties/properties/haloWidth/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
                                                       return false;
                                                     }
                                                   } else {
-                                                    validate126.errors = [{ instancePath: instancePath + "/properties/haloWidth", schemaPath: "#/properties/properties/properties/haloWidth/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                                                    validate134.errors = [{ instancePath: instancePath + "/properties/haloWidth", schemaPath: "#/properties/properties/properties/haloWidth/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                                                     return false;
                                                   }
                                                 }
@@ -17153,7 +17686,7 @@ var AtlasRuntime = (() => {
                                                   let data28 = data15.letterSpacing;
                                                   const _errs71 = errors;
                                                   if (!(typeof data28 == "number" && isFinite(data28))) {
-                                                    validate126.errors = [{ instancePath: instancePath + "/properties/letterSpacing", schemaPath: "#/properties/properties/properties/letterSpacing/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                                                    validate134.errors = [{ instancePath: instancePath + "/properties/letterSpacing", schemaPath: "#/properties/properties/properties/letterSpacing/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                                                     return false;
                                                   }
                                                   var valid11 = _errs71 === errors;
@@ -17165,7 +17698,7 @@ var AtlasRuntime = (() => {
                                                     let data29 = data15.angle;
                                                     const _errs73 = errors;
                                                     if (!(typeof data29 == "number" && isFinite(data29))) {
-                                                      validate126.errors = [{ instancePath: instancePath + "/properties/angle", schemaPath: "#/properties/properties/properties/angle/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                                                      validate134.errors = [{ instancePath: instancePath + "/properties/angle", schemaPath: "#/properties/properties/properties/angle/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                                                       return false;
                                                     }
                                                     var valid11 = _errs73 === errors;
@@ -17179,11 +17712,11 @@ var AtlasRuntime = (() => {
                                                       if (errors === _errs75) {
                                                         if (Array.isArray(data30)) {
                                                           if (data30.length > 2) {
-                                                            validate126.errors = [{ instancePath: instancePath + "/properties/areaLabelOffset", schemaPath: "#/properties/properties/properties/areaLabelOffset/maxItems", keyword: "maxItems", params: { limit: 2 }, message: "must NOT have more than 2 items" }];
+                                                            validate134.errors = [{ instancePath: instancePath + "/properties/areaLabelOffset", schemaPath: "#/properties/properties/properties/areaLabelOffset/maxItems", keyword: "maxItems", params: { limit: 2 }, message: "must NOT have more than 2 items" }];
                                                             return false;
                                                           } else {
                                                             if (data30.length < 2) {
-                                                              validate126.errors = [{ instancePath: instancePath + "/properties/areaLabelOffset", schemaPath: "#/properties/properties/properties/areaLabelOffset/minItems", keyword: "minItems", params: { limit: 2 }, message: "must NOT have fewer than 2 items" }];
+                                                              validate134.errors = [{ instancePath: instancePath + "/properties/areaLabelOffset", schemaPath: "#/properties/properties/properties/areaLabelOffset/minItems", keyword: "minItems", params: { limit: 2 }, message: "must NOT have fewer than 2 items" }];
                                                               return false;
                                                             } else {
                                                               var valid19 = true;
@@ -17192,7 +17725,7 @@ var AtlasRuntime = (() => {
                                                                 let data31 = data30[i6];
                                                                 const _errs77 = errors;
                                                                 if (!(typeof data31 == "number" && isFinite(data31))) {
-                                                                  validate126.errors = [{ instancePath: instancePath + "/properties/areaLabelOffset/" + i6, schemaPath: "#/properties/properties/properties/areaLabelOffset/items/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                                                                  validate134.errors = [{ instancePath: instancePath + "/properties/areaLabelOffset/" + i6, schemaPath: "#/properties/properties/properties/areaLabelOffset/items/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                                                                   return false;
                                                                 }
                                                                 var valid19 = _errs77 === errors;
@@ -17203,7 +17736,7 @@ var AtlasRuntime = (() => {
                                                             }
                                                           }
                                                         } else {
-                                                          validate126.errors = [{ instancePath: instancePath + "/properties/areaLabelOffset", schemaPath: "#/properties/properties/properties/areaLabelOffset/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                                                          validate134.errors = [{ instancePath: instancePath + "/properties/areaLabelOffset", schemaPath: "#/properties/properties/properties/areaLabelOffset/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                                                           return false;
                                                         }
                                                       }
@@ -17227,7 +17760,7 @@ var AtlasRuntime = (() => {
                         }
                       }
                     } else {
-                      validate126.errors = [{ instancePath: instancePath + "/properties", schemaPath: "#/properties/properties/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                      validate134.errors = [{ instancePath: instancePath + "/properties", schemaPath: "#/properties/properties/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                       return false;
                     }
                   }
@@ -17240,22 +17773,22 @@ var AtlasRuntime = (() => {
           }
         }
       } else {
-        validate126.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+        validate134.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
         return false;
       }
     }
-    validate126.errors = vErrors;
+    validate134.errors = vErrors;
     return errors === 0;
   }
-  var PreparedLocationSetV1 = validate127;
-  function validate127(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  var PreparedLocationSetV1 = validate135;
+  function validate135(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     if (errors === 0) {
       if (data && typeof data == "object" && !Array.isArray(data)) {
         let missing0;
         if ((data.geometry === void 0 || !func0.call(data, "geometry")) && (missing0 = "geometry")) {
-          validate127.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+          validate135.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
           return false;
         } else {
           if (data.geometry !== void 0 && func0.call(data, "geometry")) {
@@ -17267,8 +17800,8 @@ var AtlasRuntime = (() => {
                 const len0 = data0.length;
                 for (let i0 = 0; i0 < len0; i0++) {
                   const _errs4 = errors;
-                  if (!validate126(data0[i0], { instancePath: instancePath + "/geometry/" + i0, parentData: data0, parentDataProperty: i0, rootData })) {
-                    vErrors = vErrors === null ? validate126.errors : vErrors.concat(validate126.errors);
+                  if (!validate134(data0[i0], { instancePath: instancePath + "/geometry/" + i0, parentData: data0, parentDataProperty: i0, rootData })) {
+                    vErrors = vErrors === null ? validate134.errors : vErrors.concat(validate134.errors);
                     errors = vErrors.length;
                   }
                   var valid1 = _errs4 === errors;
@@ -17277,29 +17810,29 @@ var AtlasRuntime = (() => {
                   }
                 }
               } else {
-                validate127.errors = [{ instancePath: instancePath + "/geometry", schemaPath: "#/properties/geometry/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                validate135.errors = [{ instancePath: instancePath + "/geometry", schemaPath: "#/properties/geometry/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                 return false;
               }
             }
           }
         }
       } else {
-        validate127.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+        validate135.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
         return false;
       }
     }
-    validate127.errors = vErrors;
+    validate135.errors = vErrors;
     return errors === 0;
   }
-  var schema140 = { "type": "object", "properties": { "coordinates": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 }, "offset": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 }, "threshold": { "type": "number", "minimum": -2, "maximum": 24 }, "connectorCoordinates": { "type": "array", "items": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 }, "minItems": 2, "maxItems": 2 }, "style": { "type": "object", "properties": { "width": { "type": "number", "minimum": 8, "maximum": 128 }, "height": { "type": "number", "minimum": 8, "maximum": 184.88888888888889 }, "padding": { "enum": [6, 8] }, "fontSize": { "type": "number", "exclusiveMinimum": 0 }, "fontWeight": { "type": "number", "exclusiveMinimum": 0 }, "shape": { "type": "string" }, "text": { "type": "string" }, "color": { "type": "string" }, "textColor": { "type": "string" }, "iconURL": { "type": "string" }, "variant": { "type": "string" }, "pinStyle": { "$ref": "#/$defs/PinStyleV1" } }, "if": { "properties": { "pinStyle": {} }, "required": ["pinStyle"] }, "else": { "properties": { "padding": { "const": 6 } } }, "required": ["width", "height", "padding", "fontSize", "fontWeight", "shape", "text", "color", "textColor", "iconURL", "variant"], "additionalProperties": true } }, "required": ["coordinates", "offset", "threshold", "style"], "additionalProperties": true };
-  function validate129(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  var schema152 = { "type": "object", "properties": { "coordinates": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 }, "offset": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 }, "threshold": { "type": "number", "minimum": -2, "maximum": 24 }, "connectorCoordinates": { "type": "array", "items": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 }, "minItems": 2, "maxItems": 2 }, "style": { "type": "object", "properties": { "width": { "type": "number", "minimum": 8, "maximum": 128 }, "height": { "type": "number", "minimum": 8, "maximum": 184.88888888888889 }, "padding": { "enum": [6, 8] }, "fontSize": { "type": "number", "exclusiveMinimum": 0 }, "fontWeight": { "type": "number", "exclusiveMinimum": 0 }, "shape": { "type": "string" }, "text": { "type": "string" }, "color": { "type": "string" }, "textColor": { "type": "string" }, "iconURL": { "type": "string" }, "variant": { "type": "string" }, "pinStyle": { "$ref": "#/$defs/PinStyleV1" } }, "if": { "properties": { "pinStyle": {} }, "required": ["pinStyle"] }, "else": { "properties": { "padding": { "const": 6 } } }, "required": ["width", "height", "padding", "fontSize", "fontWeight", "shape", "text", "color", "textColor", "iconURL", "variant"], "additionalProperties": true } }, "required": ["coordinates", "offset", "threshold", "style"], "additionalProperties": true };
+  function validate137(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     if (errors === 0) {
       if (data && typeof data == "object" && !Array.isArray(data)) {
         let missing0;
         if ((data.coordinates === void 0 || !func0.call(data, "coordinates")) && (missing0 = "coordinates") || (data.offset === void 0 || !func0.call(data, "offset")) && (missing0 = "offset") || (data.threshold === void 0 || !func0.call(data, "threshold")) && (missing0 = "threshold") || (data.style === void 0 || !func0.call(data, "style")) && (missing0 = "style")) {
-          validate129.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+          validate137.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
           return false;
         } else {
           if (data.coordinates !== void 0 && func0.call(data, "coordinates")) {
@@ -17308,11 +17841,11 @@ var AtlasRuntime = (() => {
             if (errors === _errs2) {
               if (Array.isArray(data0)) {
                 if (data0.length > 2) {
-                  validate129.errors = [{ instancePath: instancePath + "/coordinates", schemaPath: "#/properties/coordinates/maxItems", keyword: "maxItems", params: { limit: 2 }, message: "must NOT have more than 2 items" }];
+                  validate137.errors = [{ instancePath: instancePath + "/coordinates", schemaPath: "#/properties/coordinates/maxItems", keyword: "maxItems", params: { limit: 2 }, message: "must NOT have more than 2 items" }];
                   return false;
                 } else {
                   if (data0.length < 2) {
-                    validate129.errors = [{ instancePath: instancePath + "/coordinates", schemaPath: "#/properties/coordinates/minItems", keyword: "minItems", params: { limit: 2 }, message: "must NOT have fewer than 2 items" }];
+                    validate137.errors = [{ instancePath: instancePath + "/coordinates", schemaPath: "#/properties/coordinates/minItems", keyword: "minItems", params: { limit: 2 }, message: "must NOT have fewer than 2 items" }];
                     return false;
                   } else {
                     var valid1 = true;
@@ -17321,7 +17854,7 @@ var AtlasRuntime = (() => {
                       let data1 = data0[i0];
                       const _errs4 = errors;
                       if (!(typeof data1 == "number" && isFinite(data1))) {
-                        validate129.errors = [{ instancePath: instancePath + "/coordinates/" + i0, schemaPath: "#/properties/coordinates/items/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                        validate137.errors = [{ instancePath: instancePath + "/coordinates/" + i0, schemaPath: "#/properties/coordinates/items/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                         return false;
                       }
                       var valid1 = _errs4 === errors;
@@ -17332,7 +17865,7 @@ var AtlasRuntime = (() => {
                   }
                 }
               } else {
-                validate129.errors = [{ instancePath: instancePath + "/coordinates", schemaPath: "#/properties/coordinates/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                validate137.errors = [{ instancePath: instancePath + "/coordinates", schemaPath: "#/properties/coordinates/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                 return false;
               }
             }
@@ -17347,11 +17880,11 @@ var AtlasRuntime = (() => {
               if (errors === _errs6) {
                 if (Array.isArray(data2)) {
                   if (data2.length > 2) {
-                    validate129.errors = [{ instancePath: instancePath + "/offset", schemaPath: "#/properties/offset/maxItems", keyword: "maxItems", params: { limit: 2 }, message: "must NOT have more than 2 items" }];
+                    validate137.errors = [{ instancePath: instancePath + "/offset", schemaPath: "#/properties/offset/maxItems", keyword: "maxItems", params: { limit: 2 }, message: "must NOT have more than 2 items" }];
                     return false;
                   } else {
                     if (data2.length < 2) {
-                      validate129.errors = [{ instancePath: instancePath + "/offset", schemaPath: "#/properties/offset/minItems", keyword: "minItems", params: { limit: 2 }, message: "must NOT have fewer than 2 items" }];
+                      validate137.errors = [{ instancePath: instancePath + "/offset", schemaPath: "#/properties/offset/minItems", keyword: "minItems", params: { limit: 2 }, message: "must NOT have fewer than 2 items" }];
                       return false;
                     } else {
                       var valid2 = true;
@@ -17360,7 +17893,7 @@ var AtlasRuntime = (() => {
                         let data3 = data2[i1];
                         const _errs8 = errors;
                         if (!(typeof data3 == "number" && isFinite(data3))) {
-                          validate129.errors = [{ instancePath: instancePath + "/offset/" + i1, schemaPath: "#/properties/offset/items/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                          validate137.errors = [{ instancePath: instancePath + "/offset/" + i1, schemaPath: "#/properties/offset/items/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                           return false;
                         }
                         var valid2 = _errs8 === errors;
@@ -17371,7 +17904,7 @@ var AtlasRuntime = (() => {
                     }
                   }
                 } else {
-                  validate129.errors = [{ instancePath: instancePath + "/offset", schemaPath: "#/properties/offset/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                  validate137.errors = [{ instancePath: instancePath + "/offset", schemaPath: "#/properties/offset/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                   return false;
                 }
               }
@@ -17386,16 +17919,16 @@ var AtlasRuntime = (() => {
                 if (errors === _errs10) {
                   if (typeof data4 == "number" && isFinite(data4)) {
                     if (data4 > 24 || isNaN(data4)) {
-                      validate129.errors = [{ instancePath: instancePath + "/threshold", schemaPath: "#/properties/threshold/maximum", keyword: "maximum", params: { comparison: "<=", limit: 24 }, message: "must be <= 24" }];
+                      validate137.errors = [{ instancePath: instancePath + "/threshold", schemaPath: "#/properties/threshold/maximum", keyword: "maximum", params: { comparison: "<=", limit: 24 }, message: "must be <= 24" }];
                       return false;
                     } else {
                       if (data4 < -2 || isNaN(data4)) {
-                        validate129.errors = [{ instancePath: instancePath + "/threshold", schemaPath: "#/properties/threshold/minimum", keyword: "minimum", params: { comparison: ">=", limit: -2 }, message: "must be >= -2" }];
+                        validate137.errors = [{ instancePath: instancePath + "/threshold", schemaPath: "#/properties/threshold/minimum", keyword: "minimum", params: { comparison: ">=", limit: -2 }, message: "must be >= -2" }];
                         return false;
                       }
                     }
                   } else {
-                    validate129.errors = [{ instancePath: instancePath + "/threshold", schemaPath: "#/properties/threshold/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                    validate137.errors = [{ instancePath: instancePath + "/threshold", schemaPath: "#/properties/threshold/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                     return false;
                   }
                 }
@@ -17410,11 +17943,11 @@ var AtlasRuntime = (() => {
                   if (errors === _errs12) {
                     if (Array.isArray(data5)) {
                       if (data5.length > 2) {
-                        validate129.errors = [{ instancePath: instancePath + "/connectorCoordinates", schemaPath: "#/properties/connectorCoordinates/maxItems", keyword: "maxItems", params: { limit: 2 }, message: "must NOT have more than 2 items" }];
+                        validate137.errors = [{ instancePath: instancePath + "/connectorCoordinates", schemaPath: "#/properties/connectorCoordinates/maxItems", keyword: "maxItems", params: { limit: 2 }, message: "must NOT have more than 2 items" }];
                         return false;
                       } else {
                         if (data5.length < 2) {
-                          validate129.errors = [{ instancePath: instancePath + "/connectorCoordinates", schemaPath: "#/properties/connectorCoordinates/minItems", keyword: "minItems", params: { limit: 2 }, message: "must NOT have fewer than 2 items" }];
+                          validate137.errors = [{ instancePath: instancePath + "/connectorCoordinates", schemaPath: "#/properties/connectorCoordinates/minItems", keyword: "minItems", params: { limit: 2 }, message: "must NOT have fewer than 2 items" }];
                           return false;
                         } else {
                           var valid3 = true;
@@ -17425,11 +17958,11 @@ var AtlasRuntime = (() => {
                             if (errors === _errs14) {
                               if (Array.isArray(data6)) {
                                 if (data6.length > 2) {
-                                  validate129.errors = [{ instancePath: instancePath + "/connectorCoordinates/" + i2, schemaPath: "#/properties/connectorCoordinates/items/maxItems", keyword: "maxItems", params: { limit: 2 }, message: "must NOT have more than 2 items" }];
+                                  validate137.errors = [{ instancePath: instancePath + "/connectorCoordinates/" + i2, schemaPath: "#/properties/connectorCoordinates/items/maxItems", keyword: "maxItems", params: { limit: 2 }, message: "must NOT have more than 2 items" }];
                                   return false;
                                 } else {
                                   if (data6.length < 2) {
-                                    validate129.errors = [{ instancePath: instancePath + "/connectorCoordinates/" + i2, schemaPath: "#/properties/connectorCoordinates/items/minItems", keyword: "minItems", params: { limit: 2 }, message: "must NOT have fewer than 2 items" }];
+                                    validate137.errors = [{ instancePath: instancePath + "/connectorCoordinates/" + i2, schemaPath: "#/properties/connectorCoordinates/items/minItems", keyword: "minItems", params: { limit: 2 }, message: "must NOT have fewer than 2 items" }];
                                     return false;
                                   } else {
                                     var valid4 = true;
@@ -17438,7 +17971,7 @@ var AtlasRuntime = (() => {
                                       let data7 = data6[i3];
                                       const _errs16 = errors;
                                       if (!(typeof data7 == "number" && isFinite(data7))) {
-                                        validate129.errors = [{ instancePath: instancePath + "/connectorCoordinates/" + i2 + "/" + i3, schemaPath: "#/properties/connectorCoordinates/items/items/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                                        validate137.errors = [{ instancePath: instancePath + "/connectorCoordinates/" + i2 + "/" + i3, schemaPath: "#/properties/connectorCoordinates/items/items/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                                         return false;
                                       }
                                       var valid4 = _errs16 === errors;
@@ -17449,7 +17982,7 @@ var AtlasRuntime = (() => {
                                   }
                                 }
                               } else {
-                                validate129.errors = [{ instancePath: instancePath + "/connectorCoordinates/" + i2, schemaPath: "#/properties/connectorCoordinates/items/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                                validate137.errors = [{ instancePath: instancePath + "/connectorCoordinates/" + i2, schemaPath: "#/properties/connectorCoordinates/items/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                                 return false;
                               }
                             }
@@ -17461,7 +17994,7 @@ var AtlasRuntime = (() => {
                         }
                       }
                     } else {
-                      validate129.errors = [{ instancePath: instancePath + "/connectorCoordinates", schemaPath: "#/properties/connectorCoordinates/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                      validate137.errors = [{ instancePath: instancePath + "/connectorCoordinates", schemaPath: "#/properties/connectorCoordinates/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                       return false;
                     }
                   }
@@ -17502,7 +18035,7 @@ var AtlasRuntime = (() => {
                       if (data8 && typeof data8 == "object" && !Array.isArray(data8)) {
                         if (data8.padding !== void 0 && func0.call(data8, "padding")) {
                           if (6 !== data8.padding) {
-                            validate129.errors = [{ instancePath: instancePath + "/style/padding", schemaPath: "#/properties/style/else/properties/padding/const", keyword: "const", params: { allowedValue: 6 }, message: "must be equal to constant" }];
+                            validate137.errors = [{ instancePath: instancePath + "/style/padding", schemaPath: "#/properties/style/else/properties/padding/const", keyword: "const", params: { allowedValue: 6 }, message: "must be equal to constant" }];
                             return false;
                           }
                         }
@@ -17518,14 +18051,14 @@ var AtlasRuntime = (() => {
                         vErrors.push(err1);
                       }
                       errors++;
-                      validate129.errors = vErrors;
+                      validate137.errors = vErrors;
                       return false;
                     }
                     if (errors === _errs18) {
                       if (data8 && typeof data8 == "object" && !Array.isArray(data8)) {
                         let missing2;
                         if ((data8.width === void 0 || !func0.call(data8, "width")) && (missing2 = "width") || (data8.height === void 0 || !func0.call(data8, "height")) && (missing2 = "height") || (data8.padding === void 0 || !func0.call(data8, "padding")) && (missing2 = "padding") || (data8.fontSize === void 0 || !func0.call(data8, "fontSize")) && (missing2 = "fontSize") || (data8.fontWeight === void 0 || !func0.call(data8, "fontWeight")) && (missing2 = "fontWeight") || (data8.shape === void 0 || !func0.call(data8, "shape")) && (missing2 = "shape") || (data8.text === void 0 || !func0.call(data8, "text")) && (missing2 = "text") || (data8.color === void 0 || !func0.call(data8, "color")) && (missing2 = "color") || (data8.textColor === void 0 || !func0.call(data8, "textColor")) && (missing2 = "textColor") || (data8.iconURL === void 0 || !func0.call(data8, "iconURL")) && (missing2 = "iconURL") || (data8.variant === void 0 || !func0.call(data8, "variant")) && (missing2 = "variant")) {
-                          validate129.errors = [{ instancePath: instancePath + "/style", schemaPath: "#/properties/style/required", keyword: "required", params: { missingProperty: missing2 }, message: "must have required property '" + missing2 + "'" }];
+                          validate137.errors = [{ instancePath: instancePath + "/style", schemaPath: "#/properties/style/required", keyword: "required", params: { missingProperty: missing2 }, message: "must have required property '" + missing2 + "'" }];
                           return false;
                         } else {
                           if (data8.width !== void 0 && func0.call(data8, "width")) {
@@ -17534,16 +18067,16 @@ var AtlasRuntime = (() => {
                             if (errors === _errs25) {
                               if (typeof data10 == "number" && isFinite(data10)) {
                                 if (data10 > 128 || isNaN(data10)) {
-                                  validate129.errors = [{ instancePath: instancePath + "/style/width", schemaPath: "#/properties/style/properties/width/maximum", keyword: "maximum", params: { comparison: "<=", limit: 128 }, message: "must be <= 128" }];
+                                  validate137.errors = [{ instancePath: instancePath + "/style/width", schemaPath: "#/properties/style/properties/width/maximum", keyword: "maximum", params: { comparison: "<=", limit: 128 }, message: "must be <= 128" }];
                                   return false;
                                 } else {
                                   if (data10 < 8 || isNaN(data10)) {
-                                    validate129.errors = [{ instancePath: instancePath + "/style/width", schemaPath: "#/properties/style/properties/width/minimum", keyword: "minimum", params: { comparison: ">=", limit: 8 }, message: "must be >= 8" }];
+                                    validate137.errors = [{ instancePath: instancePath + "/style/width", schemaPath: "#/properties/style/properties/width/minimum", keyword: "minimum", params: { comparison: ">=", limit: 8 }, message: "must be >= 8" }];
                                     return false;
                                   }
                                 }
                               } else {
-                                validate129.errors = [{ instancePath: instancePath + "/style/width", schemaPath: "#/properties/style/properties/width/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                                validate137.errors = [{ instancePath: instancePath + "/style/width", schemaPath: "#/properties/style/properties/width/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                                 return false;
                               }
                             }
@@ -17558,16 +18091,16 @@ var AtlasRuntime = (() => {
                               if (errors === _errs27) {
                                 if (typeof data11 == "number" && isFinite(data11)) {
                                   if (data11 > 184.88888888888889 || isNaN(data11)) {
-                                    validate129.errors = [{ instancePath: instancePath + "/style/height", schemaPath: "#/properties/style/properties/height/maximum", keyword: "maximum", params: { comparison: "<=", limit: 184.88888888888889 }, message: "must be <= 184.88888888888889" }];
+                                    validate137.errors = [{ instancePath: instancePath + "/style/height", schemaPath: "#/properties/style/properties/height/maximum", keyword: "maximum", params: { comparison: "<=", limit: 184.88888888888889 }, message: "must be <= 184.88888888888889" }];
                                     return false;
                                   } else {
                                     if (data11 < 8 || isNaN(data11)) {
-                                      validate129.errors = [{ instancePath: instancePath + "/style/height", schemaPath: "#/properties/style/properties/height/minimum", keyword: "minimum", params: { comparison: ">=", limit: 8 }, message: "must be >= 8" }];
+                                      validate137.errors = [{ instancePath: instancePath + "/style/height", schemaPath: "#/properties/style/properties/height/minimum", keyword: "minimum", params: { comparison: ">=", limit: 8 }, message: "must be >= 8" }];
                                       return false;
                                     }
                                   }
                                 } else {
-                                  validate129.errors = [{ instancePath: instancePath + "/style/height", schemaPath: "#/properties/style/properties/height/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                                  validate137.errors = [{ instancePath: instancePath + "/style/height", schemaPath: "#/properties/style/properties/height/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                                   return false;
                                 }
                               }
@@ -17580,7 +18113,7 @@ var AtlasRuntime = (() => {
                                 let data12 = data8.padding;
                                 const _errs29 = errors;
                                 if (!(data12 === 6 || data12 === 8)) {
-                                  validate129.errors = [{ instancePath: instancePath + "/style/padding", schemaPath: "#/properties/style/properties/padding/enum", keyword: "enum", params: { allowedValues: schema140.properties.style.properties.padding.enum }, message: "must be equal to one of the allowed values" }];
+                                  validate137.errors = [{ instancePath: instancePath + "/style/padding", schemaPath: "#/properties/style/properties/padding/enum", keyword: "enum", params: { allowedValues: schema152.properties.style.properties.padding.enum }, message: "must be equal to one of the allowed values" }];
                                   return false;
                                 }
                                 var valid7 = _errs29 === errors;
@@ -17594,11 +18127,11 @@ var AtlasRuntime = (() => {
                                   if (errors === _errs30) {
                                     if (typeof data13 == "number" && isFinite(data13)) {
                                       if (data13 <= 0 || isNaN(data13)) {
-                                        validate129.errors = [{ instancePath: instancePath + "/style/fontSize", schemaPath: "#/properties/style/properties/fontSize/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
+                                        validate137.errors = [{ instancePath: instancePath + "/style/fontSize", schemaPath: "#/properties/style/properties/fontSize/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
                                         return false;
                                       }
                                     } else {
-                                      validate129.errors = [{ instancePath: instancePath + "/style/fontSize", schemaPath: "#/properties/style/properties/fontSize/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                                      validate137.errors = [{ instancePath: instancePath + "/style/fontSize", schemaPath: "#/properties/style/properties/fontSize/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                                       return false;
                                     }
                                   }
@@ -17613,11 +18146,11 @@ var AtlasRuntime = (() => {
                                     if (errors === _errs32) {
                                       if (typeof data14 == "number" && isFinite(data14)) {
                                         if (data14 <= 0 || isNaN(data14)) {
-                                          validate129.errors = [{ instancePath: instancePath + "/style/fontWeight", schemaPath: "#/properties/style/properties/fontWeight/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
+                                          validate137.errors = [{ instancePath: instancePath + "/style/fontWeight", schemaPath: "#/properties/style/properties/fontWeight/exclusiveMinimum", keyword: "exclusiveMinimum", params: { comparison: ">", limit: 0 }, message: "must be > 0" }];
                                           return false;
                                         }
                                       } else {
-                                        validate129.errors = [{ instancePath: instancePath + "/style/fontWeight", schemaPath: "#/properties/style/properties/fontWeight/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                                        validate137.errors = [{ instancePath: instancePath + "/style/fontWeight", schemaPath: "#/properties/style/properties/fontWeight/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                                         return false;
                                       }
                                     }
@@ -17629,7 +18162,7 @@ var AtlasRuntime = (() => {
                                     if (data8.shape !== void 0 && func0.call(data8, "shape")) {
                                       const _errs34 = errors;
                                       if (typeof data8.shape !== "string") {
-                                        validate129.errors = [{ instancePath: instancePath + "/style/shape", schemaPath: "#/properties/style/properties/shape/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                        validate137.errors = [{ instancePath: instancePath + "/style/shape", schemaPath: "#/properties/style/properties/shape/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                         return false;
                                       }
                                       var valid7 = _errs34 === errors;
@@ -17640,7 +18173,7 @@ var AtlasRuntime = (() => {
                                       if (data8.text !== void 0 && func0.call(data8, "text")) {
                                         const _errs36 = errors;
                                         if (typeof data8.text !== "string") {
-                                          validate129.errors = [{ instancePath: instancePath + "/style/text", schemaPath: "#/properties/style/properties/text/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                          validate137.errors = [{ instancePath: instancePath + "/style/text", schemaPath: "#/properties/style/properties/text/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                           return false;
                                         }
                                         var valid7 = _errs36 === errors;
@@ -17651,7 +18184,7 @@ var AtlasRuntime = (() => {
                                         if (data8.color !== void 0 && func0.call(data8, "color")) {
                                           const _errs38 = errors;
                                           if (typeof data8.color !== "string") {
-                                            validate129.errors = [{ instancePath: instancePath + "/style/color", schemaPath: "#/properties/style/properties/color/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                            validate137.errors = [{ instancePath: instancePath + "/style/color", schemaPath: "#/properties/style/properties/color/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                             return false;
                                           }
                                           var valid7 = _errs38 === errors;
@@ -17662,7 +18195,7 @@ var AtlasRuntime = (() => {
                                           if (data8.textColor !== void 0 && func0.call(data8, "textColor")) {
                                             const _errs40 = errors;
                                             if (typeof data8.textColor !== "string") {
-                                              validate129.errors = [{ instancePath: instancePath + "/style/textColor", schemaPath: "#/properties/style/properties/textColor/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                              validate137.errors = [{ instancePath: instancePath + "/style/textColor", schemaPath: "#/properties/style/properties/textColor/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                               return false;
                                             }
                                             var valid7 = _errs40 === errors;
@@ -17673,7 +18206,7 @@ var AtlasRuntime = (() => {
                                             if (data8.iconURL !== void 0 && func0.call(data8, "iconURL")) {
                                               const _errs42 = errors;
                                               if (typeof data8.iconURL !== "string") {
-                                                validate129.errors = [{ instancePath: instancePath + "/style/iconURL", schemaPath: "#/properties/style/properties/iconURL/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                                validate137.errors = [{ instancePath: instancePath + "/style/iconURL", schemaPath: "#/properties/style/properties/iconURL/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                                 return false;
                                               }
                                               var valid7 = _errs42 === errors;
@@ -17684,7 +18217,7 @@ var AtlasRuntime = (() => {
                                               if (data8.variant !== void 0 && func0.call(data8, "variant")) {
                                                 const _errs44 = errors;
                                                 if (typeof data8.variant !== "string") {
-                                                  validate129.errors = [{ instancePath: instancePath + "/style/variant", schemaPath: "#/properties/style/properties/variant/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                                  validate137.errors = [{ instancePath: instancePath + "/style/variant", schemaPath: "#/properties/style/properties/variant/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                                   return false;
                                                 }
                                                 var valid7 = _errs44 === errors;
@@ -17694,8 +18227,8 @@ var AtlasRuntime = (() => {
                                               if (valid7) {
                                                 if (data8.pinStyle !== void 0 && func0.call(data8, "pinStyle")) {
                                                   const _errs46 = errors;
-                                                  if (!validate48(data8.pinStyle, { instancePath: instancePath + "/style/pinStyle", parentData: data8, parentDataProperty: "pinStyle", rootData })) {
-                                                    vErrors = vErrors === null ? validate48.errors : vErrors.concat(validate48.errors);
+                                                  if (!validate50(data8.pinStyle, { instancePath: instancePath + "/style/pinStyle", parentData: data8, parentDataProperty: "pinStyle", rootData })) {
+                                                    vErrors = vErrors === null ? validate50.errors : vErrors.concat(validate50.errors);
                                                     errors = vErrors.length;
                                                   }
                                                   var valid7 = _errs46 === errors;
@@ -17715,7 +18248,7 @@ var AtlasRuntime = (() => {
                           }
                         }
                       } else {
-                        validate129.errors = [{ instancePath: instancePath + "/style", schemaPath: "#/properties/style/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                        validate137.errors = [{ instancePath: instancePath + "/style", schemaPath: "#/properties/style/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                         return false;
                       }
                     }
@@ -17729,15 +18262,15 @@ var AtlasRuntime = (() => {
           }
         }
       } else {
-        validate129.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+        validate137.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
         return false;
       }
     }
-    validate129.errors = vErrors;
+    validate137.errors = vErrors;
     return errors === 0;
   }
-  var PreparedMarkerSetV1 = validate131;
-  function validate131(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  var PreparedMarkerSetV1 = validate139;
+  function validate139(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     if (errors === 0) {
@@ -17746,8 +18279,8 @@ var AtlasRuntime = (() => {
         const len0 = data.length;
         for (let i0 = 0; i0 < len0; i0++) {
           const _errs1 = errors;
-          if (!validate129(data[i0], { instancePath: instancePath + "/" + i0, parentData: data, parentDataProperty: i0, rootData })) {
-            vErrors = vErrors === null ? validate129.errors : vErrors.concat(validate129.errors);
+          if (!validate137(data[i0], { instancePath: instancePath + "/" + i0, parentData: data, parentDataProperty: i0, rootData })) {
+            vErrors = vErrors === null ? validate137.errors : vErrors.concat(validate137.errors);
             errors = vErrors.length;
           }
           var valid0 = _errs1 === errors;
@@ -17756,16 +18289,16 @@ var AtlasRuntime = (() => {
           }
         }
       } else {
-        validate131.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+        validate139.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
         return false;
       }
     }
-    validate131.errors = vErrors;
+    validate139.errors = vErrors;
     return errors === 0;
   }
-  var CameraCommandOptionsV1 = validate133;
-  var schema142 = { "type": "object", "properties": { "animate": { "type": ["boolean", "null"] }, "duration": { "type": ["number", "null"], "minimum": 0 }, "motion": { "type": ["object", "null"], "properties": { "moving": { "type": ["boolean", "null"] }, "zooming": { "type": ["boolean", "null"] } }, "additionalProperties": true } }, "additionalProperties": true };
-  function validate133(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  var CameraCommandOptionsV1 = validate141;
+  var schema154 = { "type": "object", "properties": { "animate": { "type": ["boolean", "null"] }, "duration": { "type": ["number", "null"], "minimum": 0 }, "motion": { "type": ["object", "null"], "properties": { "moving": { "type": ["boolean", "null"] }, "zooming": { "type": ["boolean", "null"] } }, "additionalProperties": true } }, "additionalProperties": true };
+  function validate141(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     if (errors === 0) {
@@ -17774,7 +18307,7 @@ var AtlasRuntime = (() => {
           let data0 = data.animate;
           const _errs2 = errors;
           if (typeof data0 !== "boolean" && data0 !== null) {
-            validate133.errors = [{ instancePath: instancePath + "/animate", schemaPath: "#/properties/animate/type", keyword: "type", params: { type: schema142.properties.animate.type }, message: "must be boolean,null" }];
+            validate141.errors = [{ instancePath: instancePath + "/animate", schemaPath: "#/properties/animate/type", keyword: "type", params: { type: schema154.properties.animate.type }, message: "must be boolean,null" }];
             return false;
           }
           var valid0 = _errs2 === errors;
@@ -17786,13 +18319,13 @@ var AtlasRuntime = (() => {
             let data1 = data.duration;
             const _errs4 = errors;
             if (!(typeof data1 == "number" && isFinite(data1)) && data1 !== null) {
-              validate133.errors = [{ instancePath: instancePath + "/duration", schemaPath: "#/properties/duration/type", keyword: "type", params: { type: schema142.properties.duration.type }, message: "must be number,null" }];
+              validate141.errors = [{ instancePath: instancePath + "/duration", schemaPath: "#/properties/duration/type", keyword: "type", params: { type: schema154.properties.duration.type }, message: "must be number,null" }];
               return false;
             }
             if (errors === _errs4) {
               if (typeof data1 == "number" && isFinite(data1)) {
                 if (data1 < 0 || isNaN(data1)) {
-                  validate133.errors = [{ instancePath: instancePath + "/duration", schemaPath: "#/properties/duration/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
+                  validate141.errors = [{ instancePath: instancePath + "/duration", schemaPath: "#/properties/duration/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
                   return false;
                 }
               }
@@ -17806,7 +18339,7 @@ var AtlasRuntime = (() => {
               let data2 = data.motion;
               const _errs6 = errors;
               if (!(data2 && typeof data2 == "object" && !Array.isArray(data2)) && data2 !== null) {
-                validate133.errors = [{ instancePath: instancePath + "/motion", schemaPath: "#/properties/motion/type", keyword: "type", params: { type: schema142.properties.motion.type }, message: "must be object,null" }];
+                validate141.errors = [{ instancePath: instancePath + "/motion", schemaPath: "#/properties/motion/type", keyword: "type", params: { type: schema154.properties.motion.type }, message: "must be object,null" }];
                 return false;
               }
               if (errors === _errs6) {
@@ -17815,7 +18348,7 @@ var AtlasRuntime = (() => {
                     let data3 = data2.moving;
                     const _errs9 = errors;
                     if (typeof data3 !== "boolean" && data3 !== null) {
-                      validate133.errors = [{ instancePath: instancePath + "/motion/moving", schemaPath: "#/properties/motion/properties/moving/type", keyword: "type", params: { type: schema142.properties.motion.properties.moving.type }, message: "must be boolean,null" }];
+                      validate141.errors = [{ instancePath: instancePath + "/motion/moving", schemaPath: "#/properties/motion/properties/moving/type", keyword: "type", params: { type: schema154.properties.motion.properties.moving.type }, message: "must be boolean,null" }];
                       return false;
                     }
                     var valid1 = _errs9 === errors;
@@ -17827,7 +18360,7 @@ var AtlasRuntime = (() => {
                       let data4 = data2.zooming;
                       const _errs11 = errors;
                       if (typeof data4 !== "boolean" && data4 !== null) {
-                        validate133.errors = [{ instancePath: instancePath + "/motion/zooming", schemaPath: "#/properties/motion/properties/zooming/type", keyword: "type", params: { type: schema142.properties.motion.properties.zooming.type }, message: "must be boolean,null" }];
+                        validate141.errors = [{ instancePath: instancePath + "/motion/zooming", schemaPath: "#/properties/motion/properties/zooming/type", keyword: "type", params: { type: schema154.properties.motion.properties.zooming.type }, message: "must be boolean,null" }];
                         return false;
                       }
                       var valid1 = _errs11 === errors;
@@ -17844,22 +18377,22 @@ var AtlasRuntime = (() => {
           }
         }
       } else {
-        validate133.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+        validate141.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
         return false;
       }
     }
-    validate133.errors = vErrors;
+    validate141.errors = vErrors;
     return errors === 0;
   }
-  var NativeZoomRangeV1 = validate134;
-  function validate134(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  var NativeZoomRangeV1 = validate142;
+  function validate142(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     if (errors === 0) {
       if (data && typeof data == "object" && !Array.isArray(data)) {
         let missing0;
         if ((data.minimum === void 0 || !func0.call(data, "minimum")) && (missing0 = "minimum") || (data.maximum === void 0 || !func0.call(data, "maximum")) && (missing0 = "maximum")) {
-          validate134.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+          validate142.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
           return false;
         } else {
           if (data.minimum !== void 0 && func0.call(data, "minimum")) {
@@ -17868,16 +18401,16 @@ var AtlasRuntime = (() => {
             if (errors === _errs2) {
               if (typeof data0 == "number" && isFinite(data0)) {
                 if (data0 > 24 || isNaN(data0)) {
-                  validate134.errors = [{ instancePath: instancePath + "/minimum", schemaPath: "#/properties/minimum/maximum", keyword: "maximum", params: { comparison: "<=", limit: 24 }, message: "must be <= 24" }];
+                  validate142.errors = [{ instancePath: instancePath + "/minimum", schemaPath: "#/properties/minimum/maximum", keyword: "maximum", params: { comparison: "<=", limit: 24 }, message: "must be <= 24" }];
                   return false;
                 } else {
                   if (data0 < -2 || isNaN(data0)) {
-                    validate134.errors = [{ instancePath: instancePath + "/minimum", schemaPath: "#/properties/minimum/minimum", keyword: "minimum", params: { comparison: ">=", limit: -2 }, message: "must be >= -2" }];
+                    validate142.errors = [{ instancePath: instancePath + "/minimum", schemaPath: "#/properties/minimum/minimum", keyword: "minimum", params: { comparison: ">=", limit: -2 }, message: "must be >= -2" }];
                     return false;
                   }
                 }
               } else {
-                validate134.errors = [{ instancePath: instancePath + "/minimum", schemaPath: "#/properties/minimum/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                validate142.errors = [{ instancePath: instancePath + "/minimum", schemaPath: "#/properties/minimum/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                 return false;
               }
             }
@@ -17892,16 +18425,16 @@ var AtlasRuntime = (() => {
               if (errors === _errs4) {
                 if (typeof data1 == "number" && isFinite(data1)) {
                   if (data1 > 24 || isNaN(data1)) {
-                    validate134.errors = [{ instancePath: instancePath + "/maximum", schemaPath: "#/properties/maximum/maximum", keyword: "maximum", params: { comparison: "<=", limit: 24 }, message: "must be <= 24" }];
+                    validate142.errors = [{ instancePath: instancePath + "/maximum", schemaPath: "#/properties/maximum/maximum", keyword: "maximum", params: { comparison: "<=", limit: 24 }, message: "must be <= 24" }];
                     return false;
                   } else {
                     if (data1 < -2 || isNaN(data1)) {
-                      validate134.errors = [{ instancePath: instancePath + "/maximum", schemaPath: "#/properties/maximum/minimum", keyword: "minimum", params: { comparison: ">=", limit: -2 }, message: "must be >= -2" }];
+                      validate142.errors = [{ instancePath: instancePath + "/maximum", schemaPath: "#/properties/maximum/minimum", keyword: "minimum", params: { comparison: ">=", limit: -2 }, message: "must be >= -2" }];
                       return false;
                     }
                   }
                 } else {
-                  validate134.errors = [{ instancePath: instancePath + "/maximum", schemaPath: "#/properties/maximum/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                  validate142.errors = [{ instancePath: instancePath + "/maximum", schemaPath: "#/properties/maximum/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                   return false;
                 }
               }
@@ -17912,22 +18445,22 @@ var AtlasRuntime = (() => {
           }
         }
       } else {
-        validate134.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+        validate142.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
         return false;
       }
     }
-    validate134.errors = vErrors;
+    validate142.errors = vErrors;
     return errors === 0;
   }
-  var NativeCameraV1 = validate135;
-  function validate135(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  var NativeCameraV1 = validate143;
+  function validate143(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     if (errors === 0) {
       if (data && typeof data == "object" && !Array.isArray(data)) {
         let missing0;
         if ((data.center === void 0 || !func0.call(data, "center")) && (missing0 = "center") || (data.zoom === void 0 || !func0.call(data, "zoom")) && (missing0 = "zoom") || (data.bearing === void 0 || !func0.call(data, "bearing")) && (missing0 = "bearing") || (data.pitch === void 0 || !func0.call(data, "pitch")) && (missing0 = "pitch") || (data.padding === void 0 || !func0.call(data, "padding")) && (missing0 = "padding")) {
-          validate135.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+          validate143.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
           return false;
         } else {
           if (data.center !== void 0 && func0.call(data, "center")) {
@@ -17936,11 +18469,11 @@ var AtlasRuntime = (() => {
             if (errors === _errs2) {
               if (Array.isArray(data0)) {
                 if (data0.length > 2) {
-                  validate135.errors = [{ instancePath: instancePath + "/center", schemaPath: "#/properties/center/maxItems", keyword: "maxItems", params: { limit: 2 }, message: "must NOT have more than 2 items" }];
+                  validate143.errors = [{ instancePath: instancePath + "/center", schemaPath: "#/properties/center/maxItems", keyword: "maxItems", params: { limit: 2 }, message: "must NOT have more than 2 items" }];
                   return false;
                 } else {
                   if (data0.length < 2) {
-                    validate135.errors = [{ instancePath: instancePath + "/center", schemaPath: "#/properties/center/minItems", keyword: "minItems", params: { limit: 2 }, message: "must NOT have fewer than 2 items" }];
+                    validate143.errors = [{ instancePath: instancePath + "/center", schemaPath: "#/properties/center/minItems", keyword: "minItems", params: { limit: 2 }, message: "must NOT have fewer than 2 items" }];
                     return false;
                   } else {
                     const len0 = data0.length;
@@ -17948,7 +18481,7 @@ var AtlasRuntime = (() => {
                       let data1 = data0[0];
                       const _errs4 = errors;
                       if (!(typeof data1 == "number" && isFinite(data1))) {
-                        validate135.errors = [{ instancePath: instancePath + "/center/0", schemaPath: "#/properties/center/items/0/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                        validate143.errors = [{ instancePath: instancePath + "/center/0", schemaPath: "#/properties/center/items/0/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                         return false;
                       }
                       var valid1 = _errs4 === errors;
@@ -17960,16 +18493,16 @@ var AtlasRuntime = (() => {
                         if (errors === _errs6) {
                           if (typeof data2 == "number" && isFinite(data2)) {
                             if (data2 > 90 || isNaN(data2)) {
-                              validate135.errors = [{ instancePath: instancePath + "/center/1", schemaPath: "#/properties/center/items/1/maximum", keyword: "maximum", params: { comparison: "<=", limit: 90 }, message: "must be <= 90" }];
+                              validate143.errors = [{ instancePath: instancePath + "/center/1", schemaPath: "#/properties/center/items/1/maximum", keyword: "maximum", params: { comparison: "<=", limit: 90 }, message: "must be <= 90" }];
                               return false;
                             } else {
                               if (data2 < -90 || isNaN(data2)) {
-                                validate135.errors = [{ instancePath: instancePath + "/center/1", schemaPath: "#/properties/center/items/1/minimum", keyword: "minimum", params: { comparison: ">=", limit: -90 }, message: "must be >= -90" }];
+                                validate143.errors = [{ instancePath: instancePath + "/center/1", schemaPath: "#/properties/center/items/1/minimum", keyword: "minimum", params: { comparison: ">=", limit: -90 }, message: "must be >= -90" }];
                                 return false;
                               }
                             }
                           } else {
-                            validate135.errors = [{ instancePath: instancePath + "/center/1", schemaPath: "#/properties/center/items/1/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                            validate143.errors = [{ instancePath: instancePath + "/center/1", schemaPath: "#/properties/center/items/1/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                             return false;
                           }
                         }
@@ -17979,7 +18512,7 @@ var AtlasRuntime = (() => {
                   }
                 }
               } else {
-                validate135.errors = [{ instancePath: instancePath + "/center", schemaPath: "#/properties/center/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                validate143.errors = [{ instancePath: instancePath + "/center", schemaPath: "#/properties/center/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                 return false;
               }
             }
@@ -17994,16 +18527,16 @@ var AtlasRuntime = (() => {
               if (errors === _errs8) {
                 if (typeof data3 == "number" && isFinite(data3)) {
                   if (data3 > 24 || isNaN(data3)) {
-                    validate135.errors = [{ instancePath: instancePath + "/zoom", schemaPath: "#/properties/zoom/maximum", keyword: "maximum", params: { comparison: "<=", limit: 24 }, message: "must be <= 24" }];
+                    validate143.errors = [{ instancePath: instancePath + "/zoom", schemaPath: "#/properties/zoom/maximum", keyword: "maximum", params: { comparison: "<=", limit: 24 }, message: "must be <= 24" }];
                     return false;
                   } else {
                     if (data3 < -2 || isNaN(data3)) {
-                      validate135.errors = [{ instancePath: instancePath + "/zoom", schemaPath: "#/properties/zoom/minimum", keyword: "minimum", params: { comparison: ">=", limit: -2 }, message: "must be >= -2" }];
+                      validate143.errors = [{ instancePath: instancePath + "/zoom", schemaPath: "#/properties/zoom/minimum", keyword: "minimum", params: { comparison: ">=", limit: -2 }, message: "must be >= -2" }];
                       return false;
                     }
                   }
                 } else {
-                  validate135.errors = [{ instancePath: instancePath + "/zoom", schemaPath: "#/properties/zoom/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                  validate143.errors = [{ instancePath: instancePath + "/zoom", schemaPath: "#/properties/zoom/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                   return false;
                 }
               }
@@ -18015,7 +18548,7 @@ var AtlasRuntime = (() => {
               if (data.bearing !== void 0 && func0.call(data, "bearing")) {
                 const _errs10 = errors;
                 if (0 !== data.bearing) {
-                  validate135.errors = [{ instancePath: instancePath + "/bearing", schemaPath: "#/properties/bearing/const", keyword: "const", params: { allowedValue: 0 }, message: "must be equal to constant" }];
+                  validate143.errors = [{ instancePath: instancePath + "/bearing", schemaPath: "#/properties/bearing/const", keyword: "const", params: { allowedValue: 0 }, message: "must be equal to constant" }];
                   return false;
                 }
                 var valid0 = _errs10 === errors;
@@ -18026,7 +18559,7 @@ var AtlasRuntime = (() => {
                 if (data.pitch !== void 0 && func0.call(data, "pitch")) {
                   const _errs11 = errors;
                   if (0 !== data.pitch) {
-                    validate135.errors = [{ instancePath: instancePath + "/pitch", schemaPath: "#/properties/pitch/const", keyword: "const", params: { allowedValue: 0 }, message: "must be equal to constant" }];
+                    validate143.errors = [{ instancePath: instancePath + "/pitch", schemaPath: "#/properties/pitch/const", keyword: "const", params: { allowedValue: 0 }, message: "must be equal to constant" }];
                     return false;
                   }
                   var valid0 = _errs11 === errors;
@@ -18041,7 +18574,7 @@ var AtlasRuntime = (() => {
                       if (data6 && typeof data6 == "object" && !Array.isArray(data6)) {
                         let missing1;
                         if ((data6.left === void 0 || !func0.call(data6, "left")) && (missing1 = "left") || (data6.right === void 0 || !func0.call(data6, "right")) && (missing1 = "right") || (data6.top === void 0 || !func0.call(data6, "top")) && (missing1 = "top") || (data6.bottom === void 0 || !func0.call(data6, "bottom")) && (missing1 = "bottom")) {
-                          validate135.errors = [{ instancePath: instancePath + "/padding", schemaPath: "#/properties/padding/required", keyword: "required", params: { missingProperty: missing1 }, message: "must have required property '" + missing1 + "'" }];
+                          validate143.errors = [{ instancePath: instancePath + "/padding", schemaPath: "#/properties/padding/required", keyword: "required", params: { missingProperty: missing1 }, message: "must have required property '" + missing1 + "'" }];
                           return false;
                         } else {
                           if (data6.left !== void 0 && func0.call(data6, "left")) {
@@ -18050,11 +18583,11 @@ var AtlasRuntime = (() => {
                             if (errors === _errs15) {
                               if (typeof data7 == "number" && isFinite(data7)) {
                                 if (data7 < 0 || isNaN(data7)) {
-                                  validate135.errors = [{ instancePath: instancePath + "/padding/left", schemaPath: "#/properties/padding/properties/left/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
+                                  validate143.errors = [{ instancePath: instancePath + "/padding/left", schemaPath: "#/properties/padding/properties/left/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
                                   return false;
                                 }
                               } else {
-                                validate135.errors = [{ instancePath: instancePath + "/padding/left", schemaPath: "#/properties/padding/properties/left/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                                validate143.errors = [{ instancePath: instancePath + "/padding/left", schemaPath: "#/properties/padding/properties/left/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                                 return false;
                               }
                             }
@@ -18069,11 +18602,11 @@ var AtlasRuntime = (() => {
                               if (errors === _errs17) {
                                 if (typeof data8 == "number" && isFinite(data8)) {
                                   if (data8 < 0 || isNaN(data8)) {
-                                    validate135.errors = [{ instancePath: instancePath + "/padding/right", schemaPath: "#/properties/padding/properties/right/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
+                                    validate143.errors = [{ instancePath: instancePath + "/padding/right", schemaPath: "#/properties/padding/properties/right/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
                                     return false;
                                   }
                                 } else {
-                                  validate135.errors = [{ instancePath: instancePath + "/padding/right", schemaPath: "#/properties/padding/properties/right/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                                  validate143.errors = [{ instancePath: instancePath + "/padding/right", schemaPath: "#/properties/padding/properties/right/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                                   return false;
                                 }
                               }
@@ -18088,11 +18621,11 @@ var AtlasRuntime = (() => {
                                 if (errors === _errs19) {
                                   if (typeof data9 == "number" && isFinite(data9)) {
                                     if (data9 < 0 || isNaN(data9)) {
-                                      validate135.errors = [{ instancePath: instancePath + "/padding/top", schemaPath: "#/properties/padding/properties/top/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
+                                      validate143.errors = [{ instancePath: instancePath + "/padding/top", schemaPath: "#/properties/padding/properties/top/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
                                       return false;
                                     }
                                   } else {
-                                    validate135.errors = [{ instancePath: instancePath + "/padding/top", schemaPath: "#/properties/padding/properties/top/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                                    validate143.errors = [{ instancePath: instancePath + "/padding/top", schemaPath: "#/properties/padding/properties/top/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                                     return false;
                                   }
                                 }
@@ -18107,11 +18640,11 @@ var AtlasRuntime = (() => {
                                   if (errors === _errs21) {
                                     if (typeof data10 == "number" && isFinite(data10)) {
                                       if (data10 < 0 || isNaN(data10)) {
-                                        validate135.errors = [{ instancePath: instancePath + "/padding/bottom", schemaPath: "#/properties/padding/properties/bottom/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
+                                        validate143.errors = [{ instancePath: instancePath + "/padding/bottom", schemaPath: "#/properties/padding/properties/bottom/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
                                         return false;
                                       }
                                     } else {
-                                      validate135.errors = [{ instancePath: instancePath + "/padding/bottom", schemaPath: "#/properties/padding/properties/bottom/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                                      validate143.errors = [{ instancePath: instancePath + "/padding/bottom", schemaPath: "#/properties/padding/properties/bottom/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                                       return false;
                                     }
                                   }
@@ -18124,7 +18657,7 @@ var AtlasRuntime = (() => {
                           }
                         }
                       } else {
-                        validate135.errors = [{ instancePath: instancePath + "/padding", schemaPath: "#/properties/padding/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                        validate143.errors = [{ instancePath: instancePath + "/padding", schemaPath: "#/properties/padding/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                         return false;
                       }
                     }
@@ -18138,20 +18671,20 @@ var AtlasRuntime = (() => {
           }
         }
       } else {
-        validate135.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+        validate143.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
         return false;
       }
     }
-    validate135.errors = vErrors;
+    validate143.errors = vErrors;
     return errors === 0;
   }
-  var CustomPyramidV1 = validate138;
-  function validate138(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  var CustomPyramidV1 = validate146;
+  function validate146(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     const _errs0 = errors;
-    if (!validate20(data, { instancePath, parentData, parentDataProperty, rootData })) {
-      vErrors = vErrors === null ? validate20.errors : vErrors.concat(validate20.errors);
+    if (!validate22(data, { instancePath, parentData, parentDataProperty, rootData })) {
+      vErrors = vErrors === null ? validate22.errors : vErrors.concat(validate22.errors);
       errors = vErrors.length;
     }
     var valid0 = _errs0 === errors;
@@ -18218,8 +18751,8 @@ var AtlasRuntime = (() => {
                   }
                   if (_valid0) {
                     const _errs11 = errors;
-                    if (!validate28(data1, { instancePath: instancePath + "/levels/" + i0, parentData: data0, parentDataProperty: i0, rootData })) {
-                      vErrors = vErrors === null ? validate28.errors : vErrors.concat(validate28.errors);
+                    if (!validate30(data1, { instancePath: instancePath + "/levels/" + i0, parentData: data0, parentDataProperty: i0, rootData })) {
+                      vErrors = vErrors === null ? validate30.errors : vErrors.concat(validate30.errors);
                       errors = vErrors.length;
                     }
                     var _valid0 = _errs11 === errors;
@@ -18233,7 +18766,7 @@ var AtlasRuntime = (() => {
                       vErrors.push(err3);
                     }
                     errors++;
-                    validate138.errors = vErrors;
+                    validate146.errors = vErrors;
                     return false;
                   }
                   var valid2 = _errs5 === errors;
@@ -18242,36 +18775,36 @@ var AtlasRuntime = (() => {
                   }
                 }
               } else {
-                validate138.errors = [{ instancePath: instancePath + "/levels", schemaPath: "#/allOf/1/properties/levels/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                validate146.errors = [{ instancePath: instancePath + "/levels", schemaPath: "#/allOf/1/properties/levels/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                 return false;
               }
             }
           }
         } else {
-          validate138.errors = [{ instancePath, schemaPath: "#/allOf/1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+          validate146.errors = [{ instancePath, schemaPath: "#/allOf/1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
           return false;
         }
       }
       var valid0 = _errs1 === errors;
     }
-    validate138.errors = vErrors;
+    validate146.errors = vErrors;
     return errors === 0;
   }
-  var GridPreparationInputV1 = validate141;
-  function validate141(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  var GridPreparationInputV1 = validate149;
+  function validate149(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     if (errors === 0) {
       if (data && typeof data == "object" && !Array.isArray(data)) {
         let missing0;
         if ((data.level === void 0 || !func0.call(data, "level")) && (missing0 = "level") || (data.edge === void 0 || !func0.call(data, "edge")) && (missing0 = "edge") || (data.columns === void 0 || !func0.call(data, "columns")) && (missing0 = "columns")) {
-          validate141.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+          validate149.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
           return false;
         } else {
           if (data.level !== void 0 && func0.call(data, "level")) {
             const _errs2 = errors;
-            if (!validate28(data.level, { instancePath: instancePath + "/level", parentData: data, parentDataProperty: "level", rootData })) {
-              vErrors = vErrors === null ? validate28.errors : vErrors.concat(validate28.errors);
+            if (!validate30(data.level, { instancePath: instancePath + "/level", parentData: data, parentDataProperty: "level", rootData })) {
+              vErrors = vErrors === null ? validate30.errors : vErrors.concat(validate30.errors);
               errors = vErrors.length;
             }
             var valid0 = _errs2 === errors;
@@ -18283,17 +18816,17 @@ var AtlasRuntime = (() => {
               let data1 = data.edge;
               const _errs3 = errors;
               if (!(typeof data1 == "number" && (!(data1 % 1) && !isNaN(data1)) && isFinite(data1))) {
-                validate141.errors = [{ instancePath: instancePath + "/edge", schemaPath: "#/properties/edge/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
+                validate149.errors = [{ instancePath: instancePath + "/edge", schemaPath: "#/properties/edge/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
                 return false;
               }
               if (errors === _errs3) {
                 if (typeof data1 == "number" && isFinite(data1)) {
                   if (data1 > 9007199254740991 || isNaN(data1)) {
-                    validate141.errors = [{ instancePath: instancePath + "/edge", schemaPath: "#/properties/edge/maximum", keyword: "maximum", params: { comparison: "<=", limit: 9007199254740991 }, message: "must be <= 9007199254740991" }];
+                    validate149.errors = [{ instancePath: instancePath + "/edge", schemaPath: "#/properties/edge/maximum", keyword: "maximum", params: { comparison: "<=", limit: 9007199254740991 }, message: "must be <= 9007199254740991" }];
                     return false;
                   } else {
                     if (data1 < 1 || isNaN(data1)) {
-                      validate141.errors = [{ instancePath: instancePath + "/edge", schemaPath: "#/properties/edge/minimum", keyword: "minimum", params: { comparison: ">=", limit: 1 }, message: "must be >= 1" }];
+                      validate149.errors = [{ instancePath: instancePath + "/edge", schemaPath: "#/properties/edge/minimum", keyword: "minimum", params: { comparison: ">=", limit: 1 }, message: "must be >= 1" }];
                       return false;
                     }
                   }
@@ -18308,17 +18841,17 @@ var AtlasRuntime = (() => {
                 let data2 = data.columns;
                 const _errs5 = errors;
                 if (!(typeof data2 == "number" && (!(data2 % 1) && !isNaN(data2)) && isFinite(data2))) {
-                  validate141.errors = [{ instancePath: instancePath + "/columns", schemaPath: "#/properties/columns/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
+                  validate149.errors = [{ instancePath: instancePath + "/columns", schemaPath: "#/properties/columns/type", keyword: "type", params: { type: "integer" }, message: "must be integer" }];
                   return false;
                 }
                 if (errors === _errs5) {
                   if (typeof data2 == "number" && isFinite(data2)) {
                     if (data2 > 9007199254740991 || isNaN(data2)) {
-                      validate141.errors = [{ instancePath: instancePath + "/columns", schemaPath: "#/properties/columns/maximum", keyword: "maximum", params: { comparison: "<=", limit: 9007199254740991 }, message: "must be <= 9007199254740991" }];
+                      validate149.errors = [{ instancePath: instancePath + "/columns", schemaPath: "#/properties/columns/maximum", keyword: "maximum", params: { comparison: "<=", limit: 9007199254740991 }, message: "must be <= 9007199254740991" }];
                       return false;
                     } else {
                       if (data2 < 1 || isNaN(data2)) {
-                        validate141.errors = [{ instancePath: instancePath + "/columns", schemaPath: "#/properties/columns/minimum", keyword: "minimum", params: { comparison: ">=", limit: 1 }, message: "must be >= 1" }];
+                        validate149.errors = [{ instancePath: instancePath + "/columns", schemaPath: "#/properties/columns/minimum", keyword: "minimum", params: { comparison: ">=", limit: 1 }, message: "must be >= 1" }];
                         return false;
                       }
                     }
@@ -18332,28 +18865,28 @@ var AtlasRuntime = (() => {
           }
         }
       } else {
-        validate141.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+        validate149.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
         return false;
       }
     }
-    validate141.errors = vErrors;
+    validate149.errors = vErrors;
     return errors === 0;
   }
-  var TileTransportV1 = validate144;
-  function validate144(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  var TileTransportV1 = validate152;
+  function validate152(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     if (errors === 0) {
       if (data && typeof data == "object" && !Array.isArray(data)) {
         let missing0;
         if ((data.kind === void 0 || !func0.call(data, "kind")) && (missing0 = "kind") || (data.url === void 0 || !func0.call(data, "url")) && (missing0 = "url")) {
-          validate144.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+          validate152.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
           return false;
         } else {
           if (data.kind !== void 0 && func0.call(data, "kind")) {
             const _errs2 = errors;
             if ("websocket-v1" !== data.kind) {
-              validate144.errors = [{ instancePath: instancePath + "/kind", schemaPath: "#/properties/kind/const", keyword: "const", params: { allowedValue: "websocket-v1" }, message: "must be equal to constant" }];
+              validate152.errors = [{ instancePath: instancePath + "/kind", schemaPath: "#/properties/kind/const", keyword: "const", params: { allowedValue: "websocket-v1" }, message: "must be equal to constant" }];
               return false;
             }
             var valid0 = _errs2 === errors;
@@ -18367,17 +18900,17 @@ var AtlasRuntime = (() => {
               const _errs4 = errors;
               if (errors === _errs4) {
                 if (typeof data1 === "string") {
-                  if (func61(data1) > 2048) {
-                    validate144.errors = [{ instancePath: instancePath + "/url", schemaPath: "#/$defs/TileStreamURLV1/maxLength", keyword: "maxLength", params: { limit: 2048 }, message: "must NOT have more than 2048 characters" }];
+                  if (func54(data1) > 2048) {
+                    validate152.errors = [{ instancePath: instancePath + "/url", schemaPath: "#/$defs/TileStreamURLV1/maxLength", keyword: "maxLength", params: { limit: 2048 }, message: "must NOT have more than 2048 characters" }];
                     return false;
                   } else {
-                    if (func61(data1) < 1) {
-                      validate144.errors = [{ instancePath: instancePath + "/url", schemaPath: "#/$defs/TileStreamURLV1/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
+                    if (func54(data1) < 1) {
+                      validate152.errors = [{ instancePath: instancePath + "/url", schemaPath: "#/$defs/TileStreamURLV1/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
                       return false;
                     }
                   }
                 } else {
-                  validate144.errors = [{ instancePath: instancePath + "/url", schemaPath: "#/$defs/TileStreamURLV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                  validate152.errors = [{ instancePath: instancePath + "/url", schemaPath: "#/$defs/TileStreamURLV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                   return false;
                 }
               }
@@ -18388,22 +18921,22 @@ var AtlasRuntime = (() => {
           }
         }
       } else {
-        validate144.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+        validate152.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
         return false;
       }
     }
-    validate144.errors = vErrors;
+    validate152.errors = vErrors;
     return errors === 0;
   }
-  var TileStreamOptionsV1 = validate145;
-  function validate145(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  var TileStreamOptionsV1 = validate153;
+  function validate153(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     if (errors === 0) {
       if (data && typeof data == "object" && !Array.isArray(data)) {
         let missing0;
         if ((data.url === void 0 || !func0.call(data, "url")) && (missing0 = "url")) {
-          validate145.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+          validate153.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
           return false;
         } else {
           if (data.url !== void 0 && func0.call(data, "url")) {
@@ -18411,45 +18944,45 @@ var AtlasRuntime = (() => {
             const _errs3 = errors;
             if (errors === _errs3) {
               if (typeof data0 === "string") {
-                if (func61(data0) > 2048) {
-                  validate145.errors = [{ instancePath: instancePath + "/url", schemaPath: "#/$defs/TileStreamURLV1/maxLength", keyword: "maxLength", params: { limit: 2048 }, message: "must NOT have more than 2048 characters" }];
+                if (func54(data0) > 2048) {
+                  validate153.errors = [{ instancePath: instancePath + "/url", schemaPath: "#/$defs/TileStreamURLV1/maxLength", keyword: "maxLength", params: { limit: 2048 }, message: "must NOT have more than 2048 characters" }];
                   return false;
                 } else {
-                  if (func61(data0) < 1) {
-                    validate145.errors = [{ instancePath: instancePath + "/url", schemaPath: "#/$defs/TileStreamURLV1/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
+                  if (func54(data0) < 1) {
+                    validate153.errors = [{ instancePath: instancePath + "/url", schemaPath: "#/$defs/TileStreamURLV1/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
                     return false;
                   }
                 }
               } else {
-                validate145.errors = [{ instancePath: instancePath + "/url", schemaPath: "#/$defs/TileStreamURLV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                validate153.errors = [{ instancePath: instancePath + "/url", schemaPath: "#/$defs/TileStreamURLV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                 return false;
               }
             }
           }
         }
       } else {
-        validate145.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+        validate153.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
         return false;
       }
     }
-    validate145.errors = vErrors;
+    validate153.errors = vErrors;
     return errors === 0;
   }
-  var pattern76 = new RegExp("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{3})?Z$", "u");
-  function validate156(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  var pattern88 = new RegExp("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{3})?Z$", "u");
+  function validate164(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     if (errors === 0) {
       if (data && typeof data == "object" && !Array.isArray(data)) {
         let missing0;
         if ((data.runs === void 0 || !func0.call(data, "runs")) && (missing0 = "runs")) {
-          validate156.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+          validate164.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
           return false;
         } else {
           const _errs1 = errors;
           for (const key0 of Object.keys(data)) {
             if (!(key0 === "runs")) {
-              validate156.errors = [{ instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" }];
+              validate164.errors = [{ instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" }];
               return false;
               break;
             }
@@ -18461,7 +18994,7 @@ var AtlasRuntime = (() => {
               if (errors === _errs2) {
                 if (Array.isArray(data0)) {
                   if (data0.length > 2e3) {
-                    validate156.errors = [{ instancePath: instancePath + "/runs", schemaPath: "#/properties/runs/maxItems", keyword: "maxItems", params: { limit: 2e3 }, message: "must NOT have more than 2000 items" }];
+                    validate164.errors = [{ instancePath: instancePath + "/runs", schemaPath: "#/properties/runs/maxItems", keyword: "maxItems", params: { limit: 2e3 }, message: "must NOT have more than 2000 items" }];
                     return false;
                   } else {
                     var valid1 = true;
@@ -18474,13 +19007,13 @@ var AtlasRuntime = (() => {
                         if (data1 && typeof data1 == "object" && !Array.isArray(data1)) {
                           let missing1;
                           if ((data1.text === void 0 || !func0.call(data1, "text")) && (missing1 = "text")) {
-                            validate156.errors = [{ instancePath: instancePath + "/runs/" + i0, schemaPath: "#/$defs/UserPinNoteRunV1/required", keyword: "required", params: { missingProperty: missing1 }, message: "must have required property '" + missing1 + "'" }];
+                            validate164.errors = [{ instancePath: instancePath + "/runs/" + i0, schemaPath: "#/$defs/UserPinNoteRunV1/required", keyword: "required", params: { missingProperty: missing1 }, message: "must have required property '" + missing1 + "'" }];
                             return false;
                           } else {
                             const _errs7 = errors;
                             for (const key1 of Object.keys(data1)) {
                               if (!(key1 === "text" || key1 === "bold" || key1 === "italic" || key1 === "underline" || key1 === "href")) {
-                                validate156.errors = [{ instancePath: instancePath + "/runs/" + i0, schemaPath: "#/$defs/UserPinNoteRunV1/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key1 }, message: "must NOT have additional properties" }];
+                                validate164.errors = [{ instancePath: instancePath + "/runs/" + i0, schemaPath: "#/$defs/UserPinNoteRunV1/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key1 }, message: "must NOT have additional properties" }];
                                 return false;
                                 break;
                               }
@@ -18491,17 +19024,17 @@ var AtlasRuntime = (() => {
                                 const _errs8 = errors;
                                 if (errors === _errs8) {
                                   if (typeof data2 === "string") {
-                                    if (func61(data2) > 1e4) {
-                                      validate156.errors = [{ instancePath: instancePath + "/runs/" + i0 + "/text", schemaPath: "#/$defs/UserPinNoteRunV1/properties/text/maxLength", keyword: "maxLength", params: { limit: 1e4 }, message: "must NOT have more than 10000 characters" }];
+                                    if (func54(data2) > 1e4) {
+                                      validate164.errors = [{ instancePath: instancePath + "/runs/" + i0 + "/text", schemaPath: "#/$defs/UserPinNoteRunV1/properties/text/maxLength", keyword: "maxLength", params: { limit: 1e4 }, message: "must NOT have more than 10000 characters" }];
                                       return false;
                                     } else {
-                                      if (func61(data2) < 1) {
-                                        validate156.errors = [{ instancePath: instancePath + "/runs/" + i0 + "/text", schemaPath: "#/$defs/UserPinNoteRunV1/properties/text/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
+                                      if (func54(data2) < 1) {
+                                        validate164.errors = [{ instancePath: instancePath + "/runs/" + i0 + "/text", schemaPath: "#/$defs/UserPinNoteRunV1/properties/text/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
                                         return false;
                                       }
                                     }
                                   } else {
-                                    validate156.errors = [{ instancePath: instancePath + "/runs/" + i0 + "/text", schemaPath: "#/$defs/UserPinNoteRunV1/properties/text/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                    validate164.errors = [{ instancePath: instancePath + "/runs/" + i0 + "/text", schemaPath: "#/$defs/UserPinNoteRunV1/properties/text/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                     return false;
                                   }
                                 }
@@ -18513,7 +19046,7 @@ var AtlasRuntime = (() => {
                                 if (data1.bold !== void 0 && func0.call(data1, "bold")) {
                                   const _errs10 = errors;
                                   if (true !== data1.bold) {
-                                    validate156.errors = [{ instancePath: instancePath + "/runs/" + i0 + "/bold", schemaPath: "#/$defs/UserPinNoteRunV1/properties/bold/const", keyword: "const", params: { allowedValue: true }, message: "must be equal to constant" }];
+                                    validate164.errors = [{ instancePath: instancePath + "/runs/" + i0 + "/bold", schemaPath: "#/$defs/UserPinNoteRunV1/properties/bold/const", keyword: "const", params: { allowedValue: true }, message: "must be equal to constant" }];
                                     return false;
                                   }
                                   var valid3 = _errs10 === errors;
@@ -18524,7 +19057,7 @@ var AtlasRuntime = (() => {
                                   if (data1.italic !== void 0 && func0.call(data1, "italic")) {
                                     const _errs11 = errors;
                                     if (true !== data1.italic) {
-                                      validate156.errors = [{ instancePath: instancePath + "/runs/" + i0 + "/italic", schemaPath: "#/$defs/UserPinNoteRunV1/properties/italic/const", keyword: "const", params: { allowedValue: true }, message: "must be equal to constant" }];
+                                      validate164.errors = [{ instancePath: instancePath + "/runs/" + i0 + "/italic", schemaPath: "#/$defs/UserPinNoteRunV1/properties/italic/const", keyword: "const", params: { allowedValue: true }, message: "must be equal to constant" }];
                                       return false;
                                     }
                                     var valid3 = _errs11 === errors;
@@ -18535,7 +19068,7 @@ var AtlasRuntime = (() => {
                                     if (data1.underline !== void 0 && func0.call(data1, "underline")) {
                                       const _errs12 = errors;
                                       if (true !== data1.underline) {
-                                        validate156.errors = [{ instancePath: instancePath + "/runs/" + i0 + "/underline", schemaPath: "#/$defs/UserPinNoteRunV1/properties/underline/const", keyword: "const", params: { allowedValue: true }, message: "must be equal to constant" }];
+                                        validate164.errors = [{ instancePath: instancePath + "/runs/" + i0 + "/underline", schemaPath: "#/$defs/UserPinNoteRunV1/properties/underline/const", keyword: "const", params: { allowedValue: true }, message: "must be equal to constant" }];
                                         return false;
                                       }
                                       var valid3 = _errs12 === errors;
@@ -18548,17 +19081,17 @@ var AtlasRuntime = (() => {
                                         const _errs13 = errors;
                                         if (errors === _errs13) {
                                           if (typeof data6 === "string") {
-                                            if (func61(data6) > 2048) {
-                                              validate156.errors = [{ instancePath: instancePath + "/runs/" + i0 + "/href", schemaPath: "#/$defs/UserPinNoteRunV1/properties/href/maxLength", keyword: "maxLength", params: { limit: 2048 }, message: "must NOT have more than 2048 characters" }];
+                                            if (func54(data6) > 2048) {
+                                              validate164.errors = [{ instancePath: instancePath + "/runs/" + i0 + "/href", schemaPath: "#/$defs/UserPinNoteRunV1/properties/href/maxLength", keyword: "maxLength", params: { limit: 2048 }, message: "must NOT have more than 2048 characters" }];
                                               return false;
                                             } else {
-                                              if (!pattern0.test(data6)) {
-                                                validate156.errors = [{ instancePath: instancePath + "/runs/" + i0 + "/href", schemaPath: "#/$defs/UserPinNoteRunV1/properties/href/pattern", keyword: "pattern", params: { pattern: "^[Hh][Tt][Tt][Pp][Ss]?://" }, message: 'must match pattern "^[Hh][Tt][Tt][Pp][Ss]?://"' }];
+                                              if (!pattern9.test(data6)) {
+                                                validate164.errors = [{ instancePath: instancePath + "/runs/" + i0 + "/href", schemaPath: "#/$defs/UserPinNoteRunV1/properties/href/pattern", keyword: "pattern", params: { pattern: "^[Hh][Tt][Tt][Pp][Ss]?://" }, message: 'must match pattern "^[Hh][Tt][Tt][Pp][Ss]?://"' }];
                                                 return false;
                                               }
                                             }
                                           } else {
-                                            validate156.errors = [{ instancePath: instancePath + "/runs/" + i0 + "/href", schemaPath: "#/$defs/UserPinNoteRunV1/properties/href/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                            validate164.errors = [{ instancePath: instancePath + "/runs/" + i0 + "/href", schemaPath: "#/$defs/UserPinNoteRunV1/properties/href/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                             return false;
                                           }
                                         }
@@ -18573,7 +19106,7 @@ var AtlasRuntime = (() => {
                             }
                           }
                         } else {
-                          validate156.errors = [{ instancePath: instancePath + "/runs/" + i0, schemaPath: "#/$defs/UserPinNoteRunV1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                          validate164.errors = [{ instancePath: instancePath + "/runs/" + i0, schemaPath: "#/$defs/UserPinNoteRunV1/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                           return false;
                         }
                       }
@@ -18584,7 +19117,7 @@ var AtlasRuntime = (() => {
                     }
                   }
                 } else {
-                  validate156.errors = [{ instancePath: instancePath + "/runs", schemaPath: "#/properties/runs/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                  validate164.errors = [{ instancePath: instancePath + "/runs", schemaPath: "#/properties/runs/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                   return false;
                 }
               }
@@ -18592,28 +19125,28 @@ var AtlasRuntime = (() => {
           }
         }
       } else {
-        validate156.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+        validate164.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
         return false;
       }
     }
-    validate156.errors = vErrors;
+    validate164.errors = vErrors;
     return errors === 0;
   }
-  function validate157(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  function validate165(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     if (errors === 0) {
       if (Array.isArray(data)) {
         if (data.length > 1e4) {
-          validate157.errors = [{ instancePath, schemaPath: "#/maxItems", keyword: "maxItems", params: { limit: 1e4 }, message: "must NOT have more than 10000 items" }];
+          validate165.errors = [{ instancePath, schemaPath: "#/maxItems", keyword: "maxItems", params: { limit: 1e4 }, message: "must NOT have more than 10000 items" }];
           return false;
         } else {
           var valid0 = true;
           const len0 = data.length;
           for (let i0 = 0; i0 < len0; i0++) {
             const _errs1 = errors;
-            if (!validate156(data[i0], { instancePath: instancePath + "/" + i0, parentData: data, parentDataProperty: i0, rootData })) {
-              vErrors = vErrors === null ? validate156.errors : vErrors.concat(validate156.errors);
+            if (!validate164(data[i0], { instancePath: instancePath + "/" + i0, parentData: data, parentDataProperty: i0, rootData })) {
+              vErrors = vErrors === null ? validate164.errors : vErrors.concat(validate164.errors);
               errors = vErrors.length;
             }
             var valid0 = _errs1 === errors;
@@ -18623,30 +19156,30 @@ var AtlasRuntime = (() => {
           }
         }
       } else {
-        validate157.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+        validate165.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
         return false;
       }
     }
-    validate157.errors = vErrors;
+    validate165.errors = vErrors;
     return errors === 0;
   }
-  var UserPinV1 = validate159;
-  var schema170 = { "type": "object", "properties": { "id": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" }, "title": { "type": "string", "minLength": 1, "maxLength": 120, "pattern": "\\S" }, "color": { "$ref": "#/$defs/HexColorV1" }, "area": { "type": ["string", "number"], "maxLength": 256 }, "x": { "type": "number", "minimum": 0, "maximum": 1 }, "y": { "type": "number", "minimum": 0, "maximum": 1 }, "note": { "$ref": "#/$defs/UserPinNoteV1" }, "created": { "$ref": "#/$defs/UserPinTimeV1" }, "updated": { "$ref": "#/$defs/UserPinTimeV1" } }, "required": ["id", "title", "color", "area", "x", "y", "note", "created", "updated"], "additionalProperties": false };
-  var pattern79 = new RegExp("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", "u");
-  function validate159(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  var UserPinV1 = validate167;
+  var schema182 = { "type": "object", "properties": { "id": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" }, "title": { "type": "string", "minLength": 1, "maxLength": 120, "pattern": "\\S" }, "color": { "$ref": "#/$defs/HexColorV1" }, "area": { "type": ["string", "number"], "maxLength": 256 }, "x": { "type": "number", "minimum": 0, "maximum": 1 }, "y": { "type": "number", "minimum": 0, "maximum": 1 }, "note": { "$ref": "#/$defs/UserPinNoteV1" }, "created": { "$ref": "#/$defs/UserPinTimeV1" }, "updated": { "$ref": "#/$defs/UserPinTimeV1" } }, "required": ["id", "title", "color", "area", "x", "y", "note", "created", "updated"], "additionalProperties": false };
+  var pattern91 = new RegExp("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", "u");
+  function validate167(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     if (errors === 0) {
       if (data && typeof data == "object" && !Array.isArray(data)) {
         let missing0;
         if ((data.id === void 0 || !func0.call(data, "id")) && (missing0 = "id") || (data.title === void 0 || !func0.call(data, "title")) && (missing0 = "title") || (data.color === void 0 || !func0.call(data, "color")) && (missing0 = "color") || (data.area === void 0 || !func0.call(data, "area")) && (missing0 = "area") || (data.x === void 0 || !func0.call(data, "x")) && (missing0 = "x") || (data.y === void 0 || !func0.call(data, "y")) && (missing0 = "y") || (data.note === void 0 || !func0.call(data, "note")) && (missing0 = "note") || (data.created === void 0 || !func0.call(data, "created")) && (missing0 = "created") || (data.updated === void 0 || !func0.call(data, "updated")) && (missing0 = "updated")) {
-          validate159.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+          validate167.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
           return false;
         } else {
           const _errs1 = errors;
           for (const key0 of Object.keys(data)) {
-            if (!func0.call(schema170.properties, key0)) {
-              validate159.errors = [{ instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" }];
+            if (!func0.call(schema182.properties, key0)) {
+              validate167.errors = [{ instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" }];
               return false;
               break;
             }
@@ -18657,12 +19190,12 @@ var AtlasRuntime = (() => {
               const _errs2 = errors;
               if (errors === _errs2) {
                 if (typeof data0 === "string") {
-                  if (!pattern79.test(data0)) {
-                    validate159.errors = [{ instancePath: instancePath + "/id", schemaPath: "#/properties/id/pattern", keyword: "pattern", params: { pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" }, message: 'must match pattern "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"' }];
+                  if (!pattern91.test(data0)) {
+                    validate167.errors = [{ instancePath: instancePath + "/id", schemaPath: "#/properties/id/pattern", keyword: "pattern", params: { pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" }, message: 'must match pattern "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"' }];
                     return false;
                   }
                 } else {
-                  validate159.errors = [{ instancePath: instancePath + "/id", schemaPath: "#/properties/id/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                  validate167.errors = [{ instancePath: instancePath + "/id", schemaPath: "#/properties/id/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                   return false;
                 }
               }
@@ -18676,22 +19209,22 @@ var AtlasRuntime = (() => {
                 const _errs4 = errors;
                 if (errors === _errs4) {
                   if (typeof data1 === "string") {
-                    if (func61(data1) > 120) {
-                      validate159.errors = [{ instancePath: instancePath + "/title", schemaPath: "#/properties/title/maxLength", keyword: "maxLength", params: { limit: 120 }, message: "must NOT have more than 120 characters" }];
+                    if (func54(data1) > 120) {
+                      validate167.errors = [{ instancePath: instancePath + "/title", schemaPath: "#/properties/title/maxLength", keyword: "maxLength", params: { limit: 120 }, message: "must NOT have more than 120 characters" }];
                       return false;
                     } else {
-                      if (func61(data1) < 1) {
-                        validate159.errors = [{ instancePath: instancePath + "/title", schemaPath: "#/properties/title/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
+                      if (func54(data1) < 1) {
+                        validate167.errors = [{ instancePath: instancePath + "/title", schemaPath: "#/properties/title/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
                         return false;
                       } else {
-                        if (!pattern30.test(data1)) {
-                          validate159.errors = [{ instancePath: instancePath + "/title", schemaPath: "#/properties/title/pattern", keyword: "pattern", params: { pattern: "\\S" }, message: 'must match pattern "\\S"' }];
+                        if (!pattern39.test(data1)) {
+                          validate167.errors = [{ instancePath: instancePath + "/title", schemaPath: "#/properties/title/pattern", keyword: "pattern", params: { pattern: "\\S" }, message: 'must match pattern "\\S"' }];
                           return false;
                         }
                       }
                     }
                   } else {
-                    validate159.errors = [{ instancePath: instancePath + "/title", schemaPath: "#/properties/title/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                    validate167.errors = [{ instancePath: instancePath + "/title", schemaPath: "#/properties/title/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                     return false;
                   }
                 }
@@ -18706,12 +19239,12 @@ var AtlasRuntime = (() => {
                   const _errs7 = errors;
                   if (errors === _errs7) {
                     if (typeof data2 === "string") {
-                      if (!pattern4.test(data2)) {
-                        validate159.errors = [{ instancePath: instancePath + "/color", schemaPath: "#/$defs/HexColorV1/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
+                      if (!pattern0.test(data2)) {
+                        validate167.errors = [{ instancePath: instancePath + "/color", schemaPath: "#/$defs/HexColorV1/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' }];
                         return false;
                       }
                     } else {
-                      validate159.errors = [{ instancePath: instancePath + "/color", schemaPath: "#/$defs/HexColorV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                      validate167.errors = [{ instancePath: instancePath + "/color", schemaPath: "#/$defs/HexColorV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                       return false;
                     }
                   }
@@ -18724,13 +19257,13 @@ var AtlasRuntime = (() => {
                     let data3 = data.area;
                     const _errs9 = errors;
                     if (typeof data3 !== "string" && !(typeof data3 == "number" && isFinite(data3))) {
-                      validate159.errors = [{ instancePath: instancePath + "/area", schemaPath: "#/properties/area/type", keyword: "type", params: { type: schema170.properties.area.type }, message: "must be string,number" }];
+                      validate167.errors = [{ instancePath: instancePath + "/area", schemaPath: "#/properties/area/type", keyword: "type", params: { type: schema182.properties.area.type }, message: "must be string,number" }];
                       return false;
                     }
                     if (errors === _errs9) {
                       if (typeof data3 === "string") {
-                        if (func61(data3) > 256) {
-                          validate159.errors = [{ instancePath: instancePath + "/area", schemaPath: "#/properties/area/maxLength", keyword: "maxLength", params: { limit: 256 }, message: "must NOT have more than 256 characters" }];
+                        if (func54(data3) > 256) {
+                          validate167.errors = [{ instancePath: instancePath + "/area", schemaPath: "#/properties/area/maxLength", keyword: "maxLength", params: { limit: 256 }, message: "must NOT have more than 256 characters" }];
                           return false;
                         }
                       }
@@ -18746,16 +19279,16 @@ var AtlasRuntime = (() => {
                       if (errors === _errs11) {
                         if (typeof data4 == "number" && isFinite(data4)) {
                           if (data4 > 1 || isNaN(data4)) {
-                            validate159.errors = [{ instancePath: instancePath + "/x", schemaPath: "#/properties/x/maximum", keyword: "maximum", params: { comparison: "<=", limit: 1 }, message: "must be <= 1" }];
+                            validate167.errors = [{ instancePath: instancePath + "/x", schemaPath: "#/properties/x/maximum", keyword: "maximum", params: { comparison: "<=", limit: 1 }, message: "must be <= 1" }];
                             return false;
                           } else {
                             if (data4 < 0 || isNaN(data4)) {
-                              validate159.errors = [{ instancePath: instancePath + "/x", schemaPath: "#/properties/x/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
+                              validate167.errors = [{ instancePath: instancePath + "/x", schemaPath: "#/properties/x/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
                               return false;
                             }
                           }
                         } else {
-                          validate159.errors = [{ instancePath: instancePath + "/x", schemaPath: "#/properties/x/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                          validate167.errors = [{ instancePath: instancePath + "/x", schemaPath: "#/properties/x/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                           return false;
                         }
                       }
@@ -18770,16 +19303,16 @@ var AtlasRuntime = (() => {
                         if (errors === _errs13) {
                           if (typeof data5 == "number" && isFinite(data5)) {
                             if (data5 > 1 || isNaN(data5)) {
-                              validate159.errors = [{ instancePath: instancePath + "/y", schemaPath: "#/properties/y/maximum", keyword: "maximum", params: { comparison: "<=", limit: 1 }, message: "must be <= 1" }];
+                              validate167.errors = [{ instancePath: instancePath + "/y", schemaPath: "#/properties/y/maximum", keyword: "maximum", params: { comparison: "<=", limit: 1 }, message: "must be <= 1" }];
                               return false;
                             } else {
                               if (data5 < 0 || isNaN(data5)) {
-                                validate159.errors = [{ instancePath: instancePath + "/y", schemaPath: "#/properties/y/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
+                                validate167.errors = [{ instancePath: instancePath + "/y", schemaPath: "#/properties/y/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" }];
                                 return false;
                               }
                             }
                           } else {
-                            validate159.errors = [{ instancePath: instancePath + "/y", schemaPath: "#/properties/y/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
+                            validate167.errors = [{ instancePath: instancePath + "/y", schemaPath: "#/properties/y/type", keyword: "type", params: { type: "number" }, message: "must be number" }];
                             return false;
                           }
                         }
@@ -18790,8 +19323,8 @@ var AtlasRuntime = (() => {
                       if (valid0) {
                         if (data.note !== void 0 && func0.call(data, "note")) {
                           const _errs15 = errors;
-                          if (!validate157(data.note, { instancePath: instancePath + "/note", parentData: data, parentDataProperty: "note", rootData })) {
-                            vErrors = vErrors === null ? validate157.errors : vErrors.concat(validate157.errors);
+                          if (!validate165(data.note, { instancePath: instancePath + "/note", parentData: data, parentDataProperty: "note", rootData })) {
+                            vErrors = vErrors === null ? validate165.errors : vErrors.concat(validate165.errors);
                             errors = vErrors.length;
                           }
                           var valid0 = _errs15 === errors;
@@ -18805,12 +19338,12 @@ var AtlasRuntime = (() => {
                             const _errs17 = errors;
                             if (errors === _errs17) {
                               if (typeof data7 === "string") {
-                                if (!pattern76.test(data7)) {
-                                  validate159.errors = [{ instancePath: instancePath + "/created", schemaPath: "#/$defs/UserPinTimeV1/pattern", keyword: "pattern", params: { pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{3})?Z$" }, message: 'must match pattern "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{3})?Z$"' }];
+                                if (!pattern88.test(data7)) {
+                                  validate167.errors = [{ instancePath: instancePath + "/created", schemaPath: "#/$defs/UserPinTimeV1/pattern", keyword: "pattern", params: { pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{3})?Z$" }, message: 'must match pattern "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{3})?Z$"' }];
                                   return false;
                                 }
                               } else {
-                                validate159.errors = [{ instancePath: instancePath + "/created", schemaPath: "#/$defs/UserPinTimeV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                validate167.errors = [{ instancePath: instancePath + "/created", schemaPath: "#/$defs/UserPinTimeV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                 return false;
                               }
                             }
@@ -18825,12 +19358,12 @@ var AtlasRuntime = (() => {
                               const _errs20 = errors;
                               if (errors === _errs20) {
                                 if (typeof data8 === "string") {
-                                  if (!pattern76.test(data8)) {
-                                    validate159.errors = [{ instancePath: instancePath + "/updated", schemaPath: "#/$defs/UserPinTimeV1/pattern", keyword: "pattern", params: { pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{3})?Z$" }, message: 'must match pattern "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{3})?Z$"' }];
+                                  if (!pattern88.test(data8)) {
+                                    validate167.errors = [{ instancePath: instancePath + "/updated", schemaPath: "#/$defs/UserPinTimeV1/pattern", keyword: "pattern", params: { pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{3})?Z$" }, message: 'must match pattern "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{3})?Z$"' }];
                                     return false;
                                   }
                                 } else {
-                                  validate159.errors = [{ instancePath: instancePath + "/updated", schemaPath: "#/$defs/UserPinTimeV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                  validate167.errors = [{ instancePath: instancePath + "/updated", schemaPath: "#/$defs/UserPinTimeV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                                   return false;
                                 }
                               }
@@ -18849,28 +19382,28 @@ var AtlasRuntime = (() => {
           }
         }
       } else {
-        validate159.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+        validate167.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
         return false;
       }
     }
-    validate159.errors = vErrors;
+    validate167.errors = vErrors;
     return errors === 0;
   }
-  var UserPinExportV1 = validate161;
-  function validate161(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  var UserPinExportV1 = validate169;
+  function validate169(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     if (errors === 0) {
       if (data && typeof data == "object" && !Array.isArray(data)) {
         let missing0;
         if ((data.format === void 0 || !func0.call(data, "format")) && (missing0 = "format") || (data.version === void 0 || !func0.call(data, "version")) && (missing0 = "version") || (data.exported === void 0 || !func0.call(data, "exported")) && (missing0 = "exported") || (data.pins === void 0 || !func0.call(data, "pins")) && (missing0 = "pins")) {
-          validate161.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+          validate169.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
           return false;
         } else {
           const _errs1 = errors;
           for (const key0 of Object.keys(data)) {
             if (!(key0 === "format" || key0 === "version" || key0 === "exported" || key0 === "pins")) {
-              validate161.errors = [{ instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" }];
+              validate169.errors = [{ instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" }];
               return false;
               break;
             }
@@ -18879,7 +19412,7 @@ var AtlasRuntime = (() => {
             if (data.format !== void 0 && func0.call(data, "format")) {
               const _errs2 = errors;
               if ("atlas-user-pins" !== data.format) {
-                validate161.errors = [{ instancePath: instancePath + "/format", schemaPath: "#/properties/format/const", keyword: "const", params: { allowedValue: "atlas-user-pins" }, message: "must be equal to constant" }];
+                validate169.errors = [{ instancePath: instancePath + "/format", schemaPath: "#/properties/format/const", keyword: "const", params: { allowedValue: "atlas-user-pins" }, message: "must be equal to constant" }];
                 return false;
               }
               var valid0 = _errs2 === errors;
@@ -18890,7 +19423,7 @@ var AtlasRuntime = (() => {
               if (data.version !== void 0 && func0.call(data, "version")) {
                 const _errs3 = errors;
                 if (1 !== data.version) {
-                  validate161.errors = [{ instancePath: instancePath + "/version", schemaPath: "#/properties/version/const", keyword: "const", params: { allowedValue: 1 }, message: "must be equal to constant" }];
+                  validate169.errors = [{ instancePath: instancePath + "/version", schemaPath: "#/properties/version/const", keyword: "const", params: { allowedValue: 1 }, message: "must be equal to constant" }];
                   return false;
                 }
                 var valid0 = _errs3 === errors;
@@ -18904,12 +19437,12 @@ var AtlasRuntime = (() => {
                   const _errs5 = errors;
                   if (errors === _errs5) {
                     if (typeof data2 === "string") {
-                      if (!pattern76.test(data2)) {
-                        validate161.errors = [{ instancePath: instancePath + "/exported", schemaPath: "#/$defs/UserPinTimeV1/pattern", keyword: "pattern", params: { pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{3})?Z$" }, message: 'must match pattern "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{3})?Z$"' }];
+                      if (!pattern88.test(data2)) {
+                        validate169.errors = [{ instancePath: instancePath + "/exported", schemaPath: "#/$defs/UserPinTimeV1/pattern", keyword: "pattern", params: { pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{3})?Z$" }, message: 'must match pattern "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{3})?Z$"' }];
                         return false;
                       }
                     } else {
-                      validate161.errors = [{ instancePath: instancePath + "/exported", schemaPath: "#/$defs/UserPinTimeV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                      validate169.errors = [{ instancePath: instancePath + "/exported", schemaPath: "#/$defs/UserPinTimeV1/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                       return false;
                     }
                   }
@@ -18924,15 +19457,15 @@ var AtlasRuntime = (() => {
                     if (errors === _errs7) {
                       if (Array.isArray(data3)) {
                         if (data3.length > 1e3) {
-                          validate161.errors = [{ instancePath: instancePath + "/pins", schemaPath: "#/properties/pins/maxItems", keyword: "maxItems", params: { limit: 1e3 }, message: "must NOT have more than 1000 items" }];
+                          validate169.errors = [{ instancePath: instancePath + "/pins", schemaPath: "#/properties/pins/maxItems", keyword: "maxItems", params: { limit: 1e3 }, message: "must NOT have more than 1000 items" }];
                           return false;
                         } else {
                           var valid2 = true;
                           const len0 = data3.length;
                           for (let i0 = 0; i0 < len0; i0++) {
                             const _errs9 = errors;
-                            if (!validate159(data3[i0], { instancePath: instancePath + "/pins/" + i0, parentData: data3, parentDataProperty: i0, rootData })) {
-                              vErrors = vErrors === null ? validate159.errors : vErrors.concat(validate159.errors);
+                            if (!validate167(data3[i0], { instancePath: instancePath + "/pins/" + i0, parentData: data3, parentDataProperty: i0, rootData })) {
+                              vErrors = vErrors === null ? validate167.errors : vErrors.concat(validate167.errors);
                               errors = vErrors.length;
                             }
                             var valid2 = _errs9 === errors;
@@ -18942,7 +19475,7 @@ var AtlasRuntime = (() => {
                           }
                         }
                       } else {
-                        validate161.errors = [{ instancePath: instancePath + "/pins", schemaPath: "#/properties/pins/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                        validate169.errors = [{ instancePath: instancePath + "/pins", schemaPath: "#/properties/pins/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
                         return false;
                       }
                     }
@@ -18956,28 +19489,28 @@ var AtlasRuntime = (() => {
           }
         }
       } else {
-        validate161.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+        validate169.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
         return false;
       }
     }
-    validate161.errors = vErrors;
+    validate169.errors = vErrors;
     return errors === 0;
   }
-  var UserPinRecordV1 = validate163;
-  function validate163(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  var UserPinRecordV1 = validate171;
+  function validate171(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     if (errors === 0) {
       if (data && typeof data == "object" && !Array.isArray(data)) {
         let missing0;
         if ((data.namespace === void 0 || !func0.call(data, "namespace")) && (missing0 = "namespace") || (data.pin === void 0 || !func0.call(data, "pin")) && (missing0 = "pin")) {
-          validate163.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
+          validate171.errors = [{ instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: missing0 }, message: "must have required property '" + missing0 + "'" }];
           return false;
         } else {
           const _errs1 = errors;
           for (const key0 of Object.keys(data)) {
             if (!(key0 === "namespace" || key0 === "pin" || key0 === "kept")) {
-              validate163.errors = [{ instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" }];
+              validate171.errors = [{ instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" }];
               return false;
               break;
             }
@@ -18988,12 +19521,12 @@ var AtlasRuntime = (() => {
               const _errs2 = errors;
               if (errors === _errs2) {
                 if (typeof data0 === "string") {
-                  if (!pattern30.test(data0)) {
-                    validate163.errors = [{ instancePath: instancePath + "/namespace", schemaPath: "#/properties/namespace/pattern", keyword: "pattern", params: { pattern: "\\S" }, message: 'must match pattern "\\S"' }];
+                  if (!pattern39.test(data0)) {
+                    validate171.errors = [{ instancePath: instancePath + "/namespace", schemaPath: "#/properties/namespace/pattern", keyword: "pattern", params: { pattern: "\\S" }, message: 'must match pattern "\\S"' }];
                     return false;
                   }
                 } else {
-                  validate163.errors = [{ instancePath: instancePath + "/namespace", schemaPath: "#/properties/namespace/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                  validate171.errors = [{ instancePath: instancePath + "/namespace", schemaPath: "#/properties/namespace/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
                   return false;
                 }
               }
@@ -19006,7 +19539,7 @@ var AtlasRuntime = (() => {
                 let data1 = data.pin;
                 const _errs4 = errors;
                 if (!(data1 && typeof data1 == "object" && !Array.isArray(data1))) {
-                  validate163.errors = [{ instancePath: instancePath + "/pin", schemaPath: "#/properties/pin/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                  validate171.errors = [{ instancePath: instancePath + "/pin", schemaPath: "#/properties/pin/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
                   return false;
                 }
                 var valid0 = _errs4 === errors;
@@ -19017,7 +19550,7 @@ var AtlasRuntime = (() => {
                 if (data.kept !== void 0 && func0.call(data, "kept")) {
                   const _errs6 = errors;
                   if (true !== data.kept) {
-                    validate163.errors = [{ instancePath: instancePath + "/kept", schemaPath: "#/properties/kept/const", keyword: "const", params: { allowedValue: true }, message: "must be equal to constant" }];
+                    validate171.errors = [{ instancePath: instancePath + "/kept", schemaPath: "#/properties/kept/const", keyword: "const", params: { allowedValue: true }, message: "must be equal to constant" }];
                     return false;
                   }
                   var valid0 = _errs6 === errors;
@@ -19029,15 +19562,15 @@ var AtlasRuntime = (() => {
           }
         }
       } else {
-        validate163.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+        validate171.errors = [{ instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
         return false;
       }
     }
-    validate163.errors = vErrors;
+    validate171.errors = vErrors;
     return errors === 0;
   }
-  var UserPinsOptionV1 = validate164;
-  function validate164(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
+  var UserPinsOptionV1 = validate172;
+  function validate172(data, { instancePath = "", parentData, parentDataProperty, rootData = data } = {}) {
     let vErrors = null;
     let errors = 0;
     const _errs0 = errors;
@@ -19103,7 +19636,7 @@ var AtlasRuntime = (() => {
                         const _errs9 = errors;
                         if (errors === _errs9) {
                           if (typeof data1 === "string") {
-                            if (!pattern4.test(data1)) {
+                            if (!pattern0.test(data1)) {
                               const err4 = { instancePath: instancePath + "/colors/" + i0, schemaPath: "#/$defs/HexColorV1/pattern", keyword: "pattern", params: { pattern: "^#[0-9a-fA-F]{6}$" }, message: 'must match pattern "^#[0-9a-fA-F]{6}$"' };
                               if (vErrors === null) {
                                 vErrors = [err4];
@@ -19162,7 +19695,7 @@ var AtlasRuntime = (() => {
         vErrors.push(err8);
       }
       errors++;
-      validate164.errors = vErrors;
+      validate172.errors = vErrors;
       return false;
     } else {
       errors = _errs0;
@@ -19174,7 +19707,7 @@ var AtlasRuntime = (() => {
         }
       }
     }
-    validate164.errors = vErrors;
+    validate172.errors = vErrors;
     return errors === 0;
   }
 
@@ -20904,6 +21437,12 @@ var AtlasRuntime = (() => {
   function samplingBudget(width, height, ratio = 1) {
     return Math.min(128 * 1024 * 1024, Math.max(24 * 1024 * 1024, Math.ceil(width * height * ratio * ratio * 12)));
   }
+  var maximumImageBytes = 32 * 1024 * 1024;
+  function decodeSize(width, height, maximumEdge) {
+    if (!(width > 0 && height > 0)) return null;
+    const factor = Math.min(1, Math.sqrt(maximumImageBytes / (width * height * 4)), maximumEdge / Math.max(width, height));
+    return factor < 1 ? { width: Math.max(1, Math.floor(width * factor)), height: Math.max(1, Math.floor(height * factor)) } : null;
+  }
   function admissionVictims(residents, incoming, bytes, usedBytes, budgetBytes) {
     if (![bytes, usedBytes, budgetBytes].every(Number.isFinite) || bytes < 0 || usedBytes < 0 || budgetBytes < 0 || bytes > budgetBytes) return null;
     const needed = usedBytes + bytes - budgetBytes;
@@ -20934,6 +21473,37 @@ var AtlasRuntime = (() => {
       ...point(right, top, u1, v0),
       ...point(right, bottom, u1, v1)
     ];
+  }
+
+  // artwork-bitmap.js
+  function decodeArtworkBitmap(blob, options, signal, browser = globalThis) {
+    if (blob.type !== "image/webp" || typeof browser.ImageDecoder !== "function" || typeof blob.stream !== "function" || !/\bFirefox\//.test(browser.navigator?.userAgent)) {
+      return browser.createImageBitmap(blob, options);
+    }
+    return decodeWebP(blob, options, signal, browser);
+  }
+  async function decodeWebP(blob, options, signal, browser) {
+    signal.throwIfAborted();
+    let decoder, frame;
+    const cancel = () => decoder.close();
+    try {
+      decoder = new browser.ImageDecoder({ type: blob.type, data: blob.stream() });
+      decoder.completed.catch(() => {
+      });
+      decoder.tracks.ready.catch(() => {
+      });
+      signal.addEventListener("abort", cancel, { once: true });
+      frame = (await decoder.decode()).image;
+      signal.throwIfAborted();
+      return await browser.createImageBitmap(frame, options);
+    } catch (error) {
+      if (signal.aborted || !["NotSupportedError", "InvalidStateError", "TypeError"].includes(error?.name)) throw error;
+      return browser.createImageBitmap(blob, options);
+    } finally {
+      signal.removeEventListener("abort", cancel);
+      frame?.close();
+      if (!signal.aborted) decoder?.close();
+    }
   }
 
   // artwork-residency.js
@@ -21170,28 +21740,22 @@ var AtlasRuntime = (() => {
         if (!response.ok) throw new Error("HTTP " + response.status);
         const blob = await response.blob();
         const decodeOptions = { premultiplyAlpha: "premultiply" };
-        const maximumBytes = Math.min(this.#samplingBudget * 0.65, 32 * 1024 * 1024);
-        const nativePixels = resource.width * resource.height;
         const maximumEdge = this.#maximumTextureEdge;
-        if (nativePixels > 0 && (nativePixels * 4 > maximumBytes || Math.max(resource.width, resource.height) > maximumEdge)) {
-          const factor = Math.min(1, Math.sqrt(maximumBytes / (nativePixels * 4)), maximumEdge / Math.max(resource.width, resource.height));
-          decodeOptions.resizeWidth = Math.max(1, Math.floor(resource.width * factor));
-          decodeOptions.resizeHeight = Math.max(1, Math.floor(resource.height * factor));
+        const declared = decodeSize(resource.width, resource.height, maximumEdge);
+        if (declared) {
+          decodeOptions.resizeWidth = declared.width;
+          decodeOptions.resizeHeight = declared.height;
           decodeOptions.resizeQuality = "high";
           resource.downsampled = true;
         }
-        let bitmap = await createImageBitmap(blob, decodeOptions);
-        const actualFactor = Math.min(
-          1,
-          Math.sqrt(maximumBytes / (bitmap.width * bitmap.height * 4)),
-          maximumEdge / Math.max(bitmap.width, bitmap.height)
-        );
-        if (actualFactor < 1) {
+        let bitmap = await decodeArtworkBitmap(blob, decodeOptions, controller.signal);
+        const actual = decodeSize(bitmap.width, bitmap.height, maximumEdge);
+        if (actual) {
           const original = bitmap;
           try {
             bitmap = await createImageBitmap(original, {
-              resizeWidth: Math.max(1, Math.floor(original.width * actualFactor)),
-              resizeHeight: Math.max(1, Math.floor(original.height * actualFactor)),
+              resizeWidth: actual.width,
+              resizeHeight: actual.height,
               resizeQuality: "high",
               premultiplyAlpha: "premultiply"
             });
@@ -21200,7 +21764,7 @@ var AtlasRuntime = (() => {
           }
           resource.downsampled = true;
         }
-        if (bitmap.width > maximumEdge || bitmap.height > maximumEdge || bitmap.width * bitmap.height * 4 > maximumBytes) {
+        if (bitmap.width > maximumEdge || bitmap.height > maximumEdge || bitmap.width * bitmap.height * 4 > maximumImageBytes) {
           bitmap.close();
           throw new Error("Decoded artwork exceeds the texture allocation limit.");
         }
@@ -23683,12 +24247,13 @@ var AtlasRuntime = (() => {
     const left = Math.min(...xs), top = Math.min(...ys);
     return { x: left, y: top, width: Math.max(...xs) - left, height: Math.max(...ys) - top };
   }
-  function measureCaptionSvg({ points, properties: p, pathId, fontScale, fontSize, haloWidth, needsCoverage, useAuthoredSize }) {
+  function measureCaptionSvg({ points, properties: p, pathId, fontScale, fontSize, haloWidth, needsCoverage, useAuthoredSize, font }) {
     const ns = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(ns, "svg"), text = document.createElementNS(ns, "text");
     svg.style.cssText = "position:fixed;left:-100000px;top:-100000px;width:1px;height:1px;opacity:0;pointer-events:none;overflow:visible";
     svg.setAttribute("xmlns", ns);
-    text.setAttribute("style", "font-family:Segoe UI,sans-serif;font-weight:700;font-kerning:none;font-size:" + fontSize + "px;letter-spacing:" + (p.letterSpacing * fontSize || 0) + "px;paint-order:stroke fill;stroke-linejoin:round;dominant-baseline:central");
+    const face = font ? 'font-family:"' + font.family + '",sans-serif;font-weight:400;' : "font-family:Segoe UI,sans-serif;font-weight:700;";
+    text.setAttribute("style", face + "font-kerning:none;font-size:" + fontSize + "px;letter-spacing:" + (p.letterSpacing * fontSize || 0) + "px;paint-order:stroke fill;stroke-linejoin:round;dominant-baseline:central");
     text.setAttribute("text-anchor", "middle");
     text.setAttribute("fill", needsCoverage ? "#ffffff" : p.labelColor);
     text.setAttribute("stroke", needsCoverage ? "#000000" : p.haloColor);
@@ -23736,6 +24301,7 @@ var AtlasRuntime = (() => {
   }
 
   // scene-curve-labels.js
+  var needsCaptionCoverage = (p) => !p.atlasAuthoredTextColor && (p.atlasAuthoredHaloColor || p.labelColor.slice(1, 3).toLowerCase() !== "ff");
   async function createAtlasCurveLabels({
     map,
     curves,
@@ -23743,6 +24309,7 @@ var AtlasRuntime = (() => {
     toLngLat,
     maxScale,
     signal,
+    font,
     canCommit = () => true,
     onChange = () => {
     },
@@ -23762,7 +24329,7 @@ var AtlasRuntime = (() => {
     }));
     let records = makeRecords(curves);
     const ownedSources = /* @__PURE__ */ new Set();
-    const byteLimit = 64 * 1024 * 1024, edgeLimit = 4096;
+    const byteLimit2 = 64 * 1024 * 1024, edgeLimit = 4096;
     let disposed = false, generation = 0, mounted = false, normalBefore, overlayBefore, state, preparation;
     const owner = "atlas-caption-" + (globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36) + Math.random().toString(36).slice(2));
     let imageSequence = 0;
@@ -23799,7 +24366,7 @@ var AtlasRuntime = (() => {
     async function render(record, pixelRatio, maximumScale, remaining, jobSignal) {
       const { geometry, properties: p } = record.feature;
       const points = (geometry.type === "Point" ? [geometry.coordinates] : geometry.coordinates).map(toWorld);
-      const needsCoverage = p.atlasAuthoredHaloColor && !p.atlasAuthoredTextColor;
+      const needsCoverage = needsCaptionCoverage(p);
       if (!(p.fontSize > 0) || !(maximumScale > 0)) throw Error("Caption has no usable font scale.");
       const capScale = atlasStreetCaptionScale(p.fontSize, maximumScale);
       const fontScale = useAuthoredSize ? 1 : capScale;
@@ -23814,7 +24381,8 @@ var AtlasRuntime = (() => {
         fontSize,
         haloWidth,
         needsCoverage,
-        useAuthoredSize
+        useAuthoredSize,
+        font
       });
       const { x, y, width: textWidth, height: textHeight } = bounds;
       if (![x, y, textWidth, textHeight].every(Number.isFinite) || !(textWidth > 0 && textHeight > 0)) throw Error("No measurable text.");
@@ -23832,6 +24400,11 @@ var AtlasRuntime = (() => {
       svg.setAttribute("width", width);
       svg.setAttribute("height", height);
       svg.setAttribute("viewBox", [left, top, width / scale, height / scale].join(" "));
+      if (font?.embedded) {
+        const style = document.createElementNS(svg.namespaceURI, "style");
+        style.textContent = font.embedded;
+        svg.prepend(style);
+      }
       const url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(svg));
       const image = new Image();
       try {
@@ -23874,7 +24447,7 @@ var AtlasRuntime = (() => {
           ratio: pixelRatio,
           downsampled: scale < requestedScale,
           color: p.labelColor,
-          legacyPalette: !p.atlasAuthoredTextColor && !p.atlasAuthoredHaloColor,
+          legacyPalette: !p.atlasAuthoredTextColor && !needsCoverage,
           coverage,
           coverageHaloColor: coverage ? p.haloColor : void 0
         };
@@ -23932,7 +24505,7 @@ var AtlasRuntime = (() => {
         const focused = state.highlighted === record.id, forced = selected || focused;
         const editing = state.editingOutlines?.has(record.id);
         const normal = !forced && state.labelsVisible && (state.layers === void 0 || !p.atlasLayer || state.layers.has(p.atlasLayer)) && (state.locations === void 0 || state.locations.has(record.id));
-        const recolorable = p.atlasAuthoredHaloColor ? record.coverage : record.legacyPalette;
+        const recolorable = needsCaptionCoverage(p) ? record.coverage : record.legacyPalette;
         const dirty = recolorable && !p.atlasAuthoredTextColor && recolor(record, selected ? "#ffd27a" : focused ? "#ffffff" : p.labelColor);
         const opacity = editing ? 0 : state.labelOpacities?.get(record.id) ?? 1;
         record.shown = opacity > 0 && (forced || normal);
@@ -23969,7 +24542,7 @@ var AtlasRuntime = (() => {
       const abortFromView = () => controller.abort();
       signal?.addEventListener("abort", abortFromView, { once: true });
       const prepared = [], failures = [];
-      const reserve = Math.min(64 * 1024, Math.floor(byteLimit / workingRecords.length));
+      const reserve = Math.min(64 * 1024, Math.floor(byteLimit2 / workingRecords.length));
       const reusable = /* @__PURE__ */ new Set();
       let retainedBytes = 0;
       if (retainMatchingImages) for (const record of workingRecords) {
@@ -23977,7 +24550,7 @@ var AtlasRuntime = (() => {
         reusable.add(record);
         retainedBytes += captionImageBytes(record);
       }
-      if (retainedBytes + (workingRecords.length - reusable.size) * reserve > byteLimit) {
+      if (retainedBytes + (workingRecords.length - reusable.size) * reserve > byteLimit2) {
         reusable.clear();
         retainedBytes = 0;
       }
@@ -24007,7 +24580,7 @@ var AtlasRuntime = (() => {
           if (!alive() || version !== generation || jobSignal.aborted) throw canceled();
           if (reusable.has(record)) continue;
           remainingCaptions--;
-          const remaining = byteLimit - total - reserve * remainingCaptions;
+          const remaining = byteLimit2 - total - reserve * remainingCaptions;
           try {
             const image = await render(record, nextRatio, maximumScale, remaining, jobSignal);
             total += captionImageBytes(image);
@@ -24138,13 +24711,13 @@ var AtlasRuntime = (() => {
           highPrecisionFallbacks: fallbacks.length,
           rgbaBytes: bytes - coverageBytes,
           coverageBytes,
-          rgbaByteLimit: byteLimit,
+          rgbaByteLimit: byteLimit2,
           maxImageEdge: edgeLimit,
           downsampledCurves: records.filter((r) => r.image && r.downsampled).length,
           pixelRatio: preparedRatio,
           targetPixelsPerWorldUnit: readMaximumScale() * preparedRatio,
           fallbacks: fallbacks.slice(),
-          memoryScope: "One CPU RGBA palette per caption, plus a coverage byte per pixel for custom outlines with inherited fill. GPU textures, decoder and overlapping DPR generations are additional."
+          memoryScope: "One CPU RGBA palette per caption, plus a coverage byte per pixel for custom outlines or inherited non-full-red fills. GPU textures, decoder and overlapping DPR generations are additional."
         };
       },
       destroy() {
@@ -24177,9 +24750,10 @@ var AtlasRuntime = (() => {
   }
 
   // scene-geometry.js
-  function measureAtlasStreetCaption(entry, baseSize, curve, measure) {
+  var canvasFont = (size, font) => font ? `400 ${size}px "${font.family}", sans-serif` : `700 ${size}px "Segoe UI", sans-serif`;
+  function measureAtlasStreetCaption(entry, baseSize, curve, measure, font) {
     if (!measure) return { fontSize: baseSize, letterSpacing: 0, textAdvance: [...entry.name].length * baseSize * 0.56 };
-    measure.font = `700 ${baseSize}px "Segoe UI", sans-serif`;
+    measure.font = canvasFont(baseSize, font);
     const kerning = measure.fontKerning;
     if (kerning !== void 0) measure.fontKerning = "none";
     const advance = measure.measureText(entry.name).width;
@@ -24194,21 +24768,21 @@ var AtlasRuntime = (() => {
     });
     return { fontSize, letterSpacing, textAdvance: trackedAdvance * (fontSize / baseSize) };
   }
-  function measureAtlasPointCaption(entry, baseSize, measure) {
+  function measureAtlasPointCaption(entry, baseSize, measure, font) {
     if (!measure) return { fontSize: baseSize, letterSpacing: 0 };
-    measure.font = `700 ${baseSize}px "Segoe UI", sans-serif`;
+    measure.font = canvasFont(baseSize, font);
     const glyphs = [...entry.name];
     const nativeWidth = glyphs.reduce((sum, glyph) => sum + measure.measureText(glyph).width, 0);
     const target = entry.textLength ?? measure.measureText(entry.name).width * (entry.widthScale ?? 1);
     if (!(target > 0) || !(nativeWidth > 0)) return { fontSize: baseSize, letterSpacing: 0 };
     const tracking = (target - nativeWidth) / Math.max(1, glyphs.length - 1) / baseSize;
-    if (glyphs.length < 2 || tracking < -0.3) return { fontSize: baseSize * Math.min(1, target / nativeWidth), letterSpacing: 0 };
+    if (glyphs.length < 2 || tracking < -0.02) return { fontSize: baseSize * Math.min(1, target / nativeWidth), letterSpacing: 0 };
     return { fontSize: baseSize, letterSpacing: tracking };
   }
-  function atlasCanvasWrapLabel(name, width, fontSize, measure) {
-    const words = String(name).trim().split(/\s+/);
+  function atlasCanvasWrapLabel(name, width, fontSize, measure, font) {
+    const words = String(name).trim().split(/[^\S\u00a0]+/);
     if (!measure || !(width > 0) || !words.length) return String(name);
-    measure.font = `700 ${fontSize}px "Segoe UI", sans-serif`;
+    measure.font = canvasFont(fontSize, font);
     const lines = [];
     let line = "";
     for (const word of words) {
@@ -24219,7 +24793,7 @@ var AtlasRuntime = (() => {
       } else line = next;
     }
     if (line) lines.push(line);
-    return lines.join("\n");
+    return lines.join("\n").replaceAll(" ", " ");
   }
 
   // validation/prepared-locations.js
@@ -24357,6 +24931,15 @@ var AtlasRuntime = (() => {
   var textSizeCap = 240;
   var pointHaloRatio = 1.1 / 6.3 / 2;
   var areaNameSizes = { wrapped: 18, standard: 22 };
+  var pointNameKinds = ["street-name", "district-name", "label-name"];
+  var fixedPointSizeLimit = 16;
+  function largePointSizes(features, limit) {
+    const counts = /* @__PURE__ */ new Map();
+    for (const { properties: { atlasKind, fontSize } } of features) {
+      if (fontSize > limit && pointNameKinds.includes(atlasKind)) counts.set(fontSize, (counts.get(fontSize) ?? 0) + 1);
+    }
+    return [...counts.keys()].sort((a, b) => counts.get(b) - counts.get(a)).slice(0, fixedPointSizeLimit);
+  }
   var authoredTextColor = (fallback) => ["case", ["boolean", ["get", "atlasAuthoredTextColor"], false], ["get", "labelColor"], fallback];
   var locationSignatureFor = (payload, contract = "TransientLocationSetV1") => {
     try {
@@ -24385,6 +24968,7 @@ var AtlasRuntime = (() => {
     #onCaptionsChanged;
     #editing;
     #measure;
+    #font;
     #geometry = [];
     #captionFeatures = [];
     #captions;
@@ -24401,6 +24985,7 @@ var AtlasRuntime = (() => {
     #textPaint;
     #textLayout;
     #pointNameScale;
+    #largePointSizes = [];
     #editingOutlines = /* @__PURE__ */ new Set();
     #outlineHandoff;
     constructor({
@@ -24412,6 +24997,7 @@ var AtlasRuntime = (() => {
       metadata,
       projection,
       toAreaWorld,
+      font,
       range,
       state,
       availability,
@@ -24433,6 +25019,7 @@ var AtlasRuntime = (() => {
       this.#layers = layers;
       this.#onCaptionsChanged = onCaptionsChanged;
       this.#editing = editing;
+      this.#font = font;
       this.#minLabelZoom = Math.max(-2, this.#projection.zoomAtScale(this.#metadata.config?.mapLabelScale ?? 1.7));
       const baseLabelColor = authoredTextColor([
         "case",
@@ -24451,7 +25038,7 @@ var AtlasRuntime = (() => {
       };
       this.#textLayout = {
         "text-field": ["get", "name"],
-        "text-font": ["Segoe UI Bold", "Arial Unicode MS Bold"],
+        "text-font": font ? [font.native] : ["Segoe UI Bold", "Segoe UI", "Arial Unicode MS Bold"],
         "text-size": this.#fontScale(["get", "fontSize"], textSizeCap),
         "text-allow-overlap": true,
         "text-ignore-placement": true,
@@ -24468,6 +25055,7 @@ var AtlasRuntime = (() => {
       const lastStop = maximumScale > 0 ? Math.max(-1, Math.min(24, Math.floor(projection.zoomAtScale(maximumScale)) + 1)) : -1;
       const sizeLimit = textSizeCap / projection.scaleAtZoom(lastStop);
       this.#pointNameScale = {
+        sizeLimit,
         filter: ["<=", ["get", "fontSize"], sizeLimit],
         size: this.#fontScale(["get", "fontSize"], textSizeCap, lastStop),
         halo: this.#fontScale(["get", "haloWidth"], textSizeCap * pointHaloRatio, lastStop)
@@ -24520,6 +25108,7 @@ var AtlasRuntime = (() => {
       this.#measure = this.#document.createElement("canvas").getContext("2d");
       this.#signature = locationSignatureFor(locationPayload(payload), "SceneV1");
       const prepared = this.#prepareLocations(prepareLocationSet(locationPayload(payload), { areas: this.#areas }));
+      this.#largePointSizes = largePointSizes(prepared.geometry, this.#pointNameScale.sizeLimit);
       this.#adopt(prepared);
     }
     // Return the caption owner's original promise; the caller keeps the await.
@@ -24535,6 +25124,7 @@ var AtlasRuntime = (() => {
         maxScale,
         signal: availability.signal,
         useAuthoredSize: this.#authoredCaptions(),
+        font: this.#font,
         canCommit: () => !availability.destroyed && !availability.contextLost && !availability.signal?.aborted,
         onFallbacksChanged: (ids) => this.#syncFallbackPaint(ids),
         onChange
@@ -24618,6 +25208,7 @@ var AtlasRuntime = (() => {
       };
     }
     #prepareLocations(next) {
+      const style = this.#metadata.config?.labelStyle ?? {};
       const geometry = [], curves = [], nextRecords = /* @__PURE__ */ new Map(), nextGeometryById = /* @__PURE__ */ new Map();
       const rememberGeometry = (id, record, item) => {
         nextRecords.set(id, record);
@@ -24645,11 +25236,11 @@ var AtlasRuntime = (() => {
           name,
           // Legacy headings wrap within their authored world width. Prepare
           // those lines once; native balanced wrapping uses different breaks.
-          wrappedName: atlasCanvasWrapLabel(name, tile.labelWidth || tile.w + 16, fontSize, this.#measure),
+          wrappedName: atlasCanvasWrapLabel(name, tile.labelWidth || tile.w + 16, fontSize, this.#measure, this.#font),
           areaLabelOffset: [0, -8 / fontSize],
           fontSize,
-          labelColor: "#f8efda",
-          haloColor: "#171b19",
+          labelColor: style.textColor ?? "#f8efda",
+          haloColor: style.textStrokeColor ?? "#171b19",
           haloWidth: 1
         }));
       }
@@ -24675,16 +25266,16 @@ var AtlasRuntime = (() => {
           };
           const baseFontSize = entry.fontSize ?? this.#metadata.config?.mapLabelFontSize ?? 6.3;
           const curve = path?.length >= 2 ? entry.linear ? worldPoints : atlasCanvasCurve(worldPoints, 0.02) : void 0;
-          const fitted = type === "street" ? measureAtlasStreetCaption(entry, baseFontSize, curve, this.#measure) : measureAtlasPointCaption(entry, baseFontSize, this.#measure);
+          const fitted = type === "street" ? measureAtlasStreetCaption(entry, baseFontSize, curve, this.#measure, this.#font) : measureAtlasPointCaption(entry, baseFontSize, this.#measure, this.#font);
           const common = {
             atlasLayer: layer,
             name: entry.name,
             ...fitted,
             ...curve && entry.textPosition !== void 0 && { textPosition: entry.textPosition },
-            labelColor: entry.textColor ?? (type === "district" ? "#ffe2ed" : "#fff2c9"),
+            labelColor: entry.textColor ?? style.textColor ?? (type === "district" ? "#ffe2ed" : "#fff2c9"),
             ...entry.textColor !== void 0 && { atlasAuthoredTextColor: true },
-            haloColor: entry.textStrokeColor ?? (type === "district" ? "#4f2b48" : "#242b28"),
-            ...entry.textStrokeColor !== void 0 && { atlasAuthoredHaloColor: true },
+            haloColor: entry.textStrokeColor ?? style.textStrokeColor ?? (type === "district" ? "#4f2b48" : "#242b28"),
+            ...(entry.textStrokeColor ?? style.textStrokeColor) !== void 0 && { atlasAuthoredHaloColor: true },
             haloWidth: fitted.fontSize * pointHaloRatio,
             angle: entry.angle ?? 0
           };
@@ -24738,6 +25329,13 @@ var AtlasRuntime = (() => {
       else this.#labelLayers.push({ id, filter, visibility });
     }
     #addAreaNames(source, suffix, paint, selected, zoom) {
+      const color2 = this.#metadata.config?.labelStyle?.selectedAreaColor;
+      const textPaint = color2 ? { ...paint, "text-color": [
+        "case",
+        selected ? ["all", ["boolean", ["get", "overlaySelected"], false], ["!", ["boolean", ["get", "overlayPreview"], false]]] : ["boolean", ["feature-state", "selected"], false],
+        color2,
+        paint["text-color"]
+      ] } : paint;
       for (const [id, size] of [["atlas-area-names", areaNameSizes.standard], ["atlas-area-names-wrapped", areaNameSizes.wrapped]]) {
         const filter = ["all", atlasSceneKindFilter("area-name"), ["==", ["get", "fontSize"], size]];
         this.#addTextLayer(
@@ -24752,7 +25350,7 @@ var AtlasRuntime = (() => {
             "text-offset": ["get", "areaLabelOffset"],
             "text-size": this.#fontScale(size, textSizeCap)
           },
-          { ...paint, "text-halo-width": this.#fontScale(1, textSizeCap * pointHaloRatio) },
+          { ...textPaint, "text-halo-width": this.#fontScale(1, textSizeCap * pointHaloRatio) },
           selected,
           zoom,
           "areas"
@@ -24814,7 +25412,7 @@ var AtlasRuntime = (() => {
         "text-color": atlasSceneColorOpacity(paint["text-color"], outlineOpacity),
         "text-halo-color": atlasSceneColorOpacity(paint["text-halo-color"], outlineOpacity)
       } : paint;
-      const pointKinds = atlasSceneKindFilter("street-name", "district-name", "label-name");
+      const pointKinds = atlasSceneKindFilter(...pointNameKinds);
       const pointLayout = { "text-rotate": ["coalesce", ["get", "angle"], 0] };
       const pointScale = this.#pointNameScale;
       this.#addTextLayer(
@@ -24826,15 +25424,28 @@ var AtlasRuntime = (() => {
         selected,
         {}
       );
+      const largeFilter = ["all", pointKinds, ["!", pointScale.filter]];
+      if (this.#largePointSizes.length) largeFilter.push(["!", ["in", ["get", "fontSize"], ["literal", this.#largePointSizes]]]);
       this.#addTextLayer(
         "atlas-location-large-point-labels" + suffix,
         source,
-        ["all", pointKinds, ["!", pointScale.filter]],
+        largeFilter,
         pointLayout,
         pointPaint,
         selected,
         {}
       );
+      for (const [index, size] of this.#largePointSizes.entries()) {
+        this.#addTextLayer(
+          "atlas-location-fixed-point-" + index + suffix,
+          source,
+          ["all", pointKinds, ["==", ["get", "fontSize"], size]],
+          { ...pointLayout, "text-size": this.#fontScale(size, textSizeCap) },
+          { ...pointPaint, "text-halo-width": this.#fontScale(size * pointHaloRatio, textSizeCap * pointHaloRatio) },
+          selected,
+          {}
+        );
+      }
       if (selected) this.#addAreaNames(source, suffix, paint, true, zoom);
       const captionAlpha = [
         "case",
@@ -24981,18 +25592,96 @@ var AtlasRuntime = (() => {
       this.#recordIndex = this.#areas = this.#metadata = void 0;
       this.#projection = this.#toAreaWorld = this.#range = void 0;
       this.#state = this.#availability = this.#layers = void 0;
-      this.#onCaptionsChanged = this.#measure = void 0;
+      this.#onCaptionsChanged = this.#measure = this.#font = void 0;
     }
   };
+
+  // scene-label-font.js
+  var byteLimit = 4 * 1024 * 1024;
+  function encodeFace(bytes) {
+    let binary = "";
+    for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+    return btoa(binary);
+  }
+  async function fontBytes(response) {
+    if (!response.ok || Number(response.headers.get("content-length")) > byteLimit) throw new Error("Atlas font unavailable.");
+    const reader = response.body.getReader(), chunks = [];
+    let length = 0;
+    try {
+      for (; ; ) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        length += value.length;
+        if (length > byteLimit) throw new Error("Invalid Atlas font size.");
+        chunks.push(value);
+      }
+    } finally {
+      reader.releaseLock();
+    }
+    const bytes = new Uint8Array(length);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.length;
+    }
+    return bytes;
+  }
+  async function prepareFont({ fontFamily, fontUrl }, signal) {
+    if (!fontUrl) {
+      await document.fonts.load('400 48px "' + fontFamily + '"');
+      return { family: fontFamily, native: '"' + fontFamily + '"' };
+    }
+    const url = new URL(fontUrl, document.baseURI);
+    if (url.origin !== location.origin) throw new Error("Atlas fonts must be local.");
+    const response = await fetch(url, { signal, mode: "same-origin", redirect: "error" });
+    const bytes = await fontBytes(response);
+    const family = "AtlasFace" + crypto.getRandomValues(new Uint32Array(2)).join("");
+    const face = await new FontFace(family, bytes).load();
+    const type = fontUrl.split(".").at(-1);
+    let embedded;
+    return { family, native: family, face, get embedded() {
+      return embedded ??= "@font-face{font-family:" + family + ";src:url(data:font/" + type + ";base64," + encodeFace(bytes) + ")}";
+    } };
+  }
+  async function acquireAtlasLabelFont(style, signal) {
+    const request = new AbortController();
+    const cancel = () => request.abort();
+    const timeout = setTimeout(cancel, 5e3);
+    signal?.addEventListener("abort", cancel, { once: true });
+    try {
+      const stopped = new Promise((_, reject) => {
+        request.signal.addEventListener("abort", () => reject(request.signal.reason), { once: true });
+      });
+      if (signal?.aborted) cancel();
+      const font = await Promise.race([prepareFont(style, request.signal), stopped]);
+      if (request.signal.aborted) throw request.signal.reason;
+      if (font.face) document.fonts.add(font.face);
+      return { font, destroy() {
+        if (font.face) document.fonts.delete(font.face);
+        delete font.face;
+        delete font.embedded;
+      } };
+    } catch (error) {
+      cancel();
+      if (signal?.aborted) throw error;
+      return { font: { family: "Arial", native: "Arial" }, error };
+    } finally {
+      clearTimeout(timeout);
+      signal?.removeEventListener("abort", cancel);
+    }
+  }
 
   // validation/prepared-markers.js
   function validatePreparedMarkerSet(value, { baseURL = "https://atlas.invalid/" } = {}) {
     assertShape("PreparedMarkerSetV1", PreparedMarkerSetV1, value);
     const issues = issueCollector("PreparedMarkerSetV1");
+    const resolved = /* @__PURE__ */ new Set();
     for (let i = 0; i < value.length && !issues.full; i++) {
-      if (!value[i].style.iconURL) continue;
+      const url = value[i].style.iconURL;
+      if (!url || resolved.has(url)) continue;
       try {
-        new URL(value[i].style.iconURL, baseURL);
+        new URL(url, baseURL);
+        resolved.add(url);
       } catch {
         issues.add("marker-icon-url", "/" + i + "/style/iconURL", "Marker icon URL must support normal URL resolution.");
       }
@@ -25253,8 +25942,10 @@ var AtlasRuntime = (() => {
     }
     #feature(record, variant = "", offsets = this.#selectionOffsets, appearance) {
       if (!this.#active()) return void 0;
-      appearance ??= this.#appearance(record, variant);
-      validatePreparedMarkerSet([appearance], { baseURL: this.#baseURL() });
+      if (appearance === void 0 || appearance === null) {
+        appearance = this.#appearance(record, variant);
+        validatePreparedMarkerSet([appearance], { baseURL: this.#baseURL() });
+      }
       const { style, offset, coordinates, threshold } = appearance;
       const offsetKey = JSON.stringify(offset);
       offsets.set(offsetKey, offset);
@@ -26075,12 +26766,22 @@ var AtlasRuntime = (() => {
       return result;
     }
     #pointEvent(event, type) {
-      return {
-        records: this.query(event.point),
-        point: { x: event.point.x, y: event.point.y },
-        originalEvent: event.originalEvent,
-        type
-      };
+      const records = this.query(event.point), point = { x: event.point.x, y: event.point.y };
+      if (type !== "contextmenu" && records[0]?.kind === "place" && records[1]?.kind === "place" && this.#active() && this.#metadata.config?.preferClosestPlace === true) {
+        let best = 0, distance = Infinity;
+        for (let i = 0; records[i]?.kind === "place"; i++) {
+          if (!this.#active() || this.#availability.contextLost) break;
+          const record = records[i];
+          const anchor = this.#map.project(this.#projection.worldToLngLat(record));
+          const d = placeHitDistanceSquared(record, anchor, point);
+          if (d < distance) {
+            best = i;
+            distance = d;
+          }
+        }
+        if (best) records.unshift(records.splice(best, 1)[0]);
+      }
+      return { records, point, originalEvent: event.originalEvent, type };
     }
     /** Reports one press to the host port with a synchronous `claim`. A claim
      * prevents the MapLibre event (its later handlers reset for this gesture and
@@ -26327,6 +27028,8 @@ var AtlasRuntime = (() => {
     let rasterLayer;
     let preparedNativeRasterSource;
     let geometryScene;
+    let labelFont;
+    let titleFont;
     let markerScene;
     let spriteAtlas;
     let restoreScene;
@@ -26533,6 +27236,26 @@ var AtlasRuntime = (() => {
       });
       if (destroyed || signal?.aborted) throw abortError2();
       if (!nativeCamera.installConstraint(lib.LngLat)) throw abortError2();
+      const labelStyle = scene.config?.labelStyle;
+      if (labelStyle?.fontUrl || labelStyle?.fontFamily) {
+        labelFont = await acquireAtlasLabelFont(labelStyle, signal);
+        if (destroyed || signal?.aborted) {
+          labelFont.destroy?.();
+          throw abortError2();
+        }
+        if (labelFont.error) status("font-fallback", { message: labelFont.error.message });
+        if (destroyed || signal?.aborted) throw abortError2();
+      }
+      const titleFontUrl = scene.config?.panelStyle?.titleFontUrl;
+      if (titleFontUrl && titleFontUrl !== labelStyle?.fontUrl && scene.panels?.length) {
+        titleFont = await acquireAtlasLabelFont({ fontUrl: titleFontUrl }, signal);
+        if (destroyed || signal?.aborted) {
+          titleFont.destroy?.();
+          throw abortError2();
+        }
+        if (titleFont.error) status("font-fallback", { message: titleFont.error.message });
+        if (destroyed || signal?.aborted) throw abortError2();
+      }
       const addSource = (id, features, options2) => sources.add(id, features, options2);
       const addLayer = (spec, pick = false) => {
         map.addLayer(spec);
@@ -26545,6 +27268,7 @@ var AtlasRuntime = (() => {
         sources,
         recordIndex,
         areas: byArea,
+        font: labelFont?.font,
         metadata: { get tiles() {
           return scene.tiles;
         }, get config() {
@@ -26594,22 +27318,32 @@ var AtlasRuntime = (() => {
         }
       });
       const { textPaint, textLayout } = geometryScene;
-      const panelFeatures = prepareAtlasPanels(scene.panels, worldToLngLat);
+      const panelStyle = atlasPanelStyle({ titleColor: labelStyle?.textColor, ...scene.config?.panelStyle });
+      const panelFeatures = prepareAtlasPanels(scene.panels, worldToLngLat, panelStyle);
       addSource("atlas-panels", panelFeatures);
-      addLayer({ id: "atlas-panels-fill", type: "fill", source: "atlas-panels", filter: atlasSceneKindFilter("panel"), paint: { "fill-color": "#303a33" } });
+      addLayer({
+        id: "atlas-panels-fill",
+        type: "fill",
+        source: "atlas-panels",
+        filter: atlasSceneKindFilter("panel"),
+        paint: {
+          "fill-color": panelStyle.fillColor,
+          ...panelStyle.fillOpacity !== void 0 && { "fill-opacity": panelStyle.fillOpacity }
+        }
+      });
       addLayer({
         id: "atlas-panels-outline",
         type: "line",
         source: "atlas-panels",
         filter: atlasSceneKindFilter("panel"),
-        paint: { "line-color": "#647268", "line-width": fontScale(2) }
+        paint: { "line-color": panelStyle.strokeColor, "line-width": fontScale(2) }
       });
       addLayer({
         id: "atlas-panel-titles",
         type: "symbol",
         source: "atlas-panels",
         filter: atlasSceneKindFilter("panel-title"),
-        layout: { ...textLayout, "text-size": fontScale(32, 240), "text-font": ["Georgia Regular"], "text-anchor": "top-left" },
+        layout: { ...textLayout, "text-size": fontScale(32, 240), "text-font": [titleFont?.font.native ?? labelFont?.font.native ?? "Georgia"], "text-anchor": "top-left" },
         paint: { ...textPaint, "text-halo-width": 0 }
       });
       if (typeof createAtlasSceneRasterLayer !== "function") throw new Error("Atlas artwork renderer is not included in this build.");
@@ -27074,6 +27808,8 @@ var AtlasRuntime = (() => {
       interactionReady = false;
       nativeCamera.destroy();
       geometryScene?.destroy();
+      titleFont?.destroy?.();
+      labelFont?.destroy?.();
       signal?.removeEventListener("abort", abort);
       window.removeEventListener("resize", syncPixelRatio);
       resolutionQuery?.removeEventListener("change", syncPixelRatio);
@@ -28232,7 +28968,7 @@ var AtlasRuntime = (() => {
   }
 
   // mobile-map-menu.js
-  function createMobileMapMenu({ shell, sidebar, signal, onChange = () => {
+  function createMobileMapMenu({ shell, sidebar, signal, progressFilter, onChange = () => {
   } }) {
     signal.throwIfAborted();
     const lifetime = new AbortController();
@@ -28414,12 +29150,15 @@ var AtlasRuntime = (() => {
       if (!opening) return false;
       const source = shell.querySelector(".atlas-sidebar");
       borrow(source.querySelector(".atlas-layer-actions"), dropdown);
+      borrow(progressFilter, dropdown);
       for (const panel of source.querySelectorAll(".atlas-layer-panel")) {
         const options = panel.querySelector(".atlas-layer-options");
         if (panel.hidden || !options || options.hidden) continue;
         const heading = document2.createElement("h3");
         heading.textContent = layerPanelTitle(panel);
         dropdown.append(heading);
+        const visibility = panel.closest(".atlas-layer-group")?.querySelector(".atlas-group-visibility");
+        if (visibility) borrow(visibility, heading);
         borrow(options, dropdown);
       }
       room();
@@ -28587,6 +29326,64 @@ var AtlasRuntime = (() => {
     const summary = panel.querySelector("summary");
     if (!summary) return "";
     return [...summary.childNodes].filter((node) => !node.classList?.contains("atlas-result-count")).map((node) => node.textContent).join("").trim();
+  }
+
+  // glass-light.js
+  var JOINED = ["atlas-zoom-controls", "atlas-mobile-actions"];
+  var X = "--atlas-glass-x";
+  var Y = "--atlas-glass-y";
+  var BUTTON_X = "--atlas-glass-button-x";
+  var BUTTON_Y = "--atlas-glass-button-y";
+  var WATCHED = ".atlas-tools, .atlas-mobile-actions, .sidebar-toggle, .atlas-project-tabs, .atlas-sidebar-tabs, .atlas-layer-actions";
+  function glassUnder(target, watched) {
+    const button = target?.closest?.("button, a");
+    if (!button || !watched.contains(button)) return null;
+    const group = button.parentElement;
+    return { button, glass: group && JOINED.some((name) => group.classList.contains(name)) ? group : button };
+  }
+  function trackGlassLight({ shell, signal, frames = globalThis }) {
+    const lit = /* @__PURE__ */ new Set();
+    let glass = null, button = null, x = 0, y = 0, frame;
+    const write = () => {
+      if (!glass?.isConnected || !button.isConnected) return;
+      const box2 = glass.getBoundingClientRect(), key = button.getBoundingClientRect();
+      const set = (name, value) => glass.style.setProperty(name, `${Math.round(value)}px`);
+      set(X, x - box2.left);
+      set(Y, y - box2.top);
+      set(BUTTON_X, key.left + key.width / 2 - box2.left);
+      set(BUTTON_Y, key.top + key.height / 2 - box2.top);
+      lit.add(glass);
+    };
+    const onFrame = () => {
+      frame = void 0;
+      write();
+    };
+    const follow = (event) => {
+      if (event.pointerType === "touch") return;
+      const under = glassUnder(event.target, event.currentTarget);
+      if (!under) return;
+      x = event.clientX;
+      y = event.clientY;
+      if (under.button !== button) {
+        ({ glass, button } = under);
+        write();
+      } else frame ??= frames.requestAnimationFrame(onFrame);
+    };
+    const leave = () => {
+      button = null;
+    };
+    if (signal.aborted) return;
+    for (const control of shell.querySelectorAll(WATCHED)) {
+      control.addEventListener("pointermove", follow, { signal, passive: true });
+      control.addEventListener("pointerleave", leave, { signal, passive: true });
+    }
+    signal.addEventListener("abort", () => {
+      if (frame !== void 0) frames.cancelAnimationFrame(frame);
+      frame = void 0;
+      glass = button = null;
+      for (const element2 of lit) for (const name of [X, Y, BUTTON_X, BUTTON_Y]) element2.style.removeProperty(name);
+      lit.clear();
+    }, { once: true });
   }
 
   // tooltips.js
@@ -28975,10 +29772,10 @@ var AtlasRuntime = (() => {
 
   // user-pin-id.js
   var hex = Array.from({ length: 256 }, (_, value) => value.toString(16).padStart(2, "0"));
-  function createUserPinId(crypto) {
-    if (typeof crypto?.randomUUID === "function") return String(crypto.randomUUID()).toLowerCase();
-    if (typeof crypto?.getRandomValues !== "function") throw new TypeError("User-pin ids need crypto.getRandomValues.");
-    const bytes = crypto.getRandomValues(new Uint8Array(16));
+  function createUserPinId(crypto2) {
+    if (typeof crypto2?.randomUUID === "function") return String(crypto2.randomUUID()).toLowerCase();
+    if (typeof crypto2?.getRandomValues !== "function") throw new TypeError("User-pin ids need crypto.getRandomValues.");
+    const bytes = crypto2.getRandomValues(new Uint8Array(16));
     bytes[6] = bytes[6] & 15 | 64;
     bytes[8] = bytes[8] & 63 | 128;
     let id = "";
@@ -29036,7 +29833,7 @@ var AtlasRuntime = (() => {
       indexedDB = lookupGlobal("indexedDB"),
       IDBKeyRange = lookupGlobal("IDBKeyRange"),
       BroadcastChannel: BroadcastChannel2 = lookupGlobal("BroadcastChannel"),
-      crypto = lookupGlobal("crypto"),
+      crypto: crypto2 = lookupGlobal("crypto"),
       lifecycle = globalThis,
       document: document2 = lookupGlobal("document"),
       timers = globalThis,
@@ -29046,7 +29843,7 @@ var AtlasRuntime = (() => {
       this.#namespace = namespace;
       this.#indexedDB = indexedDB;
       this.#KeyRange = IDBKeyRange;
-      this.#crypto = crypto;
+      this.#crypto = crypto2;
       this.#document = document2;
       this.#lifecycle = lifecycle;
       this.#timers = timers;
@@ -35787,6 +36584,72 @@ var AtlasRuntime = (() => {
     }
   };
 
+  // idle-task.js
+  var IdleTask = class {
+    #run;
+    #host;
+    #minimum;
+    #delay;
+    #signal;
+    #pending;
+    #onAbort = () => this.destroy();
+    #disposed = false;
+    constructor({ run: run2, signal, minimumIdleMs = 12, fallbackDelayMs = 250, host = globalThis }) {
+      if (typeof run2 !== "function") throw new TypeError("IdleTask needs a run callback.");
+      this.#run = run2;
+      this.#host = host;
+      this.#minimum = minimumIdleMs;
+      this.#delay = fallbackDelayMs;
+      if (signal?.aborted) {
+        this.destroy();
+        return;
+      }
+      this.#signal = signal;
+      signal?.addEventListener("abort", this.#onAbort, { once: true });
+    }
+    get pending() {
+      return this.#pending !== void 0;
+    }
+    schedule() {
+      if (this.#disposed || this.#pending) return false;
+      const pending = this.#pending = {};
+      const fire = (deadline) => {
+        if (this.#pending !== pending) return;
+        this.#pending = void 0;
+        this.#fire(deadline);
+      };
+      const host = this.#host;
+      if (typeof host.requestIdleCallback === "function") {
+        const id = host.requestIdleCallback(fire);
+        pending.cancel = () => host.cancelIdleCallback(id);
+      } else {
+        const id = host.setTimeout(() => fire(void 0), this.#delay);
+        pending.cancel = () => host.clearTimeout(id);
+      }
+      return true;
+    }
+    cancel() {
+      const pending = this.#pending;
+      this.#pending = void 0;
+      pending?.cancel?.();
+    }
+    destroy() {
+      if (this.#disposed) return;
+      this.#disposed = true;
+      this.cancel();
+      this.#signal?.removeEventListener("abort", this.#onAbort);
+      this.#run = this.#host = this.#signal = void 0;
+    }
+    #fire(deadline) {
+      if (this.#disposed) return;
+      if (deadline && !deadline.didTimeout && deadline.timeRemaining() < this.#minimum) {
+        this.schedule();
+        return;
+      }
+      if (this.#run() === false) this.schedule();
+    }
+  };
+
   // engine.js
   function mountAtlas(root, { signal, ...options } = {}) {
     if (signal?.aborted) throw new DOMException("Atlas view was closed.", "AbortError");
@@ -35829,6 +36692,8 @@ var AtlasRuntime = (() => {
       locations.set(key, { key, type: "area", area: id, name: label });
     }
     const { story, onCollectibleProgress, onRouteProgress, resolveLink } = adapter;
+    const browseMode = config.sidebarMode === "browse";
+    const placeProgress = browseMode && !story ? adapter.placeProgress : void 0;
     const mapStorage = adapter.storage ?? {
       getItem: (key) => localStorage.getItem(key),
       setItem: (key, value) => localStorage.setItem(key, value),
@@ -35860,7 +36725,7 @@ var AtlasRuntime = (() => {
       routeDone: (id) => adapter.routeDone?.(id),
       onRouteProgress
     });
-    const hideCollectedKey = storageKey("hide-collected");
+    const hideCollectedKey = placeProgress?.hideCollectedKey ?? storageKey("hide-collected");
     const focusSelection = query("#atlas-focus-selection");
     const showAll = query("#atlas-show-all");
     const hideAll = query("#atlas-hide-all");
@@ -35877,6 +36742,16 @@ var AtlasRuntime = (() => {
       layers: layerOptions.map((input) => ({ id: input.dataset.layer, checked: input.checked })),
       collectibleTypes,
       legacyLayerIds: config.legacyLayerIds
+    });
+    const reflectLayerGroups = bindLayerGroupControls({
+      shell: mapShell,
+      layerOptions,
+      preferences,
+      signal: viewSignal,
+      onChange() {
+        renderLayerChecks();
+        updateLayers();
+      }
     });
     const userPinSession = userPinsOption.enabled ? openUserPinSession({ namespace: config.storageNamespace, areas: byArea, document, signal: viewSignal }) : void 0;
     const userPinStore = userPinSession?.store;
@@ -35898,9 +36773,10 @@ var AtlasRuntime = (() => {
       title: query(".atlas-stage > h1")?.textContent.trim() ?? "",
       on: { changed: () => userPinPanel.render(), report: (report) => userPinFilesReported(report) }
     });
+    const collectiblesPanel = query(".atlas-collectibles");
     const userPinPanel = userPinStore && new UserPinPanel({
       document,
-      after: query(".atlas-collectibles"),
+      after: collectiblesPanel.closest(".atlas-layer-group") ?? collectiblesPanel,
       color: userPinsOption.colors[0],
       signal: viewSignal,
       port: {
@@ -35935,7 +36811,6 @@ var AtlasRuntime = (() => {
     const chapter = query("#atlas-chapter");
     const firstWindow = query("#atlas-window");
     const type = query("#atlas-type");
-    const browseMode = config.sidebarMode === "browse";
     const browseRecords = browseMode ? createAtlasBrowseIndex({ quests, places, linkedRoutes, locations, byArea, questTypes, placeTypes, layerIcons, layerLabels, layerColors, config }) : [];
     const objective = query("#atlas-window-objective");
     const linkedRouteFilterNote = query("#atlas-route-filter-note");
@@ -36013,6 +36888,7 @@ var AtlasRuntime = (() => {
       shell: mapShell,
       sidebar: atlasSidebar,
       signal: viewSignal,
+      progressFilter: placeProgress && hideCollected.closest("label"),
       onChange: () => {
         layout.invalidatePanels();
         popoverPresentation?.layoutChanged();
@@ -36021,6 +36897,7 @@ var AtlasRuntime = (() => {
         userPinPrompt?.offer();
       }
     });
+    trackGlassLight({ shell: mapShell, signal: viewSignal });
     const filters = new MapFilterModel({
       quests,
       routes: linkedRoutes,
@@ -36051,6 +36928,7 @@ var AtlasRuntime = (() => {
       browseMode,
       browseRecords,
       isCollected,
+      placeProgress: placeProgress && { has: (id) => progress.hasCollectedPlace(id), icon: placeProgress.icon, color: placeProgress.color },
       settings: { keepQuestNumbers: config.keepQuestNumbers, keepStepLetters: config.keepStepLetters, linkedRouteType, typeLabels: config.typeLabels }
     });
     const clickSurface = new ClickSelectionSurface({
@@ -36082,11 +36960,7 @@ var AtlasRuntime = (() => {
       viewport,
       compact,
       signal: viewSignal,
-      cameraMoving: () => {
-        if (cameraController.hasFlight) return true;
-        const next = rendererHost?.activeRenderer?.getCamera();
-        return !next || Boolean(next.moving || next.zooming || next.dragging);
-      },
+      cameraMoving,
       onDismiss: () => clearQuestSelection({ currentTarget: clearMapSelection }),
       onChange: () => layout.invalidatePanels()
     });
@@ -36252,16 +37126,39 @@ var AtlasRuntime = (() => {
         focusTile(byArea.get(intent.place.area), intent.place, void 0, void 0, fly);
       }
     }
-    function markerSelectionInput() {
+    function markerSelectionInput(source = selectionStore) {
       return {
-        questSelection: selectionStore.questSelection,
-        route: selectionStore.route,
-        place: selectionStore.place,
-        location: selectionStore.location,
-        spotlight: selectionStore.spotlight,
-        focusPlace: selectionStore.focusPlace,
-        linkedRouteStep: selectionStore.linkedRouteStep
+        questSelection: source.questSelection,
+        route: source.route,
+        place: source.place,
+        location: source.location,
+        spotlight: source.spotlight,
+        focusPlace: source.focusPlace,
+        linkedRouteStep: source.linkedRouteStep
       };
+    }
+    function cameraMoving() {
+      if (cameraController.hasFlight) return true;
+      const next = rendererHost?.activeRenderer?.getCamera();
+      return !next || Boolean(next.moving || next.zooming || next.dragging);
+    }
+    const closedPlacesWarmup = new IdleTask({ signal: viewSignal, run: retainClosedPlaces });
+    function focusedCardOpen() {
+      return markers.focusesPlaces({ selection: markerSelectionInput(), focus: preferences.focus });
+    }
+    function retainClosedPlaces() {
+      if (viewSignal.aborted || !rendererHost?.activeRenderer || markers.placesDirty || !focusedCardOpen()) return true;
+      if (cameraMoving()) return false;
+      const closed = selectionStore.clearedTargetsView();
+      if (closed) markers.retainPlaces({
+        selection: markerSelectionInput(closed),
+        filter: markerFilterInput(),
+        focus: preferences.focus,
+        layers: preferences.layerSnapshot(),
+        pose: cameraController.pose,
+        coarse: coarse.matches
+      });
+      return true;
     }
     function markerFilterInput() {
       return {
@@ -36327,6 +37224,7 @@ var AtlasRuntime = (() => {
     }
     function updateLayers(save = true) {
       markers.clearExpandedGroup();
+      reflectLayerGroups();
       reflectLayerActions();
       if (save) {
         try {
@@ -37244,6 +38142,7 @@ var AtlasRuntime = (() => {
         }
         markers.finishPlacesPass();
         rendererHost.updateObjects();
+        if (focusedCardOpen()) closedPlacesWarmup.schedule();
       }
       const dynamic = markers.prepareDynamic({
         selection: markerSelectionInput(),
@@ -37277,7 +38176,7 @@ var AtlasRuntime = (() => {
       if (intent.kind === "camera") {
         const next = intent.next;
         cameraController.adoptPose(next);
-        markers.settlePlaceGroups(next);
+        if (markers.settlePlaceGroups(next) && focusedCardOpen()) closedPlacesWarmup.schedule();
         viewport.toggleAttribute("data-dragging", next.dragging);
         viewport.toggleAttribute("data-zooming", next.zooming);
         cameraController.acknowledgeNativeMotion(next.moving);
@@ -37416,6 +38315,19 @@ var AtlasRuntime = (() => {
     }
     function renderBrowseResults() {
       resultsView.renderBrowse();
+    }
+    function refreshBrowseProgress() {
+      renderBrowseResults();
+      if (!placeProgress || viewSignal.aborted) return;
+      hoverLabels.hide();
+      const group = selectionStore.cluster;
+      if (group?.kind === "places" && filters.hideCompleted && group.entries.some(({ place }) => progress.hasCollectedPlace(place.id))) {
+        resetQuestSelection();
+        renderSelectionPanel();
+        if (viewSignal.aborted) return;
+        docked.hide();
+      }
+      requestDraw();
     }
     resultsView.bindGroups();
     function filterQuests({ keepSelection = false, forgetSelection = true } = {}) {
@@ -37612,7 +38524,7 @@ var AtlasRuntime = (() => {
         writeHiddenCompleted(mapStorage, hideCollectedKey, filters.hideCompleted);
       } catch {
       }
-      if (browseMode) renderBrowseResults();
+      if (browseMode) refreshBrowseProgress();
       else updateCollectibleProgress(true);
     });
     onView(window, "storage", (event) => {
@@ -37638,8 +38550,11 @@ var AtlasRuntime = (() => {
       if (event.key === null || event.key === hideCollectedKey || event.key.startsWith(collectibleProgressKey)) {
         const wasHiding = filters.hideCompleted;
         loadCollectibleProgress();
-        if (browseMode && event.key === hideCollectedKey) renderBrowseResults();
-        else updateCollectibleProgress(wasHiding || filters.hideCompleted);
+        if (browseMode && event.key === hideCollectedKey) refreshBrowseProgress();
+        else {
+          updateCollectibleProgress(wasHiding || filters.hideCompleted);
+          if (placeProgress && event.key === null && !viewSignal.aborted) refreshBrowseProgress();
+        }
       }
     }, { signal: viewSignal });
     function loadMapStoryObjective() {
@@ -37916,6 +38831,10 @@ var AtlasRuntime = (() => {
       userPinPanel?.render();
     }
     updateLayers(false);
+    placeProgress?.subscribe((ids) => {
+      if (!viewSignal.aborted && progress.replaceCollectedPlaces(ids)) refreshBrowseProgress();
+    }, viewSignal);
+    viewSignal.throwIfAborted();
     if (autoOpen) {
       openAtlas();
     }

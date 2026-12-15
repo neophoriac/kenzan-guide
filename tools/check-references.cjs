@@ -17,7 +17,7 @@ const EXTERNAL_HOSTS = new Set([
 ]);
 const PATCH_README = 'assets/atlas-lib/patches/raster-order/README.md';
 const PATCH_EXTERNAL_INPUTS = new Set([
-  'src/style/style.ts', 'src/style/pauseable_placement.ts',
+  'src/style/style.ts', 'src/style/pauseable_placement.ts', 'src/render/glyph_manager.ts',
   'upstream/', 'package.json', 'package-lock.json', 'node_modules/',
 ]);
 const SOURCE_EXTENSIONS = new Set(['.js', '.cjs']);

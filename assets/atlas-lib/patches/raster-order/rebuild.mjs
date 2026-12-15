@@ -46,7 +46,7 @@ const metadataBytes = fs.readFileSync(path.join(here, 'provenance.json'));
 const metadata = JSON.parse(metadataBytes);
 assert.equal(metadata.schemaVersion, 1);
 assert.equal(metadata.upstream.version, '6.19.0');
-assert.equal(metadata.sources.length, 2, 'Only the reviewed two-file overlay is supported');
+assert.equal(metadata.sources.length, 3, 'Expected placement and glyph overlays');
 assert.equal(metadata.build.rebuildScript.file, 'rebuild.mjs');
 assert.equal(sha(fs.readFileSync(path.join(here, 'rebuild.mjs'))), metadata.build.rebuildScript.sha256,
   'Portable rebuild script differs from its reviewed metadata');
@@ -62,7 +62,7 @@ assert.equal(JSON.parse(fs.readFileSync(path.join(upstream, 'package.json'), 'ut
 assert.equal(sha(fs.readFileSync(path.join(upstream, 'LICENSE.txt'))), officialHash('LICENSE.txt'));
 assert.equal(sha(fs.readFileSync(path.join(here, 'LICENSE.txt'))), officialHash('LICENSE.txt'));
 assert.equal(sha(fs.readFileSync(path.join(here, metadata.patch.file))), metadata.patch.sha256);
-const permitted = new Set(['src/style/style.ts', 'src/style/pauseable_placement.ts']);
+const permitted = new Set(['src/style/style.ts', 'src/style/pauseable_placement.ts', 'src/render/glyph_manager.ts']);
 const overlays = new Map(metadata.sources.map(record => {
   assert(permitted.delete(record.source), 'Unexpected or repeated source overlay');
   const original = path.join(upstream, record.source);
@@ -127,7 +127,7 @@ for (const mode of ['original', 'patched', 'confirm']) {
       'Rebuilt artifact differs from immutable metadata: ' + mode + '/' + name);
   }
   if (mode !== 'original') {
-    assert.equal(used.size, 2, 'Both reviewed overlays must be consumed');
+    assert.equal(used.size, metadata.sources.length, 'All overlays must be consumed');
     const map = JSON.parse(fs.readFileSync(path.join(directory, 'maplibre-gl.mjs.map'), 'utf8'));
     for (const record of metadata.sources) {
       const index = map.sources.findIndex(source => source.replaceAll('\\', '/').endsWith(record.source));

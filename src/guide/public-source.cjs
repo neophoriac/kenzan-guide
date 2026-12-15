@@ -94,7 +94,7 @@ const rendererRecipe = [
   'assets/atlas-lib/package.json',
   'assets/atlas-lib/provenance.json',
   ...['LICENSE.txt', 'README.md', 'provenance.json', 'rebuild.mjs',
-    'raster-order-placement.patch', 'overlays/style.ts', 'overlays/pauseable_placement.ts']
+    'raster-order-placement.patch', 'overlays/style.ts', 'overlays/pauseable_placement.ts', 'overlays/glyph_manager.ts']
     .map(name => 'assets/atlas-lib/patches/raster-order/' + name),
 ];
 const privateText = /(?:[A-Za-z]:[\\/]Users[\\/]|[A-Za-z]:[\\/]Emulators[\\/]|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|\bgh[pousr]_[A-Za-z0-9]{30,}|\bgithub_pat_[A-Za-z0-9_]{30,})/;
