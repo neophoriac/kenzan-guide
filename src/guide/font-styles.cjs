@@ -47,4 +47,18 @@ function fontStyles({ headingsOnly = false, allTrackerThemes = false, fontUrl } 
 const publicFontAssets = [...new Set([...bodyFonts, ...guideFonts]
   .flatMap(({ file, license }) => [fontPath + file, fontPath + license]))];
 
-module.exports = { fontStyles, publicFontAssets };
+// Kenzan already loads Source Sans 3 in the host, embedded for local use
+// and fingerprinted for Pages. The generic Player's relative font URL
+// has no file here and violates the local guide's data-only font policy.
+function useGuideCardFont(css) {
+  const family = "'Atlas Pin Card'";
+  const faces = css.match(/@font-face\s*\{[^{}]*\}/g)?.filter(face => face.includes(family)) ?? [];
+  if (faces.length !== 1 || !faces[0].includes("url('./SourceSans3.woff2')") || css.split(family).length !== 3) {
+    throw new Error('Review the Atlas pin card font binding for Kenzan.');
+  }
+  const adapted = css.replace(faces[0], '').replace(family, "'Source Sans 3'");
+  if (adapted.includes('./SourceSans3.woff2')) throw new Error('Unresolved Atlas pin card font.');
+  return adapted;
+}
+
+module.exports = { fontStyles, publicFontAssets, useGuideCardFont };
