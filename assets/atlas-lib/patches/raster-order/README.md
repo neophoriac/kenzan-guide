@@ -22,6 +22,8 @@ records the exact source inputs, expected outputs and historical evidence hashes
 | [overlays/drag_pan.ts](overlays/drag_pan.ts) | Optional pan duration callback on DragPanOptions |
 | [overlays/handler_inertia.ts](overlays/handler_inertia.ts) | Apply that callback to pure pans at release |
 | [overlays/mercator_camera_motions.ts](overlays/mercator_camera_motions.ts) | Start flat identity glides at the release position near vertical edges |
+| [overlays/draw_symbol.ts](overlays/draw_symbol.ts) | Identify fixed map text that can ignore the tile's collision size |
+| [overlays/symbol_size.ts](overlays/symbol_size.ts) | Evaluate camera sizes at the drawn zoom for that text |
 | [LICENSE.txt](LICENSE.txt) | Upstream BSD attribution and license |
 
 ## What changes
@@ -46,6 +48,14 @@ latitude limit. It eases the pixel offset from the release center to keep
 the first frame continuous. It leaves sampling, duration, easing, combined
 gestures and the native constraint solver unchanged. The Mercator projection
 uses the original path.
+
+When drawing fixed map-aligned point labels that ignore placement and always
+allow overlap, the painter can use the current camera size even if it exceeds
+the old tile's layout size. The style's own cap still applies. To check a
+rebuild, zoom quickly across an integer level and compare a heading on the
+first frame with the same heading after tiles settle at that exact zoom.
+Its width should stay the same. Check ordinary collision limits and icon sizes
+separately.
 
 The glyph overlay supersamples local single-glyph distance fields at 192 px
 and averages aligned 4×4 samples into the original 48 px grid. Padding and

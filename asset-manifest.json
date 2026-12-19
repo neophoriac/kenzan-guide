@@ -1,9 +1,9 @@
 {
   "guideView": "assets/guide-view.6757a264ead9727f.js",
   "assets": [
-    "assets/atlas-runtime.504c81b50e9b21d4.js",
+    "assets/atlas-runtime.9458824ee330ad0a.js",
     "assets/atlas-standalone.4c34f9ac8f46b06b.js",
-    "assets/atlas-view.32c9d29862a2e93c.js",
+    "assets/atlas-view.b2e8cac2e86e367d.js",
     "assets/coliseum-fighters/fighter-1.9af7faa43db1211d.webp",
     "assets/coliseum-fighters/fighter-10.cff5995db5c156b7.webp",
     "assets/coliseum-fighters/fighter-11.145fa98712ac8f12.webp",
@@ -178,7 +178,7 @@
     "assets/forging-material-artwork/k_yomi_sho.079cde4f3d605832.webp",
     "assets/forging-material-artwork/k_zougan.6d4aa74a09f65480.webp",
     "assets/guide-appearance.21684ce3687fd32e.js",
-    "assets/guide-config.9b084160e1a2d423.js",
+    "assets/guide-config.0a790066985fedcb.js",
     "assets/guide-content/1000643183843558871.js",
     "assets/guide-content/10514702617946067794.js",
     "assets/guide-content/10558930267227755531.js",

@@ -886,3 +886,78 @@
  
              const scale = zoomScale(frame.zoom - startZoom);
              const base = endZoom > startZoom ? Math.min(2, finalScale) : Math.max(0.5, finalScale);
+--- official/src/symbol/symbol_size.ts
++++ candidate/src/symbol/symbol_size.ts
+@@ -124,14 +124,14 @@
+  * Computes a bucket's size uniforms at the zoom being drawn, which on a retained tile
+  * differs from the zoom the bucket was built for.
+  */
+-function evaluateSizeForZoom(sizeData: SizeData, zoom: number): EvaluatedZoomSize {
++function evaluateSizeForZoom(sizeData: SizeData, zoom: number, allowBeyondLayout = false): EvaluatedZoomSize {
+     let uSizeT = 0;
+     let uSize = 0;
+ 
+     if (sizeData.kind === 'constant') {
+         uSize = sizeData.layoutSize;
+     } else if (sizeData.kind === 'camera') {
+-        uSize = evaluateCameraSize(sizeData, zoom);
++        uSize = evaluateCameraSize(sizeData, zoom, allowBeyondLayout);
+     } else if (sizeData.kind === 'composite') {
+         uSizeT = evaluateCompositeInterpolationFactor(sizeData, zoom);
+     }
+@@ -141,17 +141,18 @@
+ 
+ /**
+  * Evaluates a camera size at the drawn zoom, interpolating between the stops around it.
+- * Capped at `layoutSize`, the size the tile's collision boxes were built for: drawing
+- * larger than that would let labels overlap.
++ * The collision box limits the size unless the painter explicitly allows
++ * overlap. The style's own size stops still apply in either case.
+  */
+-function evaluateCameraSize({zoomStops, sizes, layoutSize, interpolationType}: CameraSizeData, zoom: number): number {
++function evaluateCameraSize({zoomStops, sizes, layoutSize, interpolationType}: CameraSizeData, zoom: number, allowBeyondLayout: boolean): number {
+     let lower = zoomStops.length - 1;
+     while (lower > 0 && zoomStops[lower] > zoom) lower--;
+     const upper = Math.min(lower + 1, zoomStops.length - 1);
+ 
+     const t = !interpolationType ? 0 : clamp(
+         Interpolate.interpolationFactor(interpolationType, zoom, zoomStops[lower], zoomStops[upper]), 0, 1);
+-    return Math.min(interpolates.number(sizes[lower], sizes[upper], t), layoutSize);
++    const size = interpolates.number(sizes[lower], sizes[upper], t);
++    return allowBeyondLayout ? size : Math.min(size, layoutSize);
+ }
+ 
+ /**
+--- official/src/webgl/draw/draw_symbol.ts
++++ candidate/src/webgl/draw/draw_symbol.ts
+@@ -20,6 +20,7 @@
+     symbolTextAndIconUniformValues
+ } from '../program/symbol_program.ts';
+ import {getCameraMath} from '../../camera/camera_math_factory.ts';
++import {getOverlapMode} from '../../style/style_layer/overlap_mode.ts';
+ 
+ import type {FrameRenderContext} from '../../render/frame_render_context.ts';
+ import type {Painter} from '../../render/painter.ts';
+@@ -328,6 +329,13 @@
+ 
+     const hasVariablePlacement = layer._unevaluatedLayout.hasValue('text-variable-anchor') || layer._unevaluatedLayout.hasValue('text-variable-anchor-offset');
+ 
++    // A fixed map label that neither checks nor blocks collisions can keep
++    // scaling with the artwork while its higher zoom tile is being built.
++    const allowBeyondLayout = isText && pitchWithMap && rotateWithMap && !hasVariablePlacement &&
++        layer.layout.get('symbol-placement') === 'point' && layer.layout.get('icon-text-fit') === 'none' &&
++        layer.layout.get('text-ignore-placement') &&
++        getOverlapMode(layer.layout, 'text-overlap', 'text-allow-overlap') === 'always';
++
+     const tileRenderState: SymbolTileRenderState[] = [];
+ 
+     const pitchedTextRescaling = getCameraMath(projectedCamera).getCircleRadiusCorrection(projectedCamera);
+@@ -347,7 +355,7 @@
+         const transformed = pitchWithMap || projectedCamera.pitch !== 0;
+ 
+         const program = frameRenderContext.useProgram(getSymbolProgramName(isSDF, isText, bucket), programConfiguration);
+-        const size = evaluateSizeForZoom(sizeData, projectedCamera.zoom);
++        const size = evaluateSizeForZoom(sizeData, projectedCamera.zoom, allowBeyondLayout);
+         const terrainData = frameRenderContext.getTerrainDataForTile(coord);
+ 
+         let texSize: [number, number];

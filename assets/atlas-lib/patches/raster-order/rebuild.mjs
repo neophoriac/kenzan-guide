@@ -46,7 +46,7 @@ const metadataBytes = fs.readFileSync(path.join(here, 'provenance.json'));
 const metadata = JSON.parse(metadataBytes);
 assert.equal(metadata.schemaVersion, 1);
 assert.equal(metadata.upstream.version, '6.19.0');
-assert.equal(metadata.sources.length, 8, 'Expected placement, symbol, glyph, pan and camera overlays');
+assert.equal(metadata.sources.length, 10, 'Expected placement, symbol, glyph, pan, camera and label overlays');
 assert.equal(metadata.build.rebuildScript.file, 'rebuild.mjs');
 assert.equal(sha(fs.readFileSync(path.join(here, 'rebuild.mjs'))), metadata.build.rebuildScript.sha256,
   'Portable rebuild script differs from its reviewed metadata');
@@ -67,7 +67,8 @@ assert.equal(sha(fs.readFileSync(path.join(upstream, 'src/data/array_types.g.ts'
   metadata.build.symbolLayoutSha256, 'MapLibre symbol array layout changed');
 const permitted = new Set(['src/style/style.ts', 'src/style/pauseable_placement.ts', 'src/render/glyph_manager.ts',
   'src/symbol/cross_tile_symbol_index.ts', 'src/symbol/placement.ts',
-  'src/ui/handler/shim/drag_pan.ts', 'src/ui/handler_inertia.ts', 'src/camera/mercator_camera_motions.ts']);
+  'src/ui/handler/shim/drag_pan.ts', 'src/ui/handler_inertia.ts', 'src/camera/mercator_camera_motions.ts',
+  'src/symbol/symbol_size.ts', 'src/webgl/draw/draw_symbol.ts']);
 const overlays = new Map(metadata.sources.map(record => {
   assert(permitted.delete(record.source), 'Unexpected or repeated source overlay');
   const original = path.join(upstream, record.source);
