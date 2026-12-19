@@ -56,6 +56,9 @@ body{margin:0}
 .atlas-shell { display: grid; grid-template: minmax(0, 1fr) / var(--sidebar-track, 18rem) minmax(0, 1fr); height: var(--atlas-height, 100dvh); }
 .atlas-stage { grid-column: 2; grid-row: 1; position: relative; width: auto; min-width: 0; min-height: 0; padding: 0; background: var(--map); }
 #atlas-map { position: absolute; inset: 0; isolation: isolate; overflow: hidden; touch-action: none; user-select: none; cursor: grab; background: radial-gradient(circle, #ffffff15 1px, transparent 1px) 0 0 / 26px 26px; }
+/* Skip repainting hidden dots in WebKit. Keep the gradient and its size
+   available to the glass backdrop model when the map uncovers an edge. */
+#atlas-map:has(> .atlas-scene[data-atlas-opaque-cover]) { background-repeat: no-repeat; background-position: -26px -26px; }
 #atlas-map[data-dragging] { cursor: grabbing; }
 #atlas-map:focus-visible { outline-offset: -4px; outline-color: #ebd7a2; }
 .atlas-scene { position: absolute; inset: 0; z-index: 0; overflow: hidden; }
@@ -2665,7 +2668,7 @@ html[data-kenzan-storage-notice] .atlas-skip { top: calc(var(--storage-notice-he
   #browser-storage-notice { align-items: start; }
   #browser-storage-notice button { padding-inline: .5rem; }
 }
-</style><script defer src="assets/atlas-runtime.9376783011355d27.js"></script><script defer src="assets/atlas-standalone.4c34f9ac8f46b06b.js"></script></head><body>
+</style><script defer src="assets/atlas-runtime.504c81b50e9b21d4.js"></script><script defer src="assets/atlas-standalone.4c34f9ac8f46b06b.js"></script></head><body>
 <aside id="browser-storage-notice" hidden aria-label="Browser storage"><p role="status" aria-live="polite" data-storage-status></p><button type="button" data-storage-retry>Retry saving</button></aside>
 
 <div class="atlas-shell" data-sidebar-layout data-sidebar-design="browse" style="--sidebar-width:400px">

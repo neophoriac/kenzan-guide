@@ -94,7 +94,9 @@ const rendererRecipe = [
   'assets/atlas-lib/package.json',
   'assets/atlas-lib/provenance.json',
   ...['LICENSE.txt', 'README.md', 'provenance.json', 'rebuild.mjs',
-    'raster-order-placement.patch', 'overlays/style.ts', 'overlays/pauseable_placement.ts', 'overlays/glyph_manager.ts']
+    'raster-order-placement.patch', 'overlays/style.ts', 'overlays/pauseable_placement.ts', 'overlays/glyph_manager.ts',
+    'overlays/cross_tile_symbol_index.ts', 'overlays/placement.ts', 'overlays/drag_pan.ts',
+    'overlays/handler_inertia.ts', 'overlays/mercator_camera_motions.ts']
     .map(name => 'assets/atlas-lib/patches/raster-order/' + name),
 ];
 const privateText = /(?:[A-Za-z]:[\\/]Users[\\/]|[A-Za-z]:[\\/]Emulators[\\/]|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|\bgh[pousr]_[A-Za-z0-9]{30,}|\bgithub_pat_[A-Za-z0-9_]{30,})/;
@@ -107,7 +109,9 @@ function collectPublicSource(directory) {
   const root = fs.realpathSync(directory);
   const files = new Map();
   function include(name) {
-    const file = path.join(root, name);
+    // Runtime builds copy the library but leave its source recipe in Atlas.
+    // Publish the reviewed files from the same vendor tree as that library.
+    const file = path.join(root, name.replace(/^assets\/atlas-lib\//, 'atlas/vendor/maplibre/'));
     assert(fs.lstatSync(file).isFile() && !fs.lstatSync(file).isSymbolicLink(), 'Unexpected source file: ' + name);
     const relative = path.relative(root, fs.realpathSync(file));
     assert(!relative.startsWith('..' + path.sep) && !path.isAbsolute(relative), 'Source file escaped root: ' + name);

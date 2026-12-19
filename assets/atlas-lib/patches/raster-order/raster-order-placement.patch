@@ -177,3 +177,712 @@
      return tinySDF;
  };
  
+--- official/src/symbol/cross_tile_symbol_index.ts
++++ candidate/src/symbol/cross_tile_symbol_index.ts
+@@ -28,52 +28,133 @@
+ 
+ export const KDBUSH_THRESHHOLD = 128;
+ 
++type SingleSymbol = {x: number; y: number; id: number};
++
+ type SymbolsByKeyEntry = {
+     index?: KDBush;
+     positions?: Array<{x: number; y: number}>;
+     crossTileIDs: number[];
+ };
+ 
++// Fast path for the native MapLibre 6.19.0 SymbolInstanceArray layout.
++// The rebuild guards the offsets against array_types.g.ts. No references to
++// worker data survive construction. Re-entry and removal use native tile IDs.
++const RECORD_WORDS = 17;
++const ID_WORD = 12;
++const KEY_HALF = 8;
++function packedSymbols(a: SymbolInstanceArray): boolean {
++    return a.bytesPerElement === RECORD_WORDS * 4 && !!a.int16 && !!a.uint16 && !!a.uint32;
++}
++
++// Each chain is traversed in the same order as the symbol array, including
++// coincident keys. Bound scans and fall back to the full spatial index if
++// any slot becomes crowded. The hash table is sized to this tile only.
++class DenseIndex {
++    private constructor(
++        private heads: Uint32Array,
++        private entries: Uint32Array
++    ) {}
++
++    static build(a: SymbolInstanceArray): DenseIndex | undefined {
++        if (a.length < 64 || !packedSymbols(a)) return;
++        const size = 1 << Math.ceil(Math.log2(Math.min(65536, 2 * a.length)));
++        const heads = new Uint32Array(size);
++        const entries = new Uint32Array((a.length + 1) * 4);
++        const counts = new Uint8Array(size);
++        const {int16, uint16, uint32} = a;
++        for (let i = a.length - 1; i >= 0; i--) {
++            const word = i * RECORD_WORDS;
++            const key = uint16[2 * word + KEY_HALF];
++            const slot = key & (size - 1);
++            if (++counts[slot] > 16) return;
++            const at = (i + 1) * 4;
++            entries[at] = heads[slot];
++            entries[at + 1] = key;
++            // Each rounded coordinate fits comfortably in a signed half-word.
++            entries[at + 2] = (Math.floor(int16[2 * word] * roundingFactor) << 16) |
++                (Math.floor(int16[2 * word + 1] * roundingFactor) & 65535);
++            entries[at + 3] = uint32[word + ID_WORD];
++            heads[slot] = at;
++        }
++        return new DenseIndex(heads, entries);
++    }
++
++    match(tile: OverscaledTileID, instances: SymbolInstanceArray, incoming: OverscaledTileID,
++        used: Record<number, boolean>): void {
++        const {heads, entries} = this;
++        const local = tile.canonical;
++        const {x, y, z} = incoming.canonical;
++        const tolerance = Math.max(1, Math.pow(2, local.z - z));
++        const scale = roundingFactor / Math.pow(2, z - local.z);
++        const dx = local.x * EXTENT * roundingFactor, dy = local.y * EXTENT * roundingFactor;
++        const {int16, uint16, uint32} = instances;
++        const direct = packedSymbols(instances);
++        for (let i = 0; i < instances.length; i++) {
++            const word = i * RECORD_WORDS;
++            const symbol = direct ? undefined : instances.get(i);
++            if (symbol ? symbol.crossTileID : uint32[word + ID_WORD]) continue;
++            const key = symbol ? symbol.key : uint16[word * 2 + KEY_HALF];
++            let at = heads[key & (heads.length - 1)];
++            if (!at) continue;
++            const tx = Math.floor((x * EXTENT + (symbol ? symbol.anchorX : int16[word * 2])) * scale - dx);
++            const ty = Math.floor((y * EXTENT + (symbol ? symbol.anchorY : int16[word * 2 + 1])) * scale - dy);
++            for (; at; at = entries[at]) {
++                if (entries[at + 1] !== key) continue;
++                const point = entries[at + 2], id = entries[at + 3];
++                if (Math.abs((point >> 16) - tx) > tolerance ||
++                    Math.abs((point << 16 >> 16) - ty) > tolerance || used[id]) continue;
++                used[id] = true;
++                if (symbol) symbol.crossTileID = id;
++                else uint32[word + ID_WORD] = id;
++                break;
++            }
++        }
++    }
++
++    release(used: Record<number, boolean>): void {
++        for (let i = 7; i < this.entries.length; i += 4) delete used[this.entries[i]];
++    }
++}
++
+ class TileLayerIndex {
+-    _symbolsByKey: Record<number, SymbolsByKeyEntry> = {};
++    private dense?: DenseIndex;
++    // Most promoted IDs occur once per bucket. Store one position and ID
++    // directly. Only repeated keys need lists and potentially a spatial index.
++    private _symbolsByKey = new Map<number, SingleSymbol | SymbolsByKeyEntry>();
+ 
+     constructor(public tileID: OverscaledTileID, symbolInstances: SymbolInstanceArray, public bucketInstanceId: number) {
+-        // group the symbolInstances by key
+-        const symbolInstancesByKey = new Map<number, SymbolInstance[]>();
++        this.dense = DenseIndex.build(symbolInstances);
++        if (this.dense) return;
++        const repeated: SymbolsByKeyEntry[] = [];
+         for (let i = 0; i < symbolInstances.length; i++) {
+-            const symbolInstance = symbolInstances.get(i);
+-            const key = symbolInstance.key;
+-            const instances = symbolInstancesByKey.get(key);
+-            if (instances) {
+-                // This tile may have multiple symbol instances with the same key
+-                // Store each one along with its coordinates
+-                instances.push(symbolInstance);
++            const symbol = symbolInstances.get(i);
++            const key = symbol.key;
++            const x = Math.floor(symbol.anchorX * roundingFactor);
++            const y = Math.floor(symbol.anchorY * roundingFactor);
++            const id = symbol.crossTileID;
++            const prior = this._symbolsByKey.get(key);
++            if (!prior) {
++                this._symbolsByKey.set(key, {x, y, id});
++            } else if ('id' in prior) {
++                const group = {positions: [{x: prior.x, y: prior.y}, {x, y}], crossTileIDs: [prior.id, id]};
++                this._symbolsByKey.set(key, group);
++                repeated.push(group);
+             } else {
+-                symbolInstancesByKey.set(key, [symbolInstance]);
+-            }
+-        }
+-
+-        // index the SymbolInstances in this each bucket
+-        for (const [key, symbols] of symbolInstancesByKey) {
+-            const positions = symbols.map(symbolInstance => ({x: Math.floor(symbolInstance.anchorX * roundingFactor), y: Math.floor(symbolInstance.anchorY * roundingFactor)}));
+-            const crossTileIDs = symbols.map(v => v.crossTileID);
+-            const entry: SymbolsByKeyEntry = {positions, crossTileIDs};
+-
+-            // once we get too many symbols for a given key, it becomes much faster to index it before queries
+-            if (entry.positions.length > KDBUSH_THRESHHOLD) {
+-
+-                const index = new KDBush(entry.positions.length, 16, Uint16Array);
+-                for (const {x, y} of entry.positions) index.add(x, y);
+-                index.finish();
+-
+-                // clear all references to the original positions data
+-                delete entry.positions;
+-                entry.index = index;
+-            }
+-
+-            this._symbolsByKey[key] = entry;
+-        }
+-    }
++                prior.positions.push({x, y});
++                prior.crossTileIDs.push(id);
++            }
++        }
++
++        for (const entry of repeated) {
++            if (entry.positions.length <= KDBUSH_THRESHHOLD) continue;
++            const index = new KDBush(entry.positions.length, 16, Uint16Array);
++            for (const {x, y} of entry.positions) index.add(x, y);
++            index.finish();
++            delete entry.positions;
++            entry.index = index;
++        }
++    }
++
+ 
+     // Converts the coordinates of the input symbol instance into coordinates that be can compared
+     // against other symbols in this index. Coordinates are:
+@@ -100,6 +181,7 @@
+     findMatches(symbolInstances: SymbolInstanceArray, newTileID: OverscaledTileID, zoomCrossTileIDs: {
+         [crossTileID: number]: boolean;
+     }): void {
++        if (this.dense) return this.dense.match(this.tileID, symbolInstances, newTileID, zoomCrossTileIDs);
+         const tolerance = this.tileID.canonical.z < newTileID.canonical.z ? 1 : Math.pow(2, this.tileID.canonical.z - newTileID.canonical.z);
+ 
+         for (let i = 0; i < symbolInstances.length; i++) {
+@@ -109,7 +191,7 @@
+                 continue;
+             }
+ 
+-            const entry = this._symbolsByKey[symbolInstance.key];
++            const entry = this._symbolsByKey.get(symbolInstance.key);
+             if (!entry) {
+                 // No symbol with this key in this bucket
+                 continue;
+@@ -117,7 +199,14 @@
+ 
+             const scaledSymbolCoord = this.getScaledCoordinates(symbolInstance, newTileID);
+ 
+-            if (entry.index) {
++            if ('id' in entry) {
++                if (Math.abs(entry.x - scaledSymbolCoord.x) <= tolerance &&
++                    Math.abs(entry.y - scaledSymbolCoord.y) <= tolerance &&
++                    !zoomCrossTileIDs[entry.id]) {
++                    zoomCrossTileIDs[entry.id] = true;
++                    symbolInstance.crossTileID = entry.id;
++                }
++            } else if (entry.index) {
+                 this.findMatchesForIndexedEntry(entry, symbolInstance, scaledSymbolCoord, tolerance, zoomCrossTileIDs);
+             } else if (entry.positions) {
+                 this.findMatchesForNonIndexedEntry(entry, symbolInstance, scaledSymbolCoord, tolerance, zoomCrossTileIDs);
+@@ -190,9 +279,14 @@
+         }
+     }
+ 
+-    getCrossTileIDsLists(): number[][] {
+-        return Object.values(this._symbolsByKey).map(({crossTileIDs}) => crossTileIDs);
+-    }
++    releaseIDs(used: Record<number, boolean>): void {
++        if (this.dense) return this.dense.release(used);
++        for (const entry of this._symbolsByKey.values()) {
++            if ('id' in entry) delete used[entry.id];
++            else for (const id of entry.crossTileIDs) delete used[id];
++        }
++    }
++
+ }
+ 
+ class CrossTileIDs {
+@@ -263,7 +357,11 @@
+             }
+         }
+ 
+-        for (let i = 0; i < bucket.symbolInstances.length; i++) {
++        const instances = bucket.symbolInstances;
++        const words = packedSymbols(instances) ? instances.uint32 : undefined;
++        if (words) {
++            for (let i = 0; i < instances.length; i++) words[i * RECORD_WORDS + ID_WORD] = 0;
++        } else for (let i = 0; i < bucket.symbolInstances.length; i++) {
+             const symbolInstance = bucket.symbolInstances.get(i);
+             symbolInstance.crossTileID = 0;
+         }
+@@ -289,7 +387,15 @@
+             }
+         }
+ 
+-        for (let i = 0; i < bucket.symbolInstances.length; i++) {
++        if (words) {
++            for (let i = 0; i < instances.length; i++) {
++                const offset = i * RECORD_WORDS + ID_WORD;
++                if (!words[offset]) {
++                    words[offset] = crossTileIDs.generate();
++                    zoomCrossTileIDs[words[offset]] = true;
++                }
++            }
++        } else for (let i = 0; i < bucket.symbolInstances.length; i++) {
+             const symbolInstance = bucket.symbolInstances.get(i);
+             if (!symbolInstance.crossTileID) {
+                 // symbol did not match any known symbol, assign a new id
+@@ -307,11 +413,7 @@
+     }
+ 
+     removeBucketCrossTileIDs(zoom: string | number, removedBucket: TileLayerIndex): void {
+-        for (const crossTileIDs of removedBucket.getCrossTileIDsLists()) {
+-            for (const crossTileID of crossTileIDs) {
+-                delete this.usedCrossTileIDs[zoom][crossTileID];
+-            }
+-        }
++        removedBucket.releaseIDs(this.usedCrossTileIDs[zoom]);
+     }
+ 
+     removeStaleBuckets(currentIDs: {
+--- official/src/symbol/placement.ts
++++ candidate/src/symbol/placement.ts
+@@ -1046,11 +1046,12 @@
+     /** Writes the opacity buffers of `styleLayer`, skipping buckets a rewrite would leave as they are. */
+     updateLayerOpacities(styleLayer: StyleLayer, tiles: Tile[]): void {
+         const seenCrossTileIDs = {};
++        let marks: Uint32Array | undefined;
+         for (const tile of tiles) {
+             const symbolBucket = tile.getBucket(styleLayer) as SymbolBucket;
+             if (!symbolBucket || !tile.latestFeatureIndex || styleLayer.id !== symbolBucket.layerIds[0]) continue;
+ 
+-            const {duplicates, changed} = this._markDuplicates(symbolBucket, seenCrossTileIDs);
++            const {duplicates, changed} = this._markDuplicates(symbolBucket, seenCrossTileIDs, marks ??= new Uint32Array(2048));
+             // Debug geometry and pending collision circles reach the bucket only through a rewrite.
+             const hasDebugOutput = Boolean(symbolBucket.hasDebugData()) || symbolBucket.bucketInstanceId in this.collisionCircleArrays;
+             if (changed || hasDebugOutput) {
+@@ -1068,7 +1069,7 @@
+      * Marks the bucket's symbols whose label an earlier bucket already draws, and claims the rest in `seenCrossTileIDs`.
+      * `changed` is false when the marks match the last call, which means the buffers are already up to date.
+      */
+-    _markDuplicates(bucket: SymbolBucket, seenCrossTileIDs: {[k in string | number]: boolean}): {duplicates: boolean[]; changed: boolean} {
++    _markDuplicates(bucket: SymbolBucket, seenCrossTileIDs: {[k in string | number]: boolean}, marks?: Uint32Array): {duplicates: boolean[]; changed: boolean} {
+         const length = bucket.symbolInstances.length;
+         let inputs = this.lastOpacityInputs.get(bucket);
+         let changed = false;
+@@ -1084,8 +1085,18 @@
+         const stride = bucket.symbolInstances.bytesPerElement / 4;
+         for (let s = 0; s < length; s++) {
+             const crossTileID = uint32[s * stride + CROSS_TILE_ID_UINT32_OFFSET];
+-            const duplicate = Boolean(seenCrossTileIDs[crossTileID]);
+-            seenCrossTileIDs[crossTileID] = true;
++            // The common dense range costs one bit per ID. Anything beyond
++            // it uses the usual sparse table, with no ID truncation.
++            const word = crossTileID >>> 5;
++            let duplicate: boolean;
++            if (marks && word < marks.length) {
++                const mask = 1 << (crossTileID & 31);
++                duplicate = (marks[word] & mask) !== 0;
++                marks[word] |= mask;
++            } else {
++                duplicate = Boolean(seenCrossTileIDs[crossTileID]);
++                seenCrossTileIDs[crossTileID] = true;
++            }
+             if (crossTileIDs[s] !== crossTileID || duplicates[s] !== duplicate) {
+                 crossTileIDs[s] = crossTileID;
+                 duplicates[s] = duplicate;
+@@ -1093,6 +1104,37 @@
+             }
+         }
+         return {duplicates, changed};
++    }
++
++    // The pinned struct layout is verified by the portable rebuild. Scan before
++    // writing so mixed or nonstandard buckets use the general path throughout.
++    private writePointIcons(bucket: SymbolBucket, duplicates: boolean[],
++        normal: JointOpacityState, duplicate: JointOpacityState): boolean {
++        const a = bucket.symbolInstances, icons = bucket.icon;
++        if (!icons || a.length < 64 || a.bytesPerElement !== 68 || bucket.hasTextData() ||
++            icons.placedSymbolArray.bytesPerElement !== 52 || icons.opacityVertexArray.bytesPerElement !== 4 ||
++            icons.layoutVertexArray.length !== 4 * a.length) return false;
++        const {int16, uint16, uint32} = a;
++        for (let i = 0; i < a.length; i++) {
++            const h = 34 * i;
++            if (uint16[h + 18] || uint16[h + 19] || uint16[h + 20] !== 4 ||
++                int16[h + 6] < 0 || int16[h + 6] >= icons.placedSymbolArray.length ||
++                int16[h + 7] >= 0) return false;
++        }
++        icons.opacityVertexArray.resize(a.length);
++        const opacity = icons.opacityVertexArray.uint32;
++        const flags = icons.placedSymbolArray.uint8;
++        let visible = false;
++        for (let i = 0; i < a.length; i++) {
++            const id = uint32[i * 17 + CROSS_TILE_ID_UINT32_OFFSET];
++            const state = duplicates[i] ? duplicate : (this.opacities[id] ??= normal);
++            const value = packOpacity(state.icon);
++            opacity[i] = value;
++            visible ||= value !== PACKED_HIDDEN_OPACITY;
++            flags[int16[34 * i + 6] * 52 + 38] = Number(state.icon.isHidden());
++        }
++        icons.hasVisibleVertices = visible;
++        return true;
+     }
+ 
+     updateBucketOpacities(bucket: SymbolBucket, tileID: OverscaledTileID, duplicates: boolean[], collisionBoxArray?: CollisionBoxArray | null): void {
+@@ -1137,152 +1179,170 @@
+         };
+ 
+         const boxArrays = this.collisionBoxArrays.get(bucket.bucketInstanceId);
+-
+-        for (let s = 0; s < bucket.symbolInstances.length; s++) {
+-            const symbolInstance = bucket.symbolInstances.get(s);
+-            const {
+-                numHorizontalGlyphVertices,
+-                numVerticalGlyphVertices,
+-                crossTileID
+-            } = symbolInstance;
+-
+-            const isDuplicate = duplicates[s];
+-
+-            let opacityState = this.opacities[crossTileID];
+-            if (isDuplicate) {
+-                opacityState = duplicateOpacityState;
+-            } else if (!opacityState) {
+-                opacityState = defaultOpacityState;
+-                // store the state so that future placements use it as a starting point
+-                this.opacities[crossTileID] = opacityState;
+-            }
+-
+-            const hasText = numHorizontalGlyphVertices > 0 || numVerticalGlyphVertices > 0;
+-            const hasIcon = symbolInstance.numIconVertices > 0;
+-
+-            const placedOrientation = this.placedOrientations[symbolInstance.crossTileID];
+-            const horizontalHidden = placedOrientation === WritingMode.vertical;
+-            const verticalHidden = placedOrientation === WritingMode.horizontal || placedOrientation === WritingMode.horizontalOnly;
+-
+-            if (hasText) {
+-                const packedOpacity = packOpacity(opacityState.text);
+-                // Vertical text fades in/out on collision the same way as corresponding
+-                // horizontal text. Switch between vertical/horizontal should be instantaneous
+-                const horizontalOpacity = horizontalHidden ? PACKED_HIDDEN_OPACITY : packedOpacity;
+-                addOpacities(bucket.text, numHorizontalGlyphVertices, horizontalOpacity);
+-                const verticalOpacity = verticalHidden ? PACKED_HIDDEN_OPACITY : packedOpacity;
+-                addOpacities(bucket.text, numVerticalGlyphVertices, verticalOpacity);
+-
+-                // If this label is completely faded, mark it so that we don't have to calculate
+-                // its position at render time. If this layer has variable placement, shift the various
+-                // symbol instances appropriately so that symbols from buckets that have yet to be placed
+-                // offset appropriately.
+-                const symbolHidden = opacityState.text.isHidden();
+-                const textSymbolIndexes = [
+-                    symbolInstance.rightJustifiedTextSymbolIndex,
+-                    symbolInstance.centerJustifiedTextSymbolIndex,
+-                    symbolInstance.leftJustifiedTextSymbolIndex
+-                ];
+-                for (const index of textSymbolIndexes) {
+-                    if (index >= 0) {
+-                        bucket.text.placedSymbolArray.get(index).hidden = symbolHidden || horizontalHidden ? 1 : 0;
++        const plainIcons = !hasIconTextFit && !bucket.hasIconCollisionBoxData() && !bucket.hasTextCollisionBoxData();
++
++        const packed = plainIcons && bucket.hasIconData() &&
++            this.writePointIcons(bucket, duplicates, defaultOpacityState, duplicateOpacityState);
++        if (!packed) {
++            for (let s = 0; s < bucket.symbolInstances.length; s++) {
++                const symbolInstance = bucket.symbolInstances.get(s);
++                const {
++                    numHorizontalGlyphVertices,
++                    numVerticalGlyphVertices,
++                    crossTileID
++                } = symbolInstance;
++
++                const isDuplicate = duplicates[s];
++
++                let opacityState = this.opacities[crossTileID];
++                if (isDuplicate) {
++                    opacityState = duplicateOpacityState;
++                } else if (!opacityState) {
++                    opacityState = defaultOpacityState;
++                    // store the state so that future placements use it as a starting point
++                    this.opacities[crossTileID] = opacityState;
++                }
++
++                const hasText = numHorizontalGlyphVertices > 0 || numVerticalGlyphVertices > 0;
++                const hasIcon = symbolInstance.numIconVertices > 0;
++
++                // A standalone point icon needs one opacity and one visibility flag.
++                // Keep paired labels, fitted icons, vertical alternates and debug
++                // collision geometry on the complete path below.
++                if (plainIcons && !hasText && symbolInstance.numIconVertices === 4 &&
++                    symbolInstance.placedIconSymbolIndex >= 0 && symbolInstance.verticalPlacedIconSymbolIndex < 0) {
++                    const opacity = packOpacity(opacityState.icon);
++                    bucket.icon.opacityVertexArray.emplaceBack(opacity);
++                    bucket.icon.hasVisibleVertices ||= opacity !== PACKED_HIDDEN_OPACITY;
++                    bucket.icon.placedSymbolArray.get(symbolInstance.placedIconSymbolIndex).hidden = Number(opacityState.icon.isHidden());
++                    continue;
++                }
++
++
++                const placedOrientation = this.placedOrientations[symbolInstance.crossTileID];
++                const horizontalHidden = placedOrientation === WritingMode.vertical;
++                const verticalHidden = placedOrientation === WritingMode.horizontal || placedOrientation === WritingMode.horizontalOnly;
++
++                if (hasText) {
++                    const packedOpacity = packOpacity(opacityState.text);
++                    // Vertical text fades in/out on collision the same way as corresponding
++                    // horizontal text. Switch between vertical/horizontal should be instantaneous
++                    const horizontalOpacity = horizontalHidden ? PACKED_HIDDEN_OPACITY : packedOpacity;
++                    addOpacities(bucket.text, numHorizontalGlyphVertices, horizontalOpacity);
++                    const verticalOpacity = verticalHidden ? PACKED_HIDDEN_OPACITY : packedOpacity;
++                    addOpacities(bucket.text, numVerticalGlyphVertices, verticalOpacity);
++
++                    // If this label is completely faded, mark it so that we don't have to calculate
++                    // its position at render time. If this layer has variable placement, shift the various
++                    // symbol instances appropriately so that symbols from buckets that have yet to be placed
++                    // offset appropriately.
++                    const symbolHidden = opacityState.text.isHidden();
++                    const textSymbolIndexes = [
++                        symbolInstance.rightJustifiedTextSymbolIndex,
++                        symbolInstance.centerJustifiedTextSymbolIndex,
++                        symbolInstance.leftJustifiedTextSymbolIndex
++                    ];
++                    for (const index of textSymbolIndexes) {
++                        if (index >= 0) {
++                            bucket.text.placedSymbolArray.get(index).hidden = symbolHidden || horizontalHidden ? 1 : 0;
++                        }
++                    }
++
++                    if (symbolInstance.verticalPlacedTextSymbolIndex >= 0) {
++                        bucket.text.placedSymbolArray.get(symbolInstance.verticalPlacedTextSymbolIndex).hidden = symbolHidden || verticalHidden ? 1 : 0;
++                    }
++
++                    const prevOffset = this.variableOffsets[symbolInstance.crossTileID];
++                    if (prevOffset) {
++                        this.markUsedJustification(bucket, prevOffset.anchor, symbolInstance, placedOrientation);
++                    }
++
++                    const prevOrientation = this.placedOrientations[symbolInstance.crossTileID];
++                    if (prevOrientation) {
++                        this.markUsedJustification(bucket, 'left', symbolInstance, prevOrientation);
++                        this.markUsedOrientation(bucket, prevOrientation, symbolInstance);
+                     }
+                 }
+ 
+-                if (symbolInstance.verticalPlacedTextSymbolIndex >= 0) {
+-                    bucket.text.placedSymbolArray.get(symbolInstance.verticalPlacedTextSymbolIndex).hidden = symbolHidden || verticalHidden ? 1 : 0;
++                if (hasIcon) {
++                    const packedOpacity = packOpacity(opacityState.icon);
++
++                    const useHorizontal = !(hasIconTextFit && symbolInstance.verticalPlacedIconSymbolIndex && horizontalHidden);
++
++                    if (symbolInstance.placedIconSymbolIndex >= 0) {
++                        const horizontalOpacity = useHorizontal ? packedOpacity : PACKED_HIDDEN_OPACITY;
++                        addOpacities(bucket.icon, symbolInstance.numIconVertices, horizontalOpacity);
++                        bucket.icon.placedSymbolArray.get(symbolInstance.placedIconSymbolIndex).hidden =
++                            (opacityState.icon.isHidden() as any);
++                    }
++
++                    if (symbolInstance.verticalPlacedIconSymbolIndex >= 0) {
++                        const verticalOpacity = !useHorizontal ? packedOpacity : PACKED_HIDDEN_OPACITY;
++                        addOpacities(bucket.icon, symbolInstance.numVerticalIconVertices, verticalOpacity);
++                        bucket.icon.placedSymbolArray.get(symbolInstance.verticalPlacedIconSymbolIndex).hidden =
++                            (opacityState.icon.isHidden() as any);
++                    }
+                 }
+ 
+-                const prevOffset = this.variableOffsets[symbolInstance.crossTileID];
+-                if (prevOffset) {
+-                    this.markUsedJustification(bucket, prevOffset.anchor, symbolInstance, placedOrientation);
+-                }
+-
+-                const prevOrientation = this.placedOrientations[symbolInstance.crossTileID];
+-                if (prevOrientation) {
+-                    this.markUsedJustification(bucket, 'left', symbolInstance, prevOrientation);
+-                    this.markUsedOrientation(bucket, prevOrientation, symbolInstance);
+-                }
+-            }
+-
+-            if (hasIcon) {
+-                const packedOpacity = packOpacity(opacityState.icon);
+-
+-                const useHorizontal = !(hasIconTextFit && symbolInstance.verticalPlacedIconSymbolIndex && horizontalHidden);
+-
+-                if (symbolInstance.placedIconSymbolIndex >= 0) {
+-                    const horizontalOpacity = useHorizontal ? packedOpacity : PACKED_HIDDEN_OPACITY;
+-                    addOpacities(bucket.icon, symbolInstance.numIconVertices, horizontalOpacity);
+-                    bucket.icon.placedSymbolArray.get(symbolInstance.placedIconSymbolIndex).hidden =
+-                        (opacityState.icon.isHidden() as any);
+-                }
+-
+-                if (symbolInstance.verticalPlacedIconSymbolIndex >= 0) {
+-                    const verticalOpacity = !useHorizontal ? packedOpacity : PACKED_HIDDEN_OPACITY;
+-                    addOpacities(bucket.icon, symbolInstance.numVerticalIconVertices, verticalOpacity);
+-                    bucket.icon.placedSymbolArray.get(symbolInstance.verticalPlacedIconSymbolIndex).hidden =
+-                        (opacityState.icon.isHidden() as any);
+-                }
+-            }
+-
+-            const realBoxes = (boxArrays?.has(s)) ? boxArrays.get(s) : {
+-                text: null,
+-                icon: null
+-            };
+-
+-            if (bucket.hasIconCollisionBoxData() || bucket.hasTextCollisionBoxData()) {
+-                const collisionArrays = bucket.collisionArrays[s];
+-                if (collisionArrays) {
+-                    let shift = new Point(0, 0);
+-                    if (collisionArrays.textBox || collisionArrays.verticalTextBox) {
+-                        let used = true;
+-                        if (hasVariablePlacement) {
+-                            const variableOffset = this.variableOffsets[crossTileID];
+-                            if (variableOffset) {
+-                                // This will show either the currently placed position or the last
+-                                // successfully placed position (so you can visualize what collision
+-                                // just made the symbol disappear, and the most likely place for the
+-                                // symbol to come back)
+-                                shift = calculateVariableLayoutShift(variableOffset.anchor,
+-                                    variableOffset.width,
+-                                    variableOffset.height,
+-                                    variableOffset.textOffset,
+-                                    variableOffset.textBoxScale);
+-                                if (rotateWithMap) {
+-                                    shift._rotate(pitchWithMap ? -this.projectedCamera.bearingInRadians : this.projectedCamera.bearingInRadians);
++                const realBoxes = (boxArrays?.has(s)) ? boxArrays.get(s) : {
++                    text: null,
++                    icon: null
++                };
++
++                if (bucket.hasIconCollisionBoxData() || bucket.hasTextCollisionBoxData()) {
++                    const collisionArrays = bucket.collisionArrays[s];
++                    if (collisionArrays) {
++                        let shift = new Point(0, 0);
++                        if (collisionArrays.textBox || collisionArrays.verticalTextBox) {
++                            let used = true;
++                            if (hasVariablePlacement) {
++                                const variableOffset = this.variableOffsets[crossTileID];
++                                if (variableOffset) {
++                                    // This will show either the currently placed position or the last
++                                    // successfully placed position (so you can visualize what collision
++                                    // just made the symbol disappear, and the most likely place for the
++                                    // symbol to come back)
++                                    shift = calculateVariableLayoutShift(variableOffset.anchor,
++                                        variableOffset.width,
++                                        variableOffset.height,
++                                        variableOffset.textOffset,
++                                        variableOffset.textBoxScale);
++                                    if (rotateWithMap) {
++                                        shift._rotate(pitchWithMap ? -this.projectedCamera.bearingInRadians : this.projectedCamera.bearingInRadians);
++                                    }
++                                } else {
++                                    // No offset -> this symbol hasn't been placed since coming on-screen
++                                    // No single box is particularly meaningful and all of them would be too noisy
++                                    // Use the center box just to show something's there, but mark it "not used"
++                                    used = false;
+                                 }
+-                            } else {
+-                                // No offset -> this symbol hasn't been placed since coming on-screen
+-                                // No single box is particularly meaningful and all of them would be too noisy
+-                                // Use the center box just to show something's there, but mark it "not used"
+-                                used = false;
++                            }
++
++                            if (collisionArrays.textBox || collisionArrays.verticalTextBox) {
++                                let hidden: boolean;
++                                if (collisionArrays.textBox) {
++                                    hidden = horizontalHidden;
++                                }
++                                if (collisionArrays.verticalTextBox) {
++                                    hidden = verticalHidden;
++                                }
++                                updateCollisionVertices(bucket.textCollisionBox.collisionVertexArray, opacityState.text.placed, !used || hidden, realBoxes.text, shift.x, shift.y);
+                             }
+                         }
+ 
+-                        if (collisionArrays.textBox || collisionArrays.verticalTextBox) {
++                        if (collisionArrays.iconBox || collisionArrays.verticalIconBox) {
++                            const verticalIconUsed = Boolean(!verticalHidden && collisionArrays.verticalIconBox);
+                             let hidden: boolean;
+-                            if (collisionArrays.textBox) {
+-                                hidden = horizontalHidden;
++                            if (collisionArrays.iconBox) {
++                                hidden = verticalIconUsed;
+                             }
+-                            if (collisionArrays.verticalTextBox) {
+-                                hidden = verticalHidden;
++                            if (collisionArrays.verticalIconBox) {
++                                hidden = !verticalIconUsed;
+                             }
+-                            updateCollisionVertices(bucket.textCollisionBox.collisionVertexArray, opacityState.text.placed, !used || hidden, realBoxes.text, shift.x, shift.y);
++                            updateCollisionVertices(bucket.iconCollisionBox.collisionVertexArray, opacityState.icon.placed, hidden, realBoxes.icon,
++                                hasIconTextFit ? shift.x : 0,
++                                hasIconTextFit ? shift.y : 0);
+                         }
+-                    }
+-
+-                    if (collisionArrays.iconBox || collisionArrays.verticalIconBox) {
+-                        const verticalIconUsed = Boolean(!verticalHidden && collisionArrays.verticalIconBox);
+-                        let hidden: boolean;
+-                        if (collisionArrays.iconBox) {
+-                            hidden = verticalIconUsed;
+-                        }
+-                        if (collisionArrays.verticalIconBox) {
+-                            hidden = !verticalIconUsed;
+-                        }
+-                        updateCollisionVertices(bucket.iconCollisionBox.collisionVertexArray, opacityState.icon.placed, hidden, realBoxes.icon,
+-                            hasIconTextFit ? shift.x : 0,
+-                            hasIconTextFit ? shift.y : 0);
+                     }
+                 }
+             }
+--- official/src/ui/handler/shim/drag_pan.ts
++++ candidate/src/ui/handler/shim/drag_pan.ts
+@@ -26,6 +26,9 @@
+      * @defaultValue 2500
+      */
+     maxSpeed?: number;
++    /** Atlas extension for pure pans. Map the native duration in milliseconds
++     * to a new duration while preserving direction and initial velocity. */
++    panDuration?: (durationMs: number) => number;
+ };
+ 
+ /**
+--- official/src/ui/handler_inertia.ts
++++ candidate/src/ui/handler_inertia.ts
+@@ -178,6 +178,15 @@
+ 
+         if (deltas.pan.mag()) {
+             const result = calculateEasing(deltas.pan.mag(), duration, extend({}, defaultPanInertiaOptions, panInertiaOptions || {}));
++            // Only a pure pan can change duration without affecting other axes.
++            if (typeof panInertiaOptions === 'object' && panInertiaOptions?.panDuration && result.duration > 0 &&
++                !deltas.zoom && !deltas.bearing && !deltas.pitch && !deltas.roll && !deltas.pinchAround) {
++                const ms = panInertiaOptions.panDuration(result.duration);
++                if (Number.isFinite(ms) && ms > 0 && ms !== result.duration) {
++                    result.amount *= ms / result.duration;
++                    result.duration = ms;
++                }
++            }
+             const finalPan = deltas.pan.mult(result.amount / deltas.pan.mag());
+             const computedEaseOptions = getCameraMotions(this._camera.context).panInertia(this._camera.projectedCamera, finalPan);
+             easeOptions.center = computedEaseOptions.easingCenter;
+--- official/src/camera/mercator_camera_motions.ts
++++ candidate/src/camera/mercator_camera_motions.ts
+@@ -176,11 +176,23 @@
+         const finalScale = zoomScale(endZoom - startZoom);
+         const isZooming = endZoom !== startZoom;
+ 
++        // An identity-plane glide can put its offset anchor beyond ±90°. The
++        // inverse clamps that latitude, so reapplying the full offset would
++        // jump by the clipped distance at k=0. For a flat pan, move the
++        // release center by the eased screen offset instead.
++        const panFromCenter = worldCoordinateHelper.name === 'identity' && Math.abs(locationAtOffset.lat) === 90 &&
++            !isZooming && !rotating && !doPadding && start.pitch === 0 &&
++            center.lng === view.center.lng && center.lat === view.center.lat;
++
+         const easeFunc = (frame: CameraViewState, frameContext: CameraContext, k: number): CameraViewState => {
+             if (isZooming) frame = setZoom(frame, frameContext, interpolates.number(startZoom, endZoom, k));
+             if (rotating) frame = interpolateRotation(frame, startEulerAngles, endEulerAngles, k, startEulerAngles.roll !== endEulerAngles.roll);
+             if (doPadding) frame = interpolatePadding(frame, frameContext, startPadding, options.padding, k);
+             if (options.around) return setLocationAtPointKeepingZoom(frame, frameContext, options.around, options.aroundPoint);
++            if (panFromCenter) {
++                const point = getCenterPoint(frame).add(options.offsetAsPoint.mult(k));
++                return setLocationAtPointKeepingZoom(frame, frameContext, center, point);
++            }
+ 
+             const scale = zoomScale(frame.zoom - startZoom);
+             const base = endZoom > startZoom ? Math.min(2, finalScale) : Math.max(0.5, finalScale);

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "status": "Atlas raster-order placement and glyph supersampling. Historical evidence below covers placement before the glyph change.",
+  "status": "Atlas raster order, glyph sampling, symbol placement, opt-in pan duration and identity glide correction. Historical evidence below predates glyph, pin and pan changes.",
   "patchId": "atlas-raster-order-placement",
   "upstream": {
     "package": "maplibre-gl",
@@ -56,6 +56,36 @@
       "overlay": "overlays/glyph_manager.ts",
       "officialSha256": "567873b40e5e1631b9bee69276435ad0fe18c94abb5810b013172d76e85e520b",
       "patchedSha256": "9061728ddcbe2cff05ade9f4012cdd18d63371f345b3b342712c3d21dbeefdab"
+    },
+    {
+      "source": "src/symbol/cross_tile_symbol_index.ts",
+      "overlay": "overlays/cross_tile_symbol_index.ts",
+      "officialSha256": "44c3d65e2ce29926b87d821681e30f0bda6e8783fb67d9565877f1692073dade",
+      "patchedSha256": "9ecba15870901d3e22e03733e7ba6708cf5c4169aea974d110b1586f8da2722a"
+    },
+    {
+      "source": "src/symbol/placement.ts",
+      "overlay": "overlays/placement.ts",
+      "officialSha256": "36f37bfe44b0f14c13d2a1872cf469cb373ff4e003892fde502e7adbcb3fa89c",
+      "patchedSha256": "0491459295032737963d42aea638de86eb6d5f43b93383aabbabf93706174a20"
+    },
+    {
+      "source": "src/ui/handler/shim/drag_pan.ts",
+      "overlay": "overlays/drag_pan.ts",
+      "officialSha256": "d21baeb5ceecdbad41cf3f21d9d7bb940658c8f05c64758dd113b3669e3182c5",
+      "patchedSha256": "b77da18890831f6c53a08cacd6f9e6d1ce90aa37f4e10f931aa61ea2143fc781"
+    },
+    {
+      "source": "src/ui/handler_inertia.ts",
+      "overlay": "overlays/handler_inertia.ts",
+      "officialSha256": "31a04b70ce3999daa89c9c6ddc451433bb5de43dd9e9e56c00593d336971e5f4",
+      "patchedSha256": "a988f3a1a7ae526238cb0ef094db4fc4a9228b180987639ca9e63731b3341f91"
+    },
+    {
+      "source": "src/camera/mercator_camera_motions.ts",
+      "overlay": "overlays/mercator_camera_motions.ts",
+      "officialSha256": "50d8d0fbaded058953365fcde158ecdf84519bf3a63f02604ccc9326c0fed4d8",
+      "patchedSha256": "51252a96c36c1834ecf7acc8fa2b274cc773c31374fa382160bb59eeaabe7d5d"
     }
   ],
   "build": {
@@ -66,13 +96,14 @@
     "layout": "prepared-root/upstream contains immutable SDK source; prepared-root/node_modules contains reviewed dependencies",
     "rebuildScript": {
       "file": "rebuild.mjs",
-      "sha256": "888a850bdd9996f13b2f76aaa350fa71977fedbb8faab735037fb11584cb1ad8"
-    }
+      "sha256": "fa97b2265e30997714ab45bc9168570322377e3671dbbb65accedda9ccf96df0"
+    },
+    "symbolLayoutSha256": "eefa07d2859bd1f10dc905151fb380694c7340ab7d6e05e1e7e71033798ecbc8"
   },
   "patch": {
     "file": "raster-order-placement.patch",
-    "sha256": "5815623f0fcf7d279cabaff2bfb8e0029785c95e5ab9e78b2f9a7b3b53af71bd",
-    "expectedMainSha256": "804a56c07b0428c8a3c84dee97a2cd0d91667ca4b611f8ba6fd233e3deaf0e81",
+    "sha256": "b98c61edb026a2451de5bc8d51d8d1b866f4e84dc92101261a40c074fa87d96f",
+    "expectedMainSha256": "92691141e3732a0d33f5858c34f01c1f6d9e71034ba7b705578253fa2ea43b5f",
     "expectedWorkerSha256": "c8564c4a4147326a587c9cc4c2a871c4b02a6c37c3f1ea51da55be3220d4b112"
   },
   "evidence": {

@@ -1,5 +1,5 @@
 {
-  "version": "0.3.14",
+  "version": "0.3.15",
   "scope": "readable-guide-source",
   "files": [
     {
@@ -13,14 +13,39 @@
       "sha256": "ee5fc05a0677eaf69601d2c7db0d9ecd6cc27c3abc1d0733bc9ed34707cf8ef2"
     },
     {
+      "file": "assets/atlas-lib/patches/raster-order/overlays/cross_tile_symbol_index.ts",
+      "bytes": 20834,
+      "sha256": "9ecba15870901d3e22e03733e7ba6708cf5c4169aea974d110b1586f8da2722a"
+    },
+    {
+      "file": "assets/atlas-lib/patches/raster-order/overlays/drag_pan.ts",
+      "bytes": 2933,
+      "sha256": "b77da18890831f6c53a08cacd6f9e6d1ce90aa37f4e10f931aa61ea2143fc781"
+    },
+    {
       "file": "assets/atlas-lib/patches/raster-order/overlays/glyph_manager.ts",
       "bytes": 23581,
       "sha256": "9061728ddcbe2cff05ade9f4012cdd18d63371f345b3b342712c3d21dbeefdab"
     },
     {
+      "file": "assets/atlas-lib/patches/raster-order/overlays/handler_inertia.ts",
+      "bytes": 10183,
+      "sha256": "a988f3a1a7ae526238cb0ef094db4fc4a9228b180987639ca9e63731b3341f91"
+    },
+    {
+      "file": "assets/atlas-lib/patches/raster-order/overlays/mercator_camera_motions.ts",
+      "bytes": 16253,
+      "sha256": "51252a96c36c1834ecf7acc8fa2b274cc773c31374fa382160bb59eeaabe7d5d"
+    },
+    {
       "file": "assets/atlas-lib/patches/raster-order/overlays/pauseable_placement.ts",
       "bytes": 4747,
       "sha256": "20c1b15444eb33388603adef056d5bcf2a9444c85b475a8378ec59ca57074027"
+    },
+    {
+      "file": "assets/atlas-lib/patches/raster-order/overlays/placement.ts",
+      "bytes": 69470,
+      "sha256": "0491459295032737963d42aea638de86eb6d5f43b93383aabbabf93706174a20"
     },
     {
       "file": "assets/atlas-lib/patches/raster-order/overlays/style.ts",
@@ -29,28 +54,28 @@
     },
     {
       "file": "assets/atlas-lib/patches/raster-order/provenance.json",
-      "bytes": 3773,
-      "sha256": "d5da0ab1cb65d6b7301fc13fd453f7cc02b60ea961c60e81ffaf13f216b38017"
+      "bytes": 5384,
+      "sha256": "b584d8bab482da4c844dc87803d27bf51da1fe3dfa9452f211181ab8e95a7a96"
     },
     {
       "file": "assets/atlas-lib/patches/raster-order/raster-order-placement.patch",
-      "bytes": 8370,
-      "sha256": "5815623f0fcf7d279cabaff2bfb8e0029785c95e5ab9e78b2f9a7b3b53af71bd"
+      "bytes": 46957,
+      "sha256": "b98c61edb026a2451de5bc8d51d8d1b866f4e84dc92101261a40c074fa87d96f"
     },
     {
       "file": "assets/atlas-lib/patches/raster-order/README.md",
-      "bytes": 6640,
-      "sha256": "04b5ccfc372a1491d8481b90771ee17418382ac34d8069a72aea93d87505b7f3"
+      "bytes": 9222,
+      "sha256": "aa293e718609e123465f2e0c753f1264c54433896bb695a9ff9a46d78dbb634a"
     },
     {
       "file": "assets/atlas-lib/patches/raster-order/rebuild.mjs",
-      "bytes": 8195,
-      "sha256": "888a850bdd9996f13b2f76aaa350fa71977fedbb8faab735037fb11584cb1ad8"
+      "bytes": 8640,
+      "sha256": "fa97b2265e30997714ab45bc9168570322377e3671dbbb65accedda9ccf96df0"
     },
     {
       "file": "assets/atlas-lib/provenance.json",
-      "bytes": 3053,
-      "sha256": "4789ba1824a0ce97f14dfed45d5cb3f6b4aa47901fada432c3f3378c66efee2f"
+      "bytes": 4401,
+      "sha256": "3cce6d235db8227d781c061ef5ac2509146a3c3fa381bf70510f88db854e715c"
     },
     {
       "file": "atlas/search-relevance.js",
@@ -784,8 +809,8 @@
     },
     {
       "file": "src/guide/public-source.cjs",
-      "bytes": 7057,
-      "sha256": "876ae559cbed381a5e24d7dd76af9526014f5c3b21c0314f6299051adea08ad6"
+      "bytes": 7435,
+      "sha256": "43ee6a0cb478b6a2a1401c7e316dcdf773b8fec9d960e8251b999543026e423f"
     },
     {
       "file": "src/guide/render-appearance.cjs",
@@ -2420,7 +2445,7 @@
     {
       "file": "VERSION",
       "bytes": 7,
-      "sha256": "674321dc05c5db36c4fe5c42ad6c138ae7eba5c67dd6b40321316589b6c2f9b8"
+      "sha256": "304ee74090c149b24dd0a0c279da94cdff8469db1dda00a60560626a54c4cfec"
     }
   ]
 }
